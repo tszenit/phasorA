@@ -2,7 +2,7 @@ import type { SpacesDictionary } from "./en";
 
 export const spacesEs: SpacesDictionary = {
   nav: { home: "Inicio", guides: "Guías", visit: "Mi consulta", account: "Cuenta", switch: "Cambiar de espacio", practise: "Practicar" },
-  back: "Atrás", continue: "Continuar", close: "Cerrar", notNow: "Ahora no", simulated: "Simulado",
+  backTo: (p) => `Volver a ${p}`, undo: "Deshacer", back: "Atrás", continue: "Continuar", close: "Cerrar", notNow: "Ahora no", simulated: "Simulado",
   welcome: {
     title: "Medicina a tu nivel, con simulaciones que puedes mover",
     body: "Un espacio para pacientes, otro para estudiantes, otro para clínicos y otro para investigadores. Eliges el tuyo antes de empezar.",
@@ -10,7 +10,7 @@ export const spacesEs: SpacesDictionary = {
     urgent: "¿Es una emergencia?", call: (n) => `Llama al ${n}`, hero: "Imagen simulada de un cerebro que se forma onda por onda desde el espacio-k",
   },
   account: {
-    title: "Crea tu cuenta", body: "Tu cuenta guarda tu espacio y tu plan.",
+    backTitle: "Hola de nuevo", backBody: "Elige cómo entraste la última vez. Vuelven tus espacios y tus datos de este dispositivo.", missing: (p) => `No hay una cuenta para «${p}» en este dispositivo.`, title: "Crea tu cuenta", body: "Tu cuenta guarda tu espacio y tu plan.",
     google: "Continuar con Google", apple: "Continuar con Apple", email: "Continuar con correo", name: "¿Cómo te llamamos?", namePlaceholder: "Opcional",
     notice: "Prototipo: el ingreso es simulado. No pide contraseña ni envía datos.", guest: "Probar sin cuenta",
   },
@@ -47,7 +47,7 @@ export const spacesEs: SpacesDictionary = {
   ready: { title: (n) => (n ? `Todo listo, ${n}` : "Todo listo"), trial: (d) => `Tu prueba dura hasta el ${d}. No se te cobrará.`, paid: "Tu suscripción quedó activa en este prototipo. No se cobró nada.", founder: (d) => `Tu acceso de fundador dura hasta el ${d}.`, enter: (s) => `Abrir ${s}`,
     first: { patient: "Parte ensayando tu examen.", student: "Parte buscando la falla de una imagen.", clinician: "Parte ajustando una respiración.", researcher: "Parte poniendo a prueba una predicción." } },
   gate: { account: "Crea una cuenta para seguir", accountBody: "La actividad del inicio está abierta para todos. El resto de este espacio necesita una cuenta.", plan: (s) => `Esto es parte del espacio ${s}`, planBody: "Pruébalo 14 días, sin tarjeta.", see: "Ver planes", create: "Crear mi cuenta" },
-  me: { title: "Tu cuenta", guest: "Sin cuenta", via: { google: "Cuenta de Google, simulada", apple: "Cuenta de Apple, simulada", email: "Cuenta con correo, simulada", guest: "Nada queda guardado a tu nombre" }, plan: "Plan", trialUntil: (d) => `Gratis hasta el ${d}`, renewal: "Activo, sin cobro real", change: "Cambiar de plan", spaces: "Espacios", enter: "Abrir", unlock: "Desbloquear", language: "Idioma", country: "País para los números de emergencia", data: "Tus datos", dataBody: "Todo queda en este dispositivo. Si lo borras, no se puede recuperar.", erase: "Borrar mis datos", eraseAsk: "¿Borrar tu cuenta, conversaciones, hojas y avance de este dispositivo?", eraseYes: "Sí, borrar todo", signOut: "Cerrar sesión", cancel: "Cancelar" },
+  me: { stop: "Cancelar plan", stopAsk: "Vuelves ahora al plan gratis. Tus datos siguen en este dispositivo.", stopYes: "Sí, cancelar", keepPlan: "Mantener mi plan", stopped: "Plan cancelado. Quedaste en el plan gratis.", signOutNote: "Si cierras sesión, te esperan aquí para cuando vuelvas.", title: "Tu cuenta", guest: "Sin cuenta", via: { google: "Cuenta de Google, simulada", apple: "Cuenta de Apple, simulada", email: "Cuenta con correo, simulada", guest: "Nada queda guardado a tu nombre" }, plan: "Plan", trialUntil: (d) => `Gratis hasta el ${d}`, renewal: "Activo, sin cobro real", change: "Cambiar de plan", spaces: "Espacios", enter: "Abrir", unlock: "Desbloquear", language: "Idioma", country: "País para los números de emergencia", data: "Tus datos", dataBody: "Todo queda en este dispositivo. Si lo borras, no se puede recuperar.", erase: "Borrar mis datos", eraseAsk: "¿Borrar tu cuenta, conversaciones, hojas y avance de este dispositivo?", eraseYes: "Sí, borrar todo", signOut: "Cerrar sesión", cancel: "Cancelar" },
   ask: { label: "Preguntar en el chat", send: "Preguntar" },
   patient: {
     hello: (n) => (n ? `Hola, ${n}` : "Hola"), intro: "¿Qué quieres preparar hoy?",
@@ -58,7 +58,7 @@ export const spacesEs: SpacesDictionary = {
     urgent: "¿Es una emergencia?", urgentBody: "No esperes una respuesta aquí.", guides: "Guías", allGuides: "Ver todas las guías", ask: "Escribe tu pregunta con tus palabras", askAbout: "Preguntar sobre esto",
   },
   guides: { title: "Guías", body: "Explicaciones cortas, cada una con su fuente.", search: "Busca un examen o una palabra", none: "Ninguna guía menciona eso. Puedes preguntar en el chat.", askChat: "Preguntar en el chat" },
-  visit: { title: "Mi consulta", body: "Una hoja para llevar a tu hora médica.", me: "Yo", add: "Agregar persona", name: "Nombre o parentesco", save: "Agregar", remove: "Quitar", memory: "Esta hoja se pierde al cerrar la app.", kept: "Guardada solo en este dispositivo.", unlock: "Guardar y agregar familiares" },
+  visit: { removed: (n) => `Hoja de ${n} borrada`, title: "Mi consulta", body: "Una hoja para llevar a tu hora médica.", me: "Yo", add: "Agregar persona", name: "Nombre o parentesco", save: "Agregar", remove: "Quitar", memory: "Esta hoja se pierde al cerrar la app.", kept: "Guardada solo en este dispositivo.", unlock: "Guardar y agregar familiares" },
   student: {
     hello: (n) => (n ? `Te toca, ${n}` : "Te toca"), challenge: "¿Qué falló en este examen?", body: "Mira la imagen y elige. Después el simulador la repara.", question: "La falla es", right: "Correcto", wrong: (f) => `Era: ${f}`, asked: "Como se adquirió", repaired: "Reparada", next: "Otra imagen", lab: "Abrir en el Laboratorio",
     score: (a, n) => `${a} de ${n} correctas`, streak: (n) => `${n} seguidas`, path: "Tus lecciones", pathBody: "Cada una tiene algo para mover y una pregunta al final.", continue: "Continuar", done: "Completada", ask: "Pregunta por un concepto o pide una simulación", loading: "Cargando la imagen…",
@@ -73,7 +73,7 @@ export const spacesEs: SpacesDictionary = {
     start: "Inicio", now: "Ahora", reset: "Volver al inicio", reading: "Lo que dicen las reglas físicas", none: "Ninguna regla se activa con estos valores.", evidence: "Evidencia", limits: "Límites", lab: "Abrir en el Laboratorio", ask: "Haz una pregunta clínica o técnica, sin datos identificables", severity: "Pulmón abierto", severities: ["Sano", "Moderado", "Grave"], notice: "No sirve para decidir tratamientos.",
   },
   researcher: {
-    hello: (n) => (n ? `Mesa de experimentos, ${n}` : "Mesa de experimentos"), body: "Di qué esperas antes de mirar el resultado.", system: "Sistema", parameter: "Si aumento", metric: "entonces", predict: "va a", up: "Subir", down: "Bajar", same: "Seguir igual", run: "Ponerlo a prueba", running: "Simulando…", held: "El simulador coincide", failed: "El simulador lo contradice", end: "Del valor más bajo al más alto",
+    cleared: "Cuaderno vaciado", hello: (n) => (n ? `Mesa de experimentos, ${n}` : "Mesa de experimentos"), body: "Di qué esperas antes de mirar el resultado.", system: "Sistema", parameter: "Si aumento", metric: "entonces", predict: "va a", up: "Subir", down: "Bajar", same: "Seguir igual", run: "Ponerlo a prueba", running: "Simulando…", held: "El simulador coincide", failed: "El simulador lo contradice", end: "Del valor más bajo al más alto",
     notebook: "Cuaderno", empty: "Aquí quedarán tus experimentos, hayas acertado o no.", cols: ["Experimento", "Predicción", "Resultado", ""], csv: "Descargar CSV", clear: "Vaciar", bench: "PhasorA-Bench", benchBody: "De 88 exámenes con falla, cuántos repara", benchRows: ["Adivinar al azar", "Siempre los mismos dos cambios", "Reglas estadísticas"], benchOpen: "Abrir el benchmark", ask: "Describe el artefacto, la hipótesis o el experimento", hint: "Fantomas digitales y física simplificada: evidencia sobre el modelo, no sobre pacientes.", lab: "Abrir en el Laboratorio",
   },
 };

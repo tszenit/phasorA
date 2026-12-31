@@ -1,5 +1,5 @@
 import { Monitor } from "lucide-react";
-import { useState } from "react";
+import { useKept } from "../../services/kept";
 import { useI18n } from "../../i18n";
 import { isThreaded, useStore } from "../../store";
 import type { Panel as PanelId } from "../../store/types";
@@ -86,7 +86,7 @@ function Viewport({ className }: { className?: string }) {
 
 export function LabView() {
   const { t } = useI18n();
-  const [panel, setPanel] = useState<PanelId>("copilot");
+  const [panel, setPanel] = useKept<PanelId>("lab.panel", "copilot");
   const only = (id: PanelId) => (panel === id ? "" : "max-lg:hidden");
   return (
     <div className="grid gap-2 p-2 max-lg:pb-24 lg:h-full lg:min-h-[620px] lg:grid-cols-[clamp(268px,21vw,340px)_minmax(0,1fr)_clamp(280px,22vw,360px)] lg:grid-rows-[minmax(0,1fr)]">

@@ -1,5 +1,5 @@
-import { ArrowRight, BookHeart, BookOpen, Boxes, Check, ChevronDown, ClipboardList, Download, FileCode, FileJson, FlaskConical, House, Image, Lock, MessageSquare, Play, Shapes, Share2, Stethoscope, UserRound } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, BookHeart, BookOpen, Boxes, Check, ChevronDown, ClipboardList, Download, FileCode, FileJson, FlaskConical, House, Image, Lock, MessageSquare, Play, Shapes, Share2, Stethoscope, UserRound } from "lucide-react";
+import { useCallback, useEffect, useRef } from "react";
 import { APPLICATIONS } from "../../data/applications";
 import { BRAND } from "../../data/brand";
 import { LESSONS } from "../../data/lessons";
@@ -13,6 +13,7 @@ import { scriptsFor } from "../../services/scripts";
 import { useStore } from "../../store";
 import { useAccount } from "../../store/account";
 import { useChat } from "../../store/chat";
+import { back, shownView, useNav } from "../../store/nav";
 import type { Lang, Level, View } from "../../store/types";
 import { toQuery } from "../../store/url";
 import { RuntimeInfo } from "../lab/LabView";
@@ -22,9 +23,26 @@ const ICONS: Record<View, typeof BookOpen> = {
   home: House, guides: BookHeart, visit: ClipboardList, account: UserRound, chat: MessageSquare, learn: BookOpen, lab: FlaskConical, models: Boxes, applications: Stethoscope,
 };
 
+/** A menu that the phone's back button closes before leaving the screen. */
+export function useLayer(id: string): [boolean, (on: boolean) => void] {
+  const open = useNav((s) => s.layer === id);
+  const setLayer = useNav((s) => s.setLayer);
+  return [open, useCallback((on: boolean) => setLayer(on ? id : null), [id, setLayer])];
+}
+
+/** Goes to the place the person came from, and says which one. */
+function BackButton() {
+  const { t } = useI18n();
+  const from = useNav((s) => s.from);
+  const profile = useChat((s) => s.profile);
+  const place = from ? viewName(t, from.view) : t.spaces.nav.home;
+  const label = t.spaces.backTo(from && from.space !== profile ? `${place}, ${t.spaces.space.items[from.space].name}` : place);
+  return <button type="button" onClick={back} aria-label={label} title={label} className="-ml-1.5 grid size-9 shrink-0 place-items-center rounded-md hover:bg-elevated max-md:size-11"><ArrowLeft size={20} aria-hidden="true" /></button>;
+}
+
 function ExportMenu() {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useLayer("export");
   const root = useRef<HTMLDivElement>(null);
   const discipline = useStore((s) => s.discipline);
   const ready = useStore((s) => s.results[s.discipline] !== null);
@@ -100,7 +118,7 @@ function Actions() {
   const view = useStore((s) => s.view);
   const running = useStore((s) => s.run[s.discipline].status === "running");
   const simulate = useStore((s) => s.simulate);
-  const setView = useStore((s) => s.setView);
+  const go = useAccount((s) => s.go);
   const notify = useStore((s) => s.notify);
   const share = async () => {
     if (EMBEDDED) return notify(t.toast.linkEmbedded);
@@ -117,7 +135,7 @@ function Actions() {
           <Play size={13} fill="currentColor" aria-hidden="true" /><span className="max-sm:sr-only">{running ? t.actions.running : t.actions.run}</span>
         </Button>
       ) : (
-        <Button variant="primary" onClick={() => setView("lab")} className="max-md:px-3">{t.nav.lab}<ArrowRight size={14} aria-hidden="true" /></Button>
+        <Button variant="primary" onClick={() => go("lab")} className="max-md:px-3">{t.nav.lab}<ArrowRight size={14} aria-hidden="true" /></Button>
       )}
     </div>
   );
@@ -150,7 +168,7 @@ export function viewName(t: Dictionary, view: View, short = false): string {
 /** Names the current space and moves between the ones the plan includes. */
 function SpaceMenu() {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useLayer("spaces");
   const root = useRef<HTMLDivElement>(null);
   const profile = useChat((s) => s.profile);
   const { account, enter } = useAccount();
@@ -179,7 +197,7 @@ function SpaceMenu() {
           {PROFILES.map((p) => {
             const locked = canUse(account, p) !== "ok";
             return (
-              <button key={p} type="button" role="menuitemradio" aria-checked={p === profile} onClick={() => { setOpen(false); enter(p); }} className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-hairline focus-visible:bg-hairline">
+              <button key={p} type="button" role="menuitemradio" aria-checked={p === profile} onClick={() => { setOpen(false); if (p !== profile) enter(p); }} className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-hairline focus-visible:bg-hairline">
                 <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{x.space.items[p].name}</span><span className="block text-xs text-secondary">{x.space.items[p].line}</span></span>
                 {p === profile ? <Check size={16} className="text-teal" aria-hidden="true" /> : locked && <Lock size={14} className="text-secondary" aria-hidden="true" />}
               </button>
@@ -195,8 +213,9 @@ const TOOLS: readonly View[] = ["learn", "lab", "models", "applications"];
 
 export function Header() {
   const { t } = useI18n();
-  const { view, discipline, setDiscipline, level, setLevel, lang, setLang } = useStore();
+  const { view: wanted, discipline, setDiscipline, level, setLevel, lang, setLang } = useStore();
   const { account, visitor, go, open } = useAccount();
+  const view = shownView(useChat((s) => s.profile), wanted);
   const tool = TOOLS.includes(view);
   const disciplines = (["mri", "neuro", "bio"] as const);
   const levels = ([1, 2, 3] as Level[]).map((l) => ({ value: l, title: `${t.nav.level} ${l} · ${t.nav.levels[l]}: ${t.nav.levelHints[l]}`, label: <>{l}<span className="max-2xl:sr-only"> · {t.nav.levels[l]}</span></> }));
@@ -204,7 +223,8 @@ export function Header() {
   return (
     <header className="app-header z-40 shrink-0 border-b bg-panel">
       <div className="flex h-14 items-center gap-1.5 px-3 md:gap-3 md:px-4">
-        <button type="button" onClick={() => go("home")} className="flex shrink-0 items-center gap-2 max-md:min-h-11" title={t.spaces.nav.home}>
+        {view !== "home" && !visitor && <BackButton />}
+        <button type="button" onClick={() => go("home")} className={cx("flex shrink-0 items-center gap-2 max-md:min-h-11", view !== "home" && !visitor && "max-sm:hidden")} title={t.spaces.nav.home}>
           <span className="text-primary"><Mark size={24} /></span><span className={cx("text-base font-semibold tracking-[-0.01em]", tool && "max-sm:sr-only")}><Wordmark /></span>
         </button>
         {!visitor && <><span className="h-5 w-px bg-hairline max-sm:hidden" aria-hidden="true" /><SpaceMenu /></>}
@@ -233,7 +253,8 @@ export function Header() {
 
 function NavItem({ id, side }: { id: View; side: boolean }) {
   const { t } = useI18n();
-  const on = useStore((s) => s.view === id);
+  const wanted = useStore((s) => s.view);
+  const on = shownView(useChat((s) => s.profile), wanted) === id;
   const go = useAccount((s) => s.go);
   const Icon = ICONS[id];
   return (

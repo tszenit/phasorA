@@ -18,11 +18,14 @@ export interface AppliedFix {
   after: Headline[] | null;
 }
 
+/** A way to take back what was just done */
+export interface ToastAction { label: string; run: () => void }
+
 export interface Store extends AppState {
   results: Results;
   run: Record<Discipline, RunState>;
   applied: AppliedFix | null;
-  toast: { id: number; text: string; detail?: string } | null;
+  toast: { id: number; text: string; detail?: string; action?: ToastAction } | null;
   /** Bumped by Run so animated views restart */
   epoch: number;
   codeTab: CodeTab;
@@ -43,7 +46,7 @@ export interface Store extends AppState {
   applyFix(insight: string, patch: Partial<Params[Discipline]>, method?: ReconMethod): void;
   undoFix(): void;
   simulate(full: boolean): void;
-  notify(text: string, detail?: string): void;
+  notify(text: string, detail?: string, action?: ToastAction): void;
   dismiss(): void;
 }
 
@@ -109,7 +112,7 @@ export const useStore = create<Store>()(
     epoch: 0,
     codeTab: 0,
     focus: null,
-    openItem: (view, id) => set(view === "learn" ? { view, lesson: id } : { view, focus: id }),
+    openItem: (view, id) => set(view === "learn" ? { view, lesson: id, focus: null } : { view, focus: id }),
     setCodeTab: (codeTab) => set({ codeTab }),
 
     setView: (view) => set({ view, focus: null }),
@@ -219,7 +222,7 @@ export const useStore = create<Store>()(
       );
     },
 
-    notify: (text, detail) => set({ toast: { id: Date.now(), text, detail } }),
+    notify: (text, detail, action) => set({ toast: { id: Date.now(), text, detail, action } }),
     dismiss: () => set({ toast: null }),
   })),
 );

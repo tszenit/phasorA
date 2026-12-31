@@ -8,6 +8,7 @@ import { buildUp } from "../../services/buildup";
 import { DEMO, platform } from "../../services/demo";
 import { runJob } from "../../services/jobs";
 import { useAccount } from "../../store/account";
+import { stepBack } from "../../store/nav";
 import { useStore } from "../../store";
 import type { Lang } from "../../store/types";
 import { displayMax, paint } from "../lab/ImageCanvas";
@@ -79,8 +80,8 @@ function Welcome() {
           <h1 className="title-xl text-balance">{x.title}</h1>
           <p className="mt-4 text-[1.0625rem] leading-relaxed text-secondary">{x.body}</p>
           <div className="mt-5 grid gap-2.5 sm:max-w-[380px] lg:mt-7">
-            <button type="button" className={solid} onClick={() => set({ step: "account" })}>{x.create}<ArrowRight size={18} aria-hidden="true" /></button>
-            <button type="button" className={line} onClick={() => set({ step: "account" })}>{x.signIn}</button>
+            <button type="button" className={solid} onClick={() => set({ step: "account", returning: false })}>{x.create}<ArrowRight size={18} aria-hidden="true" /></button>
+            <button type="button" className={line} onClick={() => set({ step: "account", returning: true })}>{x.signIn}</button>
             <button type="button" className="min-h-11 text-base font-medium text-secondary underline underline-offset-4 hover:text-primary" onClick={() => set({ step: "space", provider: "guest" })}>{x.guest}</button>
           </div>
         </div>
@@ -95,12 +96,16 @@ function AccountStep() {
   const { flow, set, signIn } = useAccount();
   const x = t.spaces.account;
   const [name, setName] = useState(flow?.name ?? "");
-  const go = (p: Provider) => signIn(p, name.trim().slice(0, 40));
+  const back = !!flow?.returning;
+  const [missing, setMissing] = useState<Provider | null>(null);
+  const go = (p: Provider) => setMissing(signIn(p, name.trim().slice(0, 40)) ? null : p);
+  const label = { google: x.google, apple: x.apple, email: x.email } as Record<Provider, string>;
   return (
     <div className="mx-auto w-full max-w-[420px]">
-      <Head title={x.title} body={x.body} />
-      <label className="mt-7 block"><span className="mb-1.5 block text-base font-medium">{x.name}</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={x.namePlaceholder} autoComplete="off" className="h-13 w-full rounded-xl border border-strong bg-input px-4 text-base placeholder:text-secondary focus:border-primary" /></label>
+      <Head title={back ? x.backTitle : x.title} body={back ? x.backBody : x.body} />
+      {missing && <div role="alert" className="mt-5 rounded-xl border border-amber bg-amber-dim p-4"><p className="text-base">{x.missing(label[missing])}</p><Button size="md" variant="primary" className="mt-3" onClick={() => { set({ returning: false }); setMissing(null); }}>{t.spaces.welcome.create}</Button></div>}
+      {!back && <label className="mt-7 block"><span className="mb-1.5 block text-base font-medium">{x.name}</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={x.namePlaceholder} autoComplete="off" className="h-13 w-full rounded-xl border border-strong bg-input px-4 text-base placeholder:text-secondary focus:border-primary" /></label>}
       <div className="mt-5 grid gap-2.5">
         <button type="button" className={solid} onClick={() => go("google")}>{x.google}</button>
         <button type="button" className={line} onClick={() => go("apple")}>{x.apple}</button>
@@ -166,6 +171,8 @@ function PlanStep() {
   const list: readonly PlanId[] = all ? [...mine, ...PLAN_IDS.filter((p) => !mine.includes(p))] : mine;
   const free = f.plan === "free";
   const current = account ? planOf(account) : null;
+  // Someone who already pays leaves this step without losing the plan
+  const stay = f.space === "patient" && (!current || current === "free");
   const pick = (plan: PlanId) => set({ plan, ...(PLANS[plan].spaces.includes(f.space) ? {} : { space: PLANS[plan].spaces[PLANS[plan].spaces.length - 1] }) });
   return (
     <div className="mx-auto w-full max-w-[620px]" data-space={f.space === "patient" ? undefined : f.space}>
@@ -182,7 +189,7 @@ function PlanStep() {
       <div className="mt-3 grid gap-2.5">
         {free ? <button type="button" className={solid} onClick={() => finish("free")}>{x.stayFree}<ArrowRight size={18} aria-hidden="true" /></button>
           : <><button type="button" className={solid} disabled={blocked} onClick={() => finish("trial")}>{x.trial}</button>
-            <div className="grid grid-cols-2 gap-2.5"><button type="button" className={line} disabled={blocked} onClick={() => set({ step: "pay" })}>{x.pay}</button><button type="button" className={line} onClick={() => (f.space === "patient" ? finish("free") : look())}>{f.space === "patient" ? x.stayFree : x.look}</button></div></>}
+            <div className="grid grid-cols-2 gap-2.5"><button type="button" className={line} disabled={blocked} onClick={() => set({ step: "pay" })}>{x.pay}</button><button type="button" className={line} onClick={() => (stay ? finish("free") : look())}>{stay ? x.stayFree : x.look}</button></div></>}
       </div>
       <p className="mt-4 text-sm text-secondary">{x.taxes}</p>
     </div>
@@ -224,7 +231,7 @@ function PayStep() {
 
 function Ready() {
   const { t, lang } = useI18n();
-  const { flow, account, enter } = useAccount();
+  const { flow, account, resume } = useAccount();
   const x = t.spaces.ready;
   const f = flow!;
   const date = account?.trialEnds ? new Date(account.trialEnds).toLocaleDateString({ en: "en-GB", es: "es-CL", de: "de-DE" }[lang], { day: "numeric", month: "long", year: "numeric" }) : null;
@@ -234,7 +241,7 @@ function Ready() {
       <span className="mb-5 grid size-14 place-items-center rounded-full bg-teal text-canvas" aria-hidden="true"><Check size={28} strokeWidth={3} /></span>
       <Head title={x.title(f.name)} body={date ? (long ? x.founder(date) : x.trial(date)) : x.paid} />
       <p className="mt-4 text-lg font-medium">{x.first[f.space]}</p>
-      <button type="button" className={cx(solid, "mt-6")} onClick={() => enter(f.space)}>{x.enter(t.spaces.space.items[f.space].name)}<ArrowRight size={18} aria-hidden="true" /></button>
+      <button type="button" className={cx(solid, "mt-6")} onClick={resume}>{x.enter(t.spaces.space.items[f.space].name)}<ArrowRight size={18} aria-hidden="true" /></button>
     </div>
   );
 }
@@ -243,7 +250,7 @@ const ORDER = ["account", "space", "plan", "pay"] as const;
 
 export function Entry() {
   const { t } = useI18n();
-  const { flow, set, close } = useAccount();
+  const { flow, close } = useAccount();
   const root = useRef<HTMLDivElement>(null);
   const step = flow?.step ?? "welcome";
   useEffect(() => { root.current?.scrollTo({ top: 0 }); }, [step]);
@@ -261,7 +268,7 @@ export function Entry() {
     <div ref={root} className="h-dvh overflow-y-auto">
       <header className="sticky top-0 z-10 bg-canvas/95">
         <div className="mx-auto grid h-16 max-w-[1240px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 sm:px-8">
-          <div>{back && <Button variant="ghost" size="md" className="-ml-3" onClick={() => set({ step: back })}><ArrowLeft size={18} aria-hidden="true" />{t.spaces.back}</Button>}</div>
+          <div>{back && <Button variant="ghost" size="md" className="-ml-3" onClick={() => stepBack(back)}><ArrowLeft size={18} aria-hidden="true" />{t.spaces.back}</Button>}</div>
           <p className="flex items-center gap-2 text-base font-semibold"><Mark size={22} /><span><Wordmark /></span></p>
           <div className="text-right">{flow.inside && step !== "ready" && <Button variant="ghost" size="md" className="-mr-3" onClick={close}><X size={18} aria-hidden="true" />{t.spaces.close}</Button>}</div>
         </div>

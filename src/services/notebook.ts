@@ -8,7 +8,7 @@ export const readNotebook = (): Entry[] => {
   const v = store.get<unknown>(KEY, []);
   return Array.isArray(v) ? v.filter((e): e is Entry => !!e && typeof e.id === "string" && typeof e.experiment === "string" && Number.isFinite(e.first) && Number.isFinite(e.last)).slice(0, 200) : [];
 };
-export const writeNotebook = (list: Entry[]): void => store.set(KEY, list.slice(0, 200));
+export const writeNotebook = (list: Entry[]): void => { store.set(KEY, list.slice(0, 200)); };
 
 const cell = (v: string | number | boolean) => {
   const s = String(v);

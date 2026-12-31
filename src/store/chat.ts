@@ -7,7 +7,7 @@ import { askPreview, askServer, findPreview, findServer, literature, ProviderErr
 import { flagById, guessCountry, screen, screenNote } from "../services/chat/safety";
 import { runTool, type ToolContext } from "../services/chat/tools";
 import { textOf, type Block, type Card, type ChatError, type Conversation, type Message, type Source, type Turn } from "../services/chat/types";
-import { DEMO } from "../services/demo";
+import { DEMO, store } from "../services/demo";
 import { useStore } from "./index";
 
 export interface Connection { mode: "checking" | Source; literature: boolean; web: boolean; needsCode: boolean }
@@ -29,8 +29,11 @@ interface ChatStore {
   setWeb(on: boolean): void;
   keep(id: string, on: boolean): void;
   open(id: string | null): void;
-  remove(id: string): void;
+  /** Returns the way to undo it */
+  remove(id: string): () => void;
   clear(): void;
+  /** Starts again from storage, after the account changed */
+  reload(): void;
   send(text: string): Promise<void>;
   retry(): Promise<void>;
   /** Sends one question outside any conversation. Fails when no model is connected. */
@@ -45,34 +48,24 @@ const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(
 
 interface Saved { conversations: Conversation[]; profile: Profile; country: string | null; kept: string[] }
 function load(): Partial<Saved> {
-  if (DEMO) return {};
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Saved>;
-    return {
-      conversations: Array.isArray(s.conversations) ? s.conversations.filter((c) => c && typeof c.id === "string" && isProfile(c.profile) && Array.isArray(c.messages)) : [],
-      profile: isProfile(s.profile) ? s.profile : undefined,
-      country: COUNTRIES.some((c) => c.id === s.country) ? s.country : undefined,
-      kept: Array.isArray(s.kept) ? s.kept.filter((k) => typeof k === "string") : [],
-    };
-  } catch {
-    return {};
-  }
+  const s = store.get<Partial<Saved>>(KEY, {});
+  return {
+    conversations: Array.isArray(s.conversations) ? s.conversations.filter((c) => c && typeof c.id === "string" && isProfile(c.profile) && Array.isArray(c.messages)) : [],
+    profile: isProfile(s.profile) ? s.profile : undefined,
+    country: COUNTRIES.some((c) => c.id === s.country) ? s.country : undefined,
+    kept: Array.isArray(s.kept) ? s.kept.filter((k) => typeof k === "string") : [],
+  };
 }
 
 /** Patient conversations stay in memory unless the person asked to keep them. */
 export const isSaved = (c: Conversation, kept: string[]): boolean => !PROFILE_RULES[c.profile].sensitive || kept.includes(c.id);
 
 function persist(s: ChatStore): void {
-  if (DEMO) return;
   let list = s.conversations.filter((c) => isSaved(c, s.kept)).slice(0, LIMIT);
   for (;;) {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ conversations: list, profile: s.profile, country: s.country, kept: s.kept.filter((k) => list.some((c) => c.id === k)) } satisfies Saved));
-      return;
-    } catch {
-      if (!list.length) return; // storage blocked: the chat still works in memory
-      list = list.slice(0, -1);
-    }
+    const data: Saved = { conversations: list, profile: s.profile, country: s.country, kept: s.kept.filter((k) => list.some((c) => c.id === k)) };
+    if (store.set(KEY, data) || !list.length) return; // with no room at all the chat still works in memory
+    list = list.slice(0, -1);
   }
 }
 
@@ -86,6 +79,9 @@ export function historyOf(messages: Message[]): Turn[] {
   }
   return out;
 }
+
+/** Conversations that began as the empty chat on screen, not as a place someone went to */
+export const born = new Set<string>();
 
 let preview: Preview | null = null;
 let control: AbortController | null = null;
@@ -220,13 +216,26 @@ export const useChat = create<ChatStore>()((set, get) => {
     },
     remove: (id) => {
       if (get().busy === id) get().stop();
+      const gone = get().conversations.find((c) => c.id === id);
+      const saved = get().kept.includes(id);
       set({ conversations: get().conversations.filter((c) => c.id !== id), active: get().active === id ? null : get().active, kept: get().kept.filter((k) => k !== id) });
       persist(get());
+      return () => {
+        if (!gone || get().conversations.some((c) => c.id === id)) return;
+        set({ conversations: [...get().conversations, gone].sort((a, b) => b.created - a.created), kept: saved ? [...get().kept, id] : get().kept });
+        persist(get());
+      };
     },
     clear: () => {
       get().stop();
       set({ conversations: [], active: null, kept: [] });
       persist(get());
+    },
+
+    reload: () => {
+      get().stop();
+      const s = load();
+      set({ conversations: s.conversations ?? [], active: null, kept: s.kept ?? [], profile: s.profile ?? "patient", country: s.country ?? guessCountry(), web: false });
     },
 
     send: async (raw) => {
@@ -236,6 +245,7 @@ export const useChat = create<ChatStore>()((set, get) => {
       let c = get().conversations.find((x) => x.id === get().active);
       if (!c) {
         c = { id: uid(), title: text.replace(/\s+/g, " ").slice(0, 70), profile: get().profile, lang: useStore.getState().lang, created: now, updated: now, messages: [] };
+        born.add(c.id);
         set({ conversations: [c, ...get().conversations], active: c.id });
       }
       const flags = screen(text, c.profile, c.messages.filter((m) => m.role === "user").map(textOf)).map((f) => f.id);

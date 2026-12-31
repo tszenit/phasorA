@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowRight, ArrowUp, Check, Download, FlaskConical, Play, Trash2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import bench from "../../data/bench.json";
 import { BIO_RANGE, DEFAULT_BIO, DEFAULT_MRI, DEFAULT_NEURO, mriRange, NEURO_RANGE, normalizeBio, normalizeMri, normalizeNeuro, ORGAN_PATCH, type Range } from "../../data/parameters";
 import { useI18n } from "../../i18n";
@@ -8,6 +8,7 @@ import type { Expectation, MetricId, Setting } from "../../services/chat/types";
 import { DEMO } from "../../services/demo";
 import { download } from "../../services/download";
 import { runJob } from "../../services/jobs";
+import { useKept } from "../../services/kept";
 import { readNotebook, toCsv, writeNotebook, type Entry } from "../../services/notebook";
 import { useStore } from "../../store";
 import { useAccount } from "../../store/account";
@@ -28,6 +29,8 @@ const SYSTEMS: Record<System, { base: Setting; params: { key: string; range: Ran
   lung: { base: { discipline: "bio", method: "cs", params: { ...DEFAULT_BIO, ...ORGAN_PATCH.lung, organ: "lung", aeration: 0.6 } }, metric: "driving", params: [{ key: "peep", range: BIO_RANGE.peep }, { key: "vt", range: BIO_RANGE.vt }, { key: "rr", range: BIO_RANGE.rr }, { key: "aeration", range: BIO_RANGE.aeration }] },
 };
 const POINTS = 7;
+/** The latest experiment. It runs on while the person looks at something else. */
+const turn = { current: 0 };
 
 /** Evenly spaced values of a range, in log space when the control is logarithmic, snapped to its step. */
 export function samples(r: Range, n = POINTS): number[] {
@@ -49,19 +52,17 @@ export default function ResearcherHome() {
   const go = useAccount((s) => s.go);
   const loadScenario = useStore((s) => s.loadScenario);
   const notify = useStore((s) => s.notify);
-  const [system, setSystem] = useState<System>("mri");
+  const [system, setSystem] = useKept<System>("bench.system", "mri");
   const sys = SYSTEMS[system];
-  const [key, setKey] = useState(sys.params[0].key);
-  const [metric, setMetric] = useState<MetricId>(sys.metric);
-  const [expect, setExpect] = useState<Expectation | null>(null);
-  const [points, setPoints] = useState<{ x: number; y: number }[]>([]);
-  const [state, setState] = useState<"idle" | "running" | "done">("idle");
-  const [notes, setNotes] = useState<Entry[]>(readNotebook);
-  const turn = useRef(0);
+  const [key, setKey] = useKept("bench.param", sys.params[0].key);
+  const [metric, setMetric] = useKept<MetricId>("bench.metric", sys.metric);
+  const [expect, setExpect] = useKept<Expectation | null>("bench.expect", null);
+  const [points, setPoints] = useKept<{ x: number; y: number }[]>("bench.points", []);
+  const [state, setState] = useKept<"idle" | "running" | "done">("bench.state", "idle");
+  const [notes, setNotes] = useKept<Entry[]>("bench.notes", readNotebook);
   const param = sys.params.find((p) => p.key === key) ?? sys.params[0];
   const base = param.with ? apply(sys.base, param.with) : sys.base;
   const reset = () => { turn.current++; setPoints([]); setState("idle"); setExpect(null); };
-  useEffect(() => () => { turn.current++; }, []);
   const change = (s: System) => { setSystem(s); setKey(SYSTEMS[s].params[0].key); setMetric(SYSTEMS[s].metric); reset(); };
 
   const run = async (guess: Expectation) => {
@@ -88,7 +89,7 @@ export default function ResearcherHome() {
     const entry: Entry = { id: `${Date.now()}`, at: Date.now(), experiment: `${t.chat.fields[fieldOf(base)]}: ${paramName(base, param.key, t)} ${num(out[0].x, param.range.digits)} → ${num(out[out.length - 1].x, param.range.digits)}`, metric, expect: guess, first, last, held: judge(first, last, guess) };
     setNotes((n) => { const next = [entry, ...n]; writeNotebook(next); return next; });
   };
-  useEffect(() => { if (DEMO) void run("decrease"); }, []);
+  useEffect(() => { if (DEMO && state === "idle" && !notes.length) void run("decrease"); }, []);
 
   const ys = points.map((p) => p.y);
   const lo = Math.min(...ys), hi = Math.max(...ys);
@@ -121,7 +122,7 @@ export default function ResearcherHome() {
             {state === "running" ? <><Play size={18} className="chat-pulse text-teal" aria-hidden="true" />{x.running}</> : held === null ? null : held ? <><Check size={20} className="text-ok" aria-hidden="true" />{x.held}</> : <><X size={20} className="text-warn" aria-hidden="true" />{x.failed}</>}
           </p>
           <p className="max-w-[52ch] text-sm leading-relaxed text-secondary">{x.end}. {x.hint}</p>
-          <Button className="mt-4" onClick={() => { go("lab"); if (useStore.getState().view === "lab" && !useAccount.getState().flow) loadScenario({ id: `${system}-${key}`, discipline: base.discipline, patch: base.params, method: "cs" }); }}><FlaskConical size={15} aria-hidden="true" />{x.lab}</Button>
+          <Button className="mt-4" onClick={() => go("lab", () => loadScenario({ id: `${system}-${key}`, discipline: base.discipline, patch: base.params, method: "cs" }))}><FlaskConical size={15} aria-hidden="true" />{x.lab}</Button>
         </div>
         <div className="panel h-[340px] p-3 sm:h-[400px]">
           {points.length > 1
@@ -132,7 +133,7 @@ export default function ResearcherHome() {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section aria-labelledby="notebook">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="notebook" className="title-md">{x.notebook}</h2>
-            {notes.length > 0 && <div className="flex gap-1.5"><Button onClick={async () => { const ok = await download("phasora-notebook.csv", toCsv(notes), "text/csv"); notify(ok ? t.toast.exported(ok) : t.toast.exportBlocked); }}><Download size={14} aria-hidden="true" />{x.csv}</Button><Button variant="ghost" onClick={() => { setNotes([]); writeNotebook([]); }}><Trash2 size={14} aria-hidden="true" />{x.clear}</Button></div>}</div>
+            {notes.length > 0 && <div className="flex gap-1.5"><Button onClick={async () => { const ok = await download("phasora-notebook.csv", toCsv(notes), "text/csv"); notify(ok ? t.toast.exported(ok) : t.toast.exportBlocked); }}><Download size={14} aria-hidden="true" />{x.csv}</Button><Button variant="ghost" onClick={() => { const old = notes; setNotes([]); writeNotebook([]); notify(x.cleared, undefined, { label: t.spaces.undo, run: () => { setNotes(old); writeNotebook(old); } }); }}><Trash2 size={14} aria-hidden="true" />{x.clear}</Button></div>}</div>
           {notes.length ? (
             <div className="mt-2 max-h-[340px] overflow-auto"><table className="w-full text-left text-sm"><thead className="sticky top-0 bg-canvas text-secondary"><tr>{x.cols.slice(0, 3).map((c) => <th key={c} scope="col" className="border-b py-2 pr-3 font-normal">{c}</th>)}</tr></thead>
               <tbody>{notes.map((n) => <tr key={n.id} className="border-b align-top"><td className="py-2.5 pr-3">{n.experiment}<span className="block text-xs text-secondary">{t.chat.metrics[n.metric] ?? n.metric} · {new Date(n.at).toLocaleString(lang, { dateStyle: "short", timeStyle: "short" })}</span></td><td className="py-2.5 pr-3">{label(n.expect)}</td><td className="py-2.5"><span className="num text-xs whitespace-nowrap">{num(n.first, METRIC_UNIT[n.metric]?.digits ?? 2)} → {num(n.last, METRIC_UNIT[n.metric]?.digits ?? 2)}</span><span className={cx("mt-0.5 flex items-center gap-1 text-xs", n.held ? "text-ok" : "text-warn")}>{n.held ? <Check size={13} aria-hidden="true" /> : <X size={13} aria-hidden="true" />}{n.held ? x.held : x.failed}</span></td></tr>)}</tbody></table></div>

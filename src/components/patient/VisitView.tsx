@@ -2,7 +2,9 @@ import { Lock, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { canExtra } from "../../data/plans";
 import { useI18n } from "../../i18n";
+import { useKept } from "../../services/kept";
 import type { VisitSheet } from "../../services/chat/types";
+import { useStore } from "../../store";
 import { useAccount, type Person } from "../../store/account";
 import { Visit } from "../chat/Visit";
 import { Button, cx } from "../ui";
@@ -13,8 +15,9 @@ const ME = "me";
 export function VisitView() {
   const { t } = useI18n();
   const { account, people, setPeople, needExtra } = useAccount();
-  const [open, setOpen] = useState(ME);
+  const [open, setOpen] = useKept("visit.person", ME);
   const [name, setName] = useState<string | null>(null);
+  const notify = useStore((s) => s.notify);
   const x = t.spaces.visit;
   const paid = canExtra(account) === "ok";
   const blank: VisitSheet = { reason: "", since: "", details: [], history: [], medicines: [], questions: [...t.chat.visit.defaultQuestions] };
@@ -28,6 +31,11 @@ export function VisitView() {
     save({ id, name: clean, sheet: null });
     setOpen(id);
     setName(null);
+  };
+  const remove = (gone: Person) => {
+    setPeople(people.filter((p) => p.id !== gone.id));
+    setOpen(ME);
+    notify(x.removed(gone.name), undefined, { label: t.spaces.undo, run: () => { setPeople([...useAccount.getState().people, gone]); setOpen(gone.id); } });
   };
   return (
     <div className="mx-auto max-w-[860px] px-4 py-6 sm:px-8 sm:py-9">
@@ -48,7 +56,7 @@ export function VisitView() {
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-secondary">
         <p>{paid ? x.kept : x.memory}</p>
         {!paid && <button type="button" onClick={() => needExtra()} className="min-h-11 font-medium text-teal underline underline-offset-4">{x.unlock}</button>}
-        {person.id !== ME && <Button variant="ghost" onClick={() => { setPeople(people.filter((p) => p.id !== person.id)); setOpen(ME); }}><Trash2 size={15} aria-hidden="true" />{x.remove}</Button>}
+        {person.id !== ME && <Button variant="ghost" onClick={() => remove(person)}><Trash2 size={15} aria-hidden="true" />{x.remove}</Button>}
       </div>
     </div>
   );

@@ -7,6 +7,19 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { EMBEDDED } from "./services/download";
+import { startNavigation } from "./store/nav";
+
+startNavigation();
+
+// After an update the old pieces are gone from the server: load the new version, once
+addEventListener("vite:preloadError", (e) => {
+  try {
+    if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem("phasora.reloaded")) < 20_000) return;
+    sessionStorage.setItem("phasora.reloaded", String(Date.now()));
+    e.preventDefault();
+    location.reload();
+  } catch { /* storage blocked: the view shows its error and a way out */ }
+});
 
 const root = document.getElementById("root");
 if (root) createRoot(root).render(<StrictMode><App /></StrictMode>);

@@ -3,7 +3,7 @@ import { BRAND } from "../../data/brand";
 export const chatEn = {
   title: "Chat",
   newChat: "New conversation", conversations: "Conversations", empty: "Your conversations will appear here.", openList: "Show conversations", closeList: "Hide conversations",
-  remove: "Delete conversation", removeAll: "Delete all", removeAllAsk: "Delete every conversation on this device?", cancel: "Cancel",
+  removed: "Conversation deleted", remove: "Delete conversation", removeAll: "Delete all", removeAllAsk: "Delete every conversation on this device?", cancel: "Cancel",
   profileLabel: "Who is asking?", profileChange: "Change profile: starts a new conversation",
   profiles: {
     patient: {

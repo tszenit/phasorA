@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, CircleCheck, FlaskConical, X } from "lucide-react";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useKept } from "../../services/kept";
 import { LESSONS, type Lesson } from "../../data/lessons";
 import { DEFAULT_BIO, DEFAULT_MRI, DEFAULT_NEURO, normalizeBio, normalizeMri, normalizeNeuro } from "../../data/parameters";
 import { useI18n } from "../../i18n";
@@ -56,7 +57,7 @@ export function LearnView() {
   const setLesson = useStore((s) => s.setLesson);
   const loadScenario = useStore((s) => s.loadScenario);
   const [done, setDone] = useState(readDone);
-  const [patches, setPatches] = useState<Record<string, Partial<Params[Discipline]>>>({});
+  const [patches, setPatches] = useKept<Record<string, Partial<Params[Discipline]>>>("learn.patches", {});
 
   const list = LESSONS.filter((l) => l.discipline === discipline);
   const lesson = list.find((l) => l.id === chosen) ?? list.find((l) => l.level === level) ?? list[0];
@@ -69,8 +70,10 @@ export function LearnView() {
     setDone(next);
     store.set(KEY, next);
   };
-  const go = (id: string) => { setLesson(id); document.getElementById("main")?.scrollTo({ top: 0 }); };
-  useEffect(() => { document.getElementById("main")?.scrollTo({ top: 0 }); }, [discipline]);
+  const go = setLesson;
+  // Changing discipline starts from the top; coming back to this view does not
+  const seen = useRef(discipline);
+  useEffect(() => { if (seen.current !== discipline) document.getElementById("main")?.scrollTo({ top: 0 }); seen.current = discipline; }, [discipline]);
   const finished = list.filter((l) => done.includes(l.id)).length;
 
   return (

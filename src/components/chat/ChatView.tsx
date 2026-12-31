@@ -5,9 +5,11 @@ import { BRAND } from "../../data/brand";
 import { useI18n } from "../../i18n";
 import { textOf, type Block, type Conversation, type Message } from "../../services/chat/types";
 import { copyText } from "../../services/download";
+import { useKept } from "../../services/kept";
 import { useStore } from "../../store";
 import { useAccount } from "../../store/account";
 import { isSaved, useChat } from "../../store/chat";
+import { useLayer } from "../layout/Header";
 import { Button, cx, Mark, useReducedMotion } from "../ui";
 import { CardView } from "./Cards";
 import { SafetyBanner, SafetyBar } from "./SafetyBanner";
@@ -44,6 +46,7 @@ function Sidebar({ close }: { close: () => void }) {
   // Each space keeps its own list: a patient question never shows up among clinical work
   const conversations = all.filter((x) => x.profile === profile);
   const [ask, setAsk] = useState(false);
+  const notify = useStore((s) => s.notify);
   const c = t.chat;
   return (
     <div className="flex h-full flex-col">
@@ -60,7 +63,7 @@ function Sidebar({ close }: { close: () => void }) {
                 <span className={cx("block truncate text-sm", x.id !== active && "text-secondary group-hover:text-primary")}>{x.title}</span>
                 <span className="block truncate text-2xs text-secondary">{isSaved(x, kept) ? new Date(x.updated).toLocaleDateString(lang) : c.privacy.unsaved.split(".")[0]}</span>
               </button>
-              <button type="button" aria-label={`${c.remove}: ${x.title}`} onClick={() => remove(x.id)} className="mr-1 grid size-8 shrink-0 place-items-center rounded-md text-secondary opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-primary max-lg:size-10 max-lg:opacity-100"><Trash2 size={14} /></button>
+              <button type="button" aria-label={`${c.remove}: ${x.title}`} onClick={() => { const undo = remove(x.id); notify(c.removed, x.title, { label: t.spaces.undo, run: undo }); }} className="mr-1 grid size-8 shrink-0 place-items-center rounded-md text-secondary opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-primary max-lg:size-10 max-lg:opacity-100"><Trash2 size={14} /></button>
             </li>
           ))}
         </ul>
@@ -163,7 +166,7 @@ function Thread({ c }: { c: Conversation }) {
 function Composer({ profile, conversation }: { profile: Conversation["profile"]; conversation?: Conversation }) {
   const { t } = useI18n();
   const { send, stop, busy, connection, web, setWeb, kept, keep } = useChat();
-  const [text, setText] = useState("");
+  const [text, setText] = useKept(`draft/${conversation?.id ?? profile}`, "");
   const ref = useRef<HTMLTextAreaElement>(null);
   const c = t.chat;
   const locked = connection.mode === "server" && connection.needsCode;
@@ -235,7 +238,7 @@ function Welcome({ profile }: { profile: Conversation["profile"] }) {
 export function ChatView() {
   const { t } = useI18n();
   const { conversations, active, profile, connect } = useChat();
-  const [list, setList] = useState(false);
+  const [list, setList] = useLayer("chats");
   const conversation = conversations.find((c) => c.id === active);
   const c = t.chat;
   useEffect(() => { void connect(); }, [connect]);
@@ -244,7 +247,7 @@ export function ChatView() {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setList(false);
     document.addEventListener("keydown", esc);
     return () => document.removeEventListener("keydown", esc);
-  }, [list]);
+  }, [list, setList]);
   return (
     <div className="flex h-full min-h-0">
       <aside className="w-[264px] shrink-0 border-r max-lg:hidden"><Sidebar close={() => undefined} /></aside>

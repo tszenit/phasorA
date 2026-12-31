@@ -6,11 +6,12 @@ import { Button } from "./components/ui";
 import { BRAND } from "./data/brand";
 import { dictionaries, useI18n } from "./i18n";
 import { canUse, OFFER } from "./data/plans";
-import { OPEN_VIEWS, SPACE_VIEWS } from "./data/spaces";
+import { OPEN_VIEWS } from "./data/spaces";
 import { DEMO, platform } from "./services/demo";
 import { useStore } from "./store";
 import { useAccount } from "./store/account";
 import { useChat } from "./store/chat";
+import { shownView } from "./store/nav";
 import type { View } from "./store/types";
 
 const ChatView = lazy(() => import("./components/chat/ChatView").then((m) => ({ default: m.ChatView })));
@@ -49,7 +50,7 @@ function Toast() {
   const dismiss = useStore((s) => s.dismiss);
   useEffect(() => {
     if (!toast || toast.detail) return;
-    const id = setTimeout(dismiss, 4000);
+    const id = setTimeout(dismiss, toast.action ? 8000 : 4000);
     return () => clearTimeout(id);
   }, [toast, dismiss]);
   return (
@@ -60,7 +61,8 @@ function Toast() {
             {toast.text}
             {toast.detail && <input readOnly value={toast.detail} aria-label={t.actions.share} onFocus={(e) => e.target.select()} className="num mt-2 block w-full rounded-md border bg-input px-2 py-1.5 text-xs" />}
           </div>
-          <button type="button" onClick={dismiss} aria-label={t.actions.close} className="grid size-7 shrink-0 place-items-center rounded-md text-secondary hover:text-primary"><X size={14} /></button>
+          {toast.action && <button type="button" onClick={() => { toast.action?.run(); dismiss(); }} className="min-h-7 shrink-0 rounded-md px-2 font-semibold text-teal hover:bg-hairline max-md:min-h-10">{toast.action.label}</button>}
+          <button type="button" onClick={dismiss} aria-label={t.actions.close} className="grid size-7 shrink-0 place-items-center rounded-md text-secondary hover:text-primary max-md:size-10"><X size={14} /></button>
         </div>
       )}
     </div>
@@ -92,8 +94,7 @@ export function App() {
   const discipline = useStore((s) => s.discipline);
   const profile = useChat((s) => s.profile);
   const { account, flow, visitor } = useAccount();
-  // The patient space has no Lab: anything else lands on its home
-  const view: View = profile === "patient" && wanted !== "account" && !SPACE_VIEWS.patient.includes(wanted) ? "home" : wanted;
+  const view: View = shownView(profile, wanted);
   const verdict = visitor || OPEN_VIEWS.includes(view) ? "ok" : canUse(account, profile);
   const entry = flow !== null;
   useEffect(() => {

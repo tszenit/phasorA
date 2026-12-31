@@ -37,17 +37,51 @@ export function platform(): Platform {
   return /Windows/.test(ua) && standalone ? "windows" : "web";
 }
 
-/** Storage that tolerates sandboxed frames and stays silent in a demo. */
+/** The browser's storage, or this visit's memory where the browser refuses it and in demos. */
+const backend = ((): Pick<Storage, "getItem" | "setItem" | "removeItem"> & { keys(): string[] } => {
+  try {
+    if (!DEMO && typeof localStorage !== "undefined") {
+      localStorage.setItem("phasora.probe", "1");
+      localStorage.removeItem("phasora.probe");
+      return { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: (k) => localStorage.removeItem(k), keys: () => Object.keys(localStorage) };
+    }
+  } catch { /* storage blocked */ }
+  const m = new Map<string, string>();
+  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); }, removeItem: (k) => { m.delete(k); }, keys: () => [...m.keys()] };
+})();
+
+const VAULT = "phasora.vault.1";
+/** Belongs to the device, not to an account */
+const SHARED = [VAULT, "phasora.lang"];
+type Vault = Record<string, Record<string, string>>;
+
 export const store = {
   get<T>(key: string, fallback: T): T {
-    if (DEMO) return fallback;
-    try { return (JSON.parse(localStorage.getItem(key) ?? "null") as T | null) ?? fallback; } catch { return fallback; }
+    try { return (JSON.parse(backend.getItem(key) ?? "null") as T | null) ?? fallback; } catch { return fallback; }
   },
-  set(key: string, value: unknown): void {
-    if (DEMO) return;
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage blocked: lasts for this visit */ }
+  /** False when there is no room left */
+  set(key: string, value: unknown): boolean {
+    try { backend.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
   },
-  drop(prefix: string): void {
-    try { for (const k of Object.keys(localStorage)) if (k.startsWith(prefix)) localStorage.removeItem(k); } catch { /* storage blocked */ }
+  /** Deletes everything of the open account. Other accounts of this device stay. */
+  clear(): void {
+    for (const k of backend.keys()) if (k.startsWith("phasora") && !SHARED.includes(k)) backend.removeItem(k);
+  },
+  /** Puts the open account away, so the next person does not see it. */
+  putAway(account: string): void {
+    const data: Record<string, string> = {};
+    for (const k of backend.keys()) if (k.startsWith("phasora") && !SHARED.includes(k)) data[k] = backend.getItem(k) ?? "";
+    const vault = store.get<Vault>(VAULT, {});
+    store.clear(); // makes room before writing the copy
+    if (!store.set(VAULT, { ...vault, [account]: data })) for (const [k, v] of Object.entries(data)) backend.setItem(k, v);
+  },
+  /** Brings an account of this device back. False when there is none. */
+  takeOut(account: string): boolean {
+    const { [account]: data, ...rest } = store.get<Vault>(VAULT, {});
+    if (!data || typeof data !== "object") return false;
+    store.clear();
+    store.set(VAULT, rest);
+    for (const [k, v] of Object.entries(data)) if (k.startsWith("phasora") && !SHARED.includes(k) && typeof v === "string") { try { backend.setItem(k, v); } catch { /* no room */ } }
+    return true;
   },
 };

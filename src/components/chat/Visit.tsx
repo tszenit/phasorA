@@ -17,8 +17,12 @@ export function Visit({ sheet, onChange }: { sheet: VisitSheet; onChange?: (s: V
   const needExtra = useAccount((s) => s.needExtra);
   const [draft, setDraft] = useState(() => ({ reason: sheet.reason, since: sheet.since, details: sheet.details.join("\n"), history: sheet.history.join("\n"), medicines: sheet.medicines.join("\n"), questions: sheet.questions.join("\n") }));
   type Key = keyof typeof draft;
-  const set = (key: Key, value: string) => setDraft((d) => ({ ...d, [key]: value }));
-  const commit = () => onChange?.({ reason: draft.reason, since: draft.since, details: lines(draft.details), history: lines(draft.history), medicines: lines(draft.medicines), questions: lines(draft.questions) });
+  // Every change is kept at once, so leaving the screen in any way loses nothing
+  const set = (key: Key, value: string) => {
+    const d = { ...draft, [key]: value };
+    setDraft(d);
+    onChange?.({ reason: d.reason, since: d.since, details: lines(d.details), history: lines(d.history), medicines: lines(d.medicines), questions: lines(d.questions) });
+  };
   const text = () => {
     const part = (title: string, body: string) => `${title}\n${lines(body).map((l) => `  - ${l}`).join("\n") || `  ${v.empty}`}\n`;
     const date = new Date().toLocaleDateString({ en: "en-GB", es: "es-CL", de: "de-DE" }[lang], { dateStyle: "long" });
@@ -28,7 +32,7 @@ export function Visit({ sheet, onChange }: { sheet: VisitSheet; onChange?: (s: V
   const area = (key: Key, rows: number, hint = true) => (
     <label className="block">
       <span className="mb-1.5 flex items-baseline justify-between gap-3 text-sm"><span className="font-medium">{v[key]}</span>{hint && <span className="text-xs text-secondary">{v.perLine}</span>}</span>
-      <textarea rows={rows} value={draft[key]} onChange={(e) => set(key, e.target.value)} onBlur={commit} className={`${field} block resize-y`} />
+      <textarea rows={rows} value={draft[key]} onChange={(e) => set(key, e.target.value)} className={`${field} block resize-y`} />
     </label>
   );
   return (

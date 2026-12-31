@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { MODELS, type ModelEntry } from "../../data/models";
 import { useI18n } from "../../i18n";
 import { copyText } from "../../services/download";
+import { useKept } from "../../services/kept";
 import { useStore } from "../../store";
 import type { Discipline } from "../../store/types";
 import { Button, cx, Segmented } from "../ui";
@@ -46,10 +47,13 @@ function Detail({ m, className }: { m: ModelEntry; className?: string }) {
 export function ModelsView() {
   const { t, pick, lang } = useI18n();
   const discipline = useStore((s) => s.discipline);
-  const [tab, setTab] = useState<"catalogue" | "bench">(() => (useStore.getState().focus === "bench" ? "bench" : "catalogue"));
-  const [filter, setFilter] = useState<Discipline | "all">("all");
-  const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(() => MODELS.find((m) => m.id === useStore.getState().focus)?.id ?? MODELS[0].id);
+  const focus = useStore((s) => s.focus);
+  const tab = focus === "bench" ? "bench" : "catalogue";
+  const setTab = (v: "catalogue" | "bench") => useStore.setState({ focus: v === "bench" ? "bench" : null });
+  const [filter, setFilter] = useKept<Discipline | "all">("models.filter", "all");
+  const [query, setQuery] = useKept("models.query", "");
+  const [last, setLast] = useKept("models.open", MODELS[0].id);
+  const open = MODELS.some((m) => m.id === focus) ? focus : last;
   const first = useState(discipline)[0];
   useEffect(() => { if (discipline !== first) setFilter(discipline); }, [discipline, first]);
 
@@ -101,7 +105,7 @@ export function ModelsView() {
               const on = m === current;
               return (
                 <li key={m.id}>
-                  <button type="button" aria-expanded={on} onClick={() => setOpen(m.id)} className={cx("grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 px-4 py-3 text-left transition-colors", on ? "bg-elevated" : "hover:bg-elevated/60")}>
+                  <button type="button" aria-expanded={on} onClick={() => { setLast(m.id); if (focus) useStore.setState({ focus: null }); }} className={cx("grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 px-4 py-3 text-left transition-colors", on ? "bg-elevated" : "hover:bg-elevated/60")}>
                     <span className="text-sm font-semibold">{m.name}</span>
                     <span className="num text-right text-2xs text-secondary">{m.licence}</span>
                     <span className="truncate text-xs text-secondary">{pick(m.architecture)}</span>

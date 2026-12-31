@@ -1,11 +1,12 @@
 import { ArrowRight, Check, Flame, FlaskConical, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { LESSONS } from "../../data/lessons";
 import type { Diagnosis } from "../../engines/mri/bench";
 import type { MriParams } from "../../engines/mri/types";
 import { useI18n } from "../../i18n";
 import { challenge, dayNumber } from "../../services/challenge";
 import { DEMO, store } from "../../services/demo";
+import { useKept } from "../../services/kept";
 import { useSweep } from "../../services/sandbox";
 import { useStore } from "../../store";
 import { useAccount } from "../../store/account";
@@ -25,12 +26,13 @@ function Challenge() {
   const loadScenario = useStore((s) => s.loadScenario);
   const go = useAccount((s) => s.go);
   const today = DEMO ? 20820 : dayNumber();
-  const [score, setScore] = useState<Score>(() => {
+  // The question stays on screen on the way back from the Lab, answered or not
+  const [score, setScore] = useKept<Score>("challenge.score", () => {
     const s = store.get<Partial<Score>>(KEY, {});
     const n = (v: unknown) => (Number.isFinite(v) ? Number(v) : 0);
     return { day: today, turn: s.day === today ? n(s.turn) : 0, right: n(s.right), total: n(s.total), streak: n(s.streak) };
   });
-  const [choice, setChoice] = useState<Diagnosis | null>(null);
+  const [choice, setChoice] = useKept<Diagnosis | null>("challenge.choice", null);
   const { item, options } = useMemo(() => challenge(score.day, score.turn), [score.day, score.turn]);
   const answered = choice !== null;
   const right = choice === item.diagnosis;
@@ -52,7 +54,7 @@ function Challenge() {
     setScore(next);
     store.set(KEY, { ...next, turn: next.turn + 1 });
   };
-  useEffect(() => setChoice(null), [score.turn]);
+  const next = () => { setChoice(null); setScore((s) => (s.day === today ? { ...s, turn: s.turn + 1 } : { ...s, day: today, turn: 0 })); };
   return (
     <section aria-labelledby="challenge" className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,1fr)] lg:gap-10">
       <div className={cx("grid gap-2", answered && after && "sm:grid-cols-2")}>
@@ -79,8 +81,8 @@ function Challenge() {
               <p className="text-lg font-semibold">{right ? x.right : x.wrong(t.bench.faults[item.diagnosis])}</p>
               <p className="mt-1 text-base leading-relaxed text-secondary">{x.why[item.diagnosis]}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Button size="md" variant="primary" onClick={() => setScore((s) => ({ ...s, turn: s.turn + 1 }))}>{x.next}<ArrowRight size={16} aria-hidden="true" /></Button>
-                <Button size="md" onClick={() => { go("lab"); if (useStore.getState().view === "lab" && !useAccount.getState().flow) loadScenario({ id: item.id, discipline: "mri", patch: item.params, method: "cs" }); }}><FlaskConical size={16} aria-hidden="true" />{x.lab}</Button>
+                <Button size="md" variant="primary" onClick={next}>{x.next}<ArrowRight size={16} aria-hidden="true" /></Button>
+                <Button size="md" onClick={() => go("lab", () => loadScenario({ id: item.id, discipline: "mri", patch: item.params, method: "cs" }))}><FlaskConical size={16} aria-hidden="true" />{x.lab}</Button>
               </div>
             </div>
           )}
@@ -100,10 +102,7 @@ export default function StudentHome() {
   const [done] = useState(() => (DEMO ? ["k-space", "speed", "rhythm"] : readDone()));
   const open = (id: string) => {
     const lesson = LESSONS.find((l) => l.id === id);
-    go("learn");
-    if (!lesson || useStore.getState().view !== "learn" || useAccount.getState().flow) return;
-    setDiscipline(lesson.discipline);
-    openItem("learn", id);
+    if (lesson) go("learn", () => { setDiscipline(lesson.discipline); openItem("learn", id); });
   };
   return (
     <div className="mx-auto max-w-[1280px] space-y-12 px-4 py-6 sm:px-8 sm:py-9">

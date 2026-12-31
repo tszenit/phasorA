@@ -4,7 +4,7 @@ import type { ChatDictionary } from "./en";
 export const chatEs: ChatDictionary = {
   title: "Chat",
   newChat: "Nueva conversación", conversations: "Conversaciones", empty: "Aquí aparecerán tus conversaciones.", openList: "Mostrar conversaciones", closeList: "Ocultar conversaciones",
-  remove: "Borrar conversación", removeAll: "Borrar todas", removeAllAsk: "¿Borrar todas las conversaciones de este dispositivo?", cancel: "Cancelar",
+  removed: "Conversación borrada", remove: "Borrar conversación", removeAll: "Borrar todas", removeAllAsk: "¿Borrar todas las conversaciones de este dispositivo?", cancel: "Cancelar",
   profileLabel: "¿Quién pregunta?", profileChange: "Cambiar de perfil: parte una conversación nueva",
   profiles: {
     patient: {

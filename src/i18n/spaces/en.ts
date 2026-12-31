@@ -6,9 +6,9 @@ type PlanText = { name: string; who: string; features: string[] };
 
 export interface SpacesDictionary {
   nav: { home: string; guides: string; visit: string; account: string; switch: string; practise: string };
-  back: string; continue: string; close: string; notNow: string; simulated: string;
+  back: string; backTo: (p: string) => string; undo: string; continue: string; close: string; notNow: string; simulated: string;
   welcome: { title: string; body: string; create: string; signIn: string; guest: string; urgent: string; call: (n: string) => string; hero: string };
-  account: { title: string; body: string; google: string; apple: string; email: string; name: string; namePlaceholder: string; notice: string; guest: string };
+  account: { backTitle: string; backBody: string; missing: (p: string) => string; title: string; body: string; google: string; apple: string; email: string; name: string; namePlaceholder: string; notice: string; guest: string };
   space: { title: string; body: string; can: string; attest: string; choose: string; free: string; items: Record<Profile, { name: string; line: string; can: string[]; picture: string }> };
   plan: {
     title: Record<Profile, string>; body: string; monthly: string; yearly: string; yearlyHint: string; month: string; year: string; billed: (v: string) => string; free: string; trial: string; trialNote: (d: number) => string; pay: string; stayFree: string; look: string; save: (n: number) => string;
@@ -17,23 +17,23 @@ export interface SpacesDictionary {
   pay: { title: string; body: string; method: string; mercado: string; appstore: string; play: string; code: string; codeHint: string; codeOk: (m: number) => string; codeBad: string; apply: string; today: string; then: string; confirm: string; notice: string; renews: string };
   ready: { title: (n: string) => string; trial: (d: string) => string; paid: string; founder: (d: string) => string; enter: (s: string) => string; first: Record<Profile, string> };
   gate: { account: string; accountBody: string; plan: (s: string) => string; planBody: string; see: string; create: string };
-  me: { title: string; guest: string; via: Record<string, string>; plan: string; trialUntil: (d: string) => string; renewal: string; change: string; spaces: string; enter: string; unlock: string; language: string; country: string; data: string; dataBody: string; erase: string; eraseAsk: string; eraseYes: string; signOut: string; cancel: string };
+  me: { stop: string; stopAsk: string; stopYes: string; keepPlan: string; stopped: string; signOutNote: string; title: string; guest: string; via: Record<string, string>; plan: string; trialUntil: (d: string) => string; renewal: string; change: string; spaces: string; enter: string; unlock: string; language: string; country: string; data: string; dataBody: string; erase: string; eraseAsk: string; eraseYes: string; signOut: string; cancel: string };
   ask: { label: string; send: string };
   patient: {
     hello: (n: string) => string; intro: string; rehearse: string; rehearseBody: string; pad: string; padHold: string; padIn: string; padOut: string; padAgain: string; left: (s: number) => string; sound: string; soundOff: string; soundNote: string;
     moved: string; still: string; result: (mm: string) => string; blurred: string; sharp: string; some: string; slider: string; image: string; visit: string; visitBody: string; visitOpen: string; urgent: string; urgentBody: string; guides: string; allGuides: string; ask: string; askAbout: string;
   };
   guides: { title: string; body: string; search: string; none: string; askChat: string };
-  visit: { title: string; body: string; me: string; add: string; name: string; save: string; remove: string; memory: string; kept: string; unlock: string };
+  visit: { removed: (n: string) => string; title: string; body: string; me: string; add: string; name: string; save: string; remove: string; memory: string; kept: string; unlock: string };
   student: { hello: (n: string) => string; challenge: string; body: string; question: string; right: string; wrong: (f: string) => string; asked: string; repaired: string; next: string; lab: string; score: (a: number, n: number) => string; streak: (n: number) => string; path: string; pathBody: string; continue: string; done: string; ask: string; why: Record<Diagnosis, string>; loading: string };
   clinician: { hello: (n: string) => string; body: string; cases: Record<"lung" | "heart" | "field", { tab: string; question: string }>; start: string; now: string; reset: string; reading: string; none: string; evidence: string; limits: string; lab: string; ask: string; severity: string; severities: [string, string, string]; notice: string };
-  researcher: { hello: (n: string) => string; body: string; system: string; parameter: string; metric: string; predict: string; up: string; down: string; same: string; run: string; running: string; held: string; failed: string; end: string; notebook: string; empty: string; cols: [string, string, string, string]; csv: string; clear: string; bench: string; benchBody: string; benchRows: [string, string, string]; benchOpen: string; ask: string; hint: string; lab: string };
+  researcher: { cleared: string; hello: (n: string) => string; body: string; system: string; parameter: string; metric: string; predict: string; up: string; down: string; same: string; run: string; running: string; held: string; failed: string; end: string; notebook: string; empty: string; cols: [string, string, string, string]; csv: string; clear: string; bench: string; benchBody: string; benchRows: [string, string, string]; benchOpen: string; ask: string; hint: string; lab: string };
 }
 export type { Extra };
 
 export const spacesEn: SpacesDictionary = {
   nav: { home: "Home", guides: "Guides", visit: "My visit", account: "Account", switch: "Change space", practise: "Practise" },
-  back: "Back", continue: "Continue", close: "Close", notNow: "Not now", simulated: "Simulated",
+  backTo: (p) => `Back to ${p}`, undo: "Undo", back: "Back", continue: "Continue", close: "Close", notNow: "Not now", simulated: "Simulated",
   welcome: {
     title: "Medicine at your level, with simulations you can move",
     body: "One space for patients, one for students, one for clinicians and one for researchers. You choose yours before you start.",
@@ -41,7 +41,7 @@ export const spacesEn: SpacesDictionary = {
     urgent: "Is it an emergency?", call: (n) => `Call ${n}`, hero: "A simulated brain image, built up wave by wave from k-space",
   },
   account: {
-    title: "Create your account", body: "Your account keeps your space and your plan.",
+    backTitle: "Welcome back", backBody: "Choose how you signed in. Your spaces and data on this device come back.", missing: (p) => `There is no account for “${p}” on this device.`, title: "Create your account", body: "Your account keeps your space and your plan.",
     google: "Continue with Google", apple: "Continue with Apple", email: "Continue with email", name: "What should we call you?", namePlaceholder: "Optional",
     notice: "Prototype: sign-in is simulated. It asks for no password and sends nothing.", guest: "Try without an account",
   },
@@ -78,7 +78,7 @@ export const spacesEn: SpacesDictionary = {
   ready: { title: (n) => (n ? `All set, ${n}` : "All set"), trial: (d) => `Your trial lasts until ${d}. You will not be charged.`, paid: "Your subscription is active in this prototype. Nothing was charged.", founder: (d) => `Your founder access lasts until ${d}.`, enter: (s) => `Open ${s}`,
     first: { patient: "Start by rehearsing your scan.", student: "Start by finding a fault in an image.", clinician: "Start by adjusting a breath.", researcher: "Start by testing a prediction." } },
   gate: { account: "Create an account to go on", accountBody: "The activity on the home page is open to everyone. The rest of this space needs an account.", plan: (s) => `This is part of the ${s} space`, planBody: "Try it for 14 days, without a card.", see: "See plans", create: "Create an account" },
-  me: { title: "Your account", guest: "Without an account", via: { google: "Google account, simulated", apple: "Apple account, simulated", email: "Email account, simulated", guest: "Nothing is kept under a name" }, plan: "Plan", trialUntil: (d) => `Free until ${d}`, renewal: "Active, with no real charge", change: "Change plan", spaces: "Spaces", enter: "Open", unlock: "Unlock", language: "Language", country: "Country for emergency numbers", data: "Your data", dataBody: "Everything stays on this device. Deleting it cannot be undone.", erase: "Delete my data", eraseAsk: "Delete your account, conversations, sheets and progress from this device?", eraseYes: "Yes, delete everything", signOut: "Sign out", cancel: "Cancel" },
+  me: { stop: "Cancel plan", stopAsk: "You go back to the free plan now. Your data stays on this device.", stopYes: "Yes, cancel", keepPlan: "Keep my plan", stopped: "Plan cancelled. You are on the free plan.", signOutNote: "Signing out keeps them here for when you come back.", title: "Your account", guest: "Without an account", via: { google: "Google account, simulated", apple: "Apple account, simulated", email: "Email account, simulated", guest: "Nothing is kept under a name" }, plan: "Plan", trialUntil: (d) => `Free until ${d}`, renewal: "Active, with no real charge", change: "Change plan", spaces: "Spaces", enter: "Open", unlock: "Unlock", language: "Language", country: "Country for emergency numbers", data: "Your data", dataBody: "Everything stays on this device. Deleting it cannot be undone.", erase: "Delete my data", eraseAsk: "Delete your account, conversations, sheets and progress from this device?", eraseYes: "Yes, delete everything", signOut: "Sign out", cancel: "Cancel" },
   ask: { label: "Ask the chat", send: "Ask" },
   patient: {
     hello: (n) => (n ? `Hello, ${n}` : "Hello"), intro: "What would you like to prepare today?",
@@ -89,7 +89,7 @@ export const spacesEn: SpacesDictionary = {
     urgent: "Is it an emergency?", urgentBody: "Do not wait for an answer here.", guides: "Guides", allGuides: "See all guides", ask: "Write your question in your own words", askAbout: "Ask about this",
   },
   guides: { title: "Guides", body: "Short explanations, each with its source.", search: "Search a test or a word", none: "No guide mentions that. You can ask in the chat.", askChat: "Ask the chat" },
-  visit: { title: "My visit", body: "One page to take to your appointment.", me: "Me", add: "Add a person", name: "Name or relationship", save: "Add", remove: "Remove", memory: "This page is lost when you close the app.", kept: "Kept only on this device.", unlock: "Keep and add family" },
+  visit: { removed: (n) => `Sheet of ${n} deleted`, title: "My visit", body: "One page to take to your appointment.", me: "Me", add: "Add a person", name: "Name or relationship", save: "Add", remove: "Remove", memory: "This page is lost when you close the app.", kept: "Kept only on this device.", unlock: "Keep and add family" },
   student: {
     hello: (n) => (n ? `Your turn, ${n}` : "Your turn"), challenge: "What went wrong in this scan?", body: "Look at the image and choose. The simulator then repairs it.", question: "The fault is", right: "Correct", wrong: (f) => `It was: ${f}`, asked: "As acquired", repaired: "Repaired", next: "Next image", lab: "Open in the Lab",
     score: (a, n) => `${a} of ${n} correct`, streak: (n) => `${n} in a row`, path: "Your lessons", pathBody: "Each one has something to move and a question at the end.", continue: "Continue", done: "Completed", ask: "Ask about a concept, or ask for a simulation", loading: "Loading the image…",
@@ -104,7 +104,7 @@ export const spacesEn: SpacesDictionary = {
     start: "Start", now: "Now", reset: "Back to the start", reading: "What the physical rules say", none: "No rule is triggered with these values.", evidence: "Evidence", limits: "Limits", lab: "Open in the Lab", ask: "Ask a clinical or technical question, without identifying data", severity: "Open lung", severities: ["Healthy", "Moderate", "Severe"], notice: "Not for treatment decisions.",
   },
   researcher: {
-    hello: (n) => (n ? `Experiment bench, ${n}` : "Experiment bench"), body: "Say what you expect before you look at the result.", system: "System", parameter: "If I raise", metric: "then this", predict: "will", up: "Rise", down: "Fall", same: "Stay the same", run: "Test it", running: "Simulating…", held: "The simulator agrees", failed: "The simulator disagrees", end: "From the lowest to the highest value",
+    cleared: "Notebook emptied", hello: (n) => (n ? `Experiment bench, ${n}` : "Experiment bench"), body: "Say what you expect before you look at the result.", system: "System", parameter: "If I raise", metric: "then this", predict: "will", up: "Rise", down: "Fall", same: "Stay the same", run: "Test it", running: "Simulating…", held: "The simulator agrees", failed: "The simulator disagrees", end: "From the lowest to the highest value",
     notebook: "Notebook", empty: "Your experiments will be listed here, right or wrong.", cols: ["Experiment", "Prediction", "Result", ""], csv: "Download CSV", clear: "Clear", bench: "PhasorA-Bench", benchBody: "Share of 88 faulty scans repaired", benchRows: ["Random guess", "Always the same two changes", "Statistical rules"], benchOpen: "Open the benchmark", ask: "Describe the artefact, the hypothesis or the experiment", hint: "Digital phantoms and simplified physics: evidence about the model, not about patients.", lab: "Open in the Lab",
   },
 };

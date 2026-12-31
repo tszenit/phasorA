@@ -1,11 +1,12 @@
 import { ExternalLink, FlaskConical, RotateCcw } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { APPLICATIONS } from "../../data/applications";
 import { BIO_RANGE, DEFAULT_BIO, DEFAULT_MRI, FIELD_OPTIONS, mriRange, normalizeBio, normalizeMri, ORGAN_PATCH, type Range } from "../../data/parameters";
 import { useI18n } from "../../i18n";
 import { jobFor, METRIC_UNIT, readAll, rulesFor } from "../../services/chat/tools";
 import type { MetricId, Setting } from "../../services/chat/types";
 import { DEMO } from "../../services/demo";
+import { useKept } from "../../services/kept";
 import { useSweep } from "../../services/sandbox";
 import { useStore } from "../../store";
 import { useAccount } from "../../store/account";
@@ -35,9 +36,9 @@ export default function ClinicianHome() {
   const name = useAccount((s) => s.account?.name ?? "");
   const go = useAccount((s) => s.go);
   const loadScenario = useStore((s) => s.loadScenario);
-  const [id, setId] = useState<CaseId>("lung");
-  const [settings, setSettings] = useState<Record<CaseId, Setting>>({ lung: DEMO ? withParam(CASES.lung.start, { vt: 6, peep: 8, rr: 18 }) : CASES.lung.start, heart: CASES.heart.start, field: CASES.field.start });
-  const [base, setBase] = useState<Setting>(CASES.lung.start);
+  const [id, setId] = useKept<CaseId>("clinician.case", "lung");
+  const [settings, setSettings] = useKept<Record<CaseId, Setting>>("clinician.settings", { lung: DEMO ? withParam(CASES.lung.start, { vt: 6, peep: 8, rr: 18 }) : CASES.lung.start, heart: CASES.heart.start, field: CASES.field.start });
+  const [base, setBase] = useKept<Setting>("clinician.base", CASES.lung.start);
   const c = CASES[id];
   const from = id === "lung" ? base : c.start;
   const now = settings[id];
@@ -100,7 +101,7 @@ export default function ClinicianHome() {
             {rules.length ? <ul className="mt-2 space-y-3">{rules.map((r) => <li key={r.id}><p className="text-[0.9375rem] leading-snug font-medium">{r.title}</p><p className="mt-0.5 text-sm leading-relaxed text-secondary">{r.body}</p></li>)}</ul> : <p className="mt-2 text-sm text-secondary">{x.none}</p>}</section>
           <section><h3 className="text-sm font-semibold">{x.evidence}</h3><ul className="mt-1">{app.evidence.map((e) => <li key={e.url}><a href={e.url} target="_blank" rel="noreferrer noopener" className="flex min-h-9 items-center gap-1.5 text-sm text-secondary underline underline-offset-4 hover:text-primary">{e.label}<ExternalLink size={12} className="shrink-0" aria-hidden="true" /></a></li>)}</ul></section>
           <section><h3 className="text-sm font-semibold">{x.limits}</h3><p className="mt-1 text-sm leading-relaxed text-secondary">{pick(app.limits)}</p></section>
-          <Button className="w-full" onClick={() => { go("lab"); if (useStore.getState().view === "lab" && !useAccount.getState().flow) loadScenario({ id: app.id, discipline: now.discipline, patch: now.params, method: "cs" }); }}><FlaskConical size={15} aria-hidden="true" />{x.lab}</Button>
+          <Button className="w-full" onClick={() => go("lab", () => loadScenario({ id: app.id, discipline: now.discipline, patch: now.params, method: "cs" }))}><FlaskConical size={15} aria-hidden="true" />{x.lab}</Button>
         </div>
       </div>
       <AskBar placeholder={x.ask} />

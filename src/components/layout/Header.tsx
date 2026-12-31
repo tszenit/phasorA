@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BookHeart, BookOpen, Boxes, Check, ChevronDown, ClipboardList, Download, FileCode, FileJson, FlaskConical, House, Image, Lock, MessageSquare, Play, Shapes, Share2, Stethoscope, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookHeart, BookOpen, Boxes, Check, ChevronDown, ClipboardList, Download, FileCode, FileHeart, FileJson, FlaskConical, House, Image, Lock, MessageSquare, Play, Shapes, Share2, Stethoscope, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import { APPLICATIONS } from "../../data/applications";
 import { BRAND } from "../../data/brand";
@@ -20,7 +20,7 @@ import { RuntimeInfo } from "../lab/LabView";
 import { Button, cx, Mark, Segmented } from "../ui";
 
 const ICONS: Record<View, typeof BookOpen> = {
-  home: House, guides: BookHeart, visit: ClipboardList, account: UserRound, chat: MessageSquare, learn: BookOpen, lab: FlaskConical, models: Boxes, applications: Stethoscope,
+  home: House, guides: BookHeart, visit: ClipboardList, exams: FileHeart, account: UserRound, chat: MessageSquare, learn: BookOpen, lab: FlaskConical, models: Boxes, applications: Stethoscope,
 };
 
 /** A menu that the phone's back button closes before leaving the screen. */
@@ -160,6 +160,7 @@ export const Wordmark = () => <>{BRAND.name.slice(0, -1)}<span className="text-t
 
 export function viewName(t: Dictionary, view: View, short = false): string {
   if (view === "home" || view === "guides" || view === "visit" || view === "account") return t.spaces.nav[view];
+  if (view === "exams") return t.clinic.exams.nav;
   if (short && view === "models") return t.nav.modelsShort;
   if (short && view === "applications") return t.nav.applicationsShort;
   return t.nav[view];

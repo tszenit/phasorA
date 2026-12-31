@@ -13,8 +13,9 @@ import { useAccount } from "../../store/account";
 import { paramName, paramValue } from "../chat/describe";
 import { PvPlot } from "../lab/BioViewport";
 import { displayMax, ImageCanvas } from "../lab/ImageCanvas";
+import { Assistant } from "../clinic/Assistant";
+import { Calculators } from "../clinic/Calculator";
 import { Button, Segmented, Slider } from "../ui";
-import { AskBar } from "./AskBar";
 
 type CaseId = "lung" | "heart" | "field";
 interface Case { app: string; start: Setting; controls: { key: string; range: Range }[]; metrics: MetricId[] }
@@ -33,7 +34,6 @@ const withParam = (s: Setting, patch: object): Setting => (s.discipline === "mri
 export default function ClinicianHome() {
   const { t, lang, num, pick } = useI18n();
   const x = t.spaces.clinician;
-  const name = useAccount((s) => s.account?.name ?? "");
   const go = useAccount((s) => s.go);
   const loadScenario = useStore((s) => s.loadScenario);
   const [id, setId] = useKept<CaseId>("clinician.case", "lung");
@@ -60,14 +60,17 @@ export default function ClinicianHome() {
       : <div className="aspect-square bg-black" />;
   };
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6 px-4 py-6 sm:px-8 sm:py-8">
+    <div className="mx-auto max-w-[1200px] space-y-10 px-4 py-6 sm:px-8 sm:py-8">
+      <Assistant />
+      <Calculators />
+      <section className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div><h1 className="title-lg">{x.hello(name)}</h1><p className="mt-1.5 max-w-[62ch] text-base text-secondary">{x.body} <strong className="font-medium text-primary">{x.notice}</strong></p></div>
+        <div><h2 className="title-lg">{t.clinic.assistant.bench}</h2><p className="mt-1.5 max-w-[62ch] text-base text-secondary">{x.body} <strong className="font-medium text-primary">{x.notice}</strong></p></div>
         <Segmented label={t.nav.applications} value={id} onChange={setId} options={(["lung", "heart", "field"] as const).map((k) => ({ value: k, label: x.cases[k].tab }))} className="max-md:w-full" />
       </div>
       <div className="panel grid overflow-hidden lg:grid-cols-[290px_minmax(0,1fr)_300px]">
         <div className="space-y-4 border-b p-5 lg:border-r lg:border-b-0">
-          <h2 className="title-md text-balance">{x.cases[id].question}</h2>
+          <h3 className="title-md text-balance">{x.cases[id].question}</h3>
           {id === "lung" && (
             <div><p className="mb-1.5 text-sm text-secondary">{x.severity}</p>
               <Segmented fill dense label={x.severity} value={params.aeration} onChange={(v) => { set({ aeration: v }); setBase((s) => withParam(s, { aeration: v })); }} options={AERATION.map((v, i) => ({ value: v, label: x.severities[i] }))} /></div>
@@ -97,14 +100,14 @@ export default function ClinicianHome() {
           </table>
         </div>
         <div className="space-y-5 border-t p-5 lg:border-t-0 lg:border-l">
-          <section aria-live="polite"><h3 className="text-sm font-semibold">{x.reading}</h3>
+          <section aria-live="polite"><h4 className="text-sm font-semibold">{x.reading}</h4>
             {rules.length ? <ul className="mt-2 space-y-3">{rules.map((r) => <li key={r.id}><p className="text-[0.9375rem] leading-snug font-medium">{r.title}</p><p className="mt-0.5 text-sm leading-relaxed text-secondary">{r.body}</p></li>)}</ul> : <p className="mt-2 text-sm text-secondary">{x.none}</p>}</section>
-          <section><h3 className="text-sm font-semibold">{x.evidence}</h3><ul className="mt-1">{app.evidence.map((e) => <li key={e.url}><a href={e.url} target="_blank" rel="noreferrer noopener" className="flex min-h-9 items-center gap-1.5 text-sm text-secondary underline underline-offset-4 hover:text-primary">{e.label}<ExternalLink size={12} className="shrink-0" aria-hidden="true" /></a></li>)}</ul></section>
-          <section><h3 className="text-sm font-semibold">{x.limits}</h3><p className="mt-1 text-sm leading-relaxed text-secondary">{pick(app.limits)}</p></section>
+          <section><h4 className="text-sm font-semibold">{x.evidence}</h4><ul className="mt-1">{app.evidence.map((e) => <li key={e.url}><a href={e.url} target="_blank" rel="noreferrer noopener" className="flex min-h-9 items-center gap-1.5 text-sm text-secondary underline underline-offset-4 hover:text-primary">{e.label}<ExternalLink size={12} className="shrink-0" aria-hidden="true" /></a></li>)}</ul></section>
+          <section><h4 className="text-sm font-semibold">{x.limits}</h4><p className="mt-1 text-sm leading-relaxed text-secondary">{pick(app.limits)}</p></section>
           <Button className="w-full" onClick={() => go("lab", () => loadScenario({ id: app.id, discipline: now.discipline, patch: now.params, method: "cs" }))}><FlaskConical size={15} aria-hidden="true" />{x.lab}</Button>
         </div>
       </div>
-      <AskBar placeholder={x.ask} />
+      </section>
     </div>
   );
 }

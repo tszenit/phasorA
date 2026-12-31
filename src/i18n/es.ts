@@ -1,12 +1,14 @@
 import { spacesEs } from "./spaces/es";
 import { bench } from "./bench/es";
 import { chatEs } from "./chat/es";
+import { clinicEs } from "./clinic/es";
 import { BRAND } from "../data/brand";
 import type { Dictionary } from "./en";
 
 export const es: Dictionary = {
   brand: { tagline: "Laboratorio computacional de ingeniería biomédica" },
   chat: chatEs,
+  clinic: clinicEs,
   spaces: spacesEs,
   nav: {
     skip: "Ir al contenido",

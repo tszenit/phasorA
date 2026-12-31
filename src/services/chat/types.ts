@@ -1,3 +1,4 @@
+import type { CalcInput } from "../../data/calculators";
 import type { DemoId } from "../../data/guides";
 import type { Profile, ToolName } from "../../data/profiles";
 import type { ReconMethod } from "../../engines/mri/types";
@@ -14,6 +15,16 @@ export interface QuizQuestion { prompt: string; options: string[]; answer: numbe
 export interface VisitSheet { reason: string; since: string; details: string[]; history: string[]; medicines: string[]; questions: string[] }
 export interface Finding { claim: string; mechanism: string; operator: string; falsifier: string; unverified: string[]; confidence: number }
 
+/** Something the person attached. Text is kept without identifiers; pictures live in memory only, under the same id. */
+export interface Attachment { id: string; kind: "text" | "image"; name: string; text: string }
+export interface TurnImage { media: "image/jpeg"; /** base64 */ data: string }
+
+export type Certainty = "clear" | "possible" | "uncertain";
+export interface ExamValue { name: string; value: string; unit: string; range: string; /** Computed here from the printed range, never by the model */ flag: "low" | "high" | "in" | "unknown"; meaning: string; /** The number is really in the document */ found: boolean }
+export interface ExamReview { what: string; quality: string; findings: { text: string; where: string; certainty: Certainty; why: string }[]; values: ExamValue[]; limits: string[]; urgent: string; next: string[]; /** Read from a picture by a language model */ fromImage: boolean; /** Ordered without a language model */ local?: boolean }
+export interface Differential { summary: string; items: { name: string; likelihood: "high" | "medium" | "low"; mustNotMiss: boolean; favour: string[]; against: string[]; test: string }[]; missing: string[]; redFlags: string[] }
+export interface Note { type: "soap" | "referral" | "discharge" | "patient"; title: string; sections: { heading: string; text: string }[]; missing: string[] }
+
 /** What the person sees. Plain data, so it can be saved and drawn again from the simulator. */
 export type Card =
   | { kind: "run"; setting: Setting }
@@ -23,7 +34,11 @@ export type Card =
   | { kind: "library"; hits: { kind: LibraryKind; id: string }[] }
   | { kind: "papers"; query: string; items: Paper[] }
   | { kind: "quiz"; questions: QuizQuestion[] }
-  | { kind: "visit"; sheet: VisitSheet };
+  | { kind: "visit"; sheet: VisitSheet }
+  | { kind: "exam"; review: ExamReview }
+  | { kind: "differential"; differential: Differential }
+  | { kind: "note"; note: Note }
+  | { kind: "calc"; id: string; values: CalcInput };
 
 export type Block =
   | { type: "text"; text: string }
@@ -36,6 +51,7 @@ export interface Message {
   id: string;
   role: "user" | "assistant";
   blocks: Block[];
+  attachments?: Attachment[];
   /** Raised by the screen that runs before the model */
   flags?: string[];
   source?: Source;
@@ -48,13 +64,13 @@ export interface Message {
   /** Server mode: the exact turns exchanged with the model, replayed unchanged */
   turns?: Turn[];
 }
-export type ChatError = "network" | "limited" | "access" | "refused" | "session" | "stopped" | "failed";
+export type ChatError = "network" | "limited" | "access" | "refused" | "session" | "large" | "stopped" | "failed";
 
 export interface Conversation { id: string; title: string; profile: Profile; lang: Lang; created: number; updated: number; messages: Message[] }
 
 export interface ToolCall { id: string; name: string; input: unknown }
 export type Turn =
-  | { role: "user"; text: string }
+  | { role: "user"; text: string; images?: TurnImage[] }
   | { role: "assistant"; text: string; calls: ToolCall[]; raw?: unknown }
   | { role: "tool"; results: { id: string; output: string; failed?: boolean }[] };
 

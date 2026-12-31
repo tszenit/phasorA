@@ -1,3 +1,4 @@
+import { CALCULATORS } from "../../data/calculators";
 import { PROFILE_RULES, type Profile, type ToolName } from "../../data/profiles";
 
 /** Plain JSON, shared by the browser and the server. The tools themselves run in the browser. */
@@ -80,6 +81,43 @@ const SPECS: Record<ToolName, ToolSpec> = {
     name: "search_literature",
     description: "Searches Europe PMC (PubMed and preprints) and returns titles, authors, year, journal, DOI and abstract extracts. Cite only papers it returns, and say when a paper is a preprint.",
     inputSchema: schema({ query: text("Search terms in English"), recent: { type: "boolean", description: "true: only the last five years" } }, ["query"]),
+  },
+  review_exam: {
+    name: "review_exam",
+    description: "Shows an ordered review of an exam the person attached: laboratory results, a written report, a scan or a photo of either. Call it once, whenever an exam is attached and they want it read. Copy values exactly as printed: the app compares them with the printed range and marks any number that is not in the document. Never put a diagnosis as a fact.",
+    inputSchema: schema({
+      what: text("What it is and which region or panel, for example 'Axial head CT, 6 slices'"),
+      quality: text("What the material allows and what gets in the way: missing slices, glare, cut edges, window"),
+      findings: { type: "array", maxItems: 10, items: schema({ text: text("One observation"), where: text("Slice, side, region or line of the report"), certainty: { type: "string", enum: ["clear", "possible", "uncertain"] }, why: text("What supports it, and what else could look the same") }, ["text", "certainty", "why"]) },
+      values: { type: "array", maxItems: 40, items: schema({ name: text("Test"), value: text("Number as printed"), unit: text("Unit as printed"), range: text("Reference range as printed, empty if none"), meaning: text("One plain sentence") }, ["name", "value", "range", "meaning"]) },
+      limits: list("What cannot be judged from this material", 6),
+      urgent: text("Only if something here needs attention today: what and where to go. Otherwise empty"),
+      next: list("Concrete next steps or questions for the clinician", 6),
+    }, ["what", "quality", "findings", "limits", "next"]),
+  },
+  build_differential: {
+    name: "build_differential",
+    description: "Shows an ordered differential diagnosis the clinician can check: for and against each option from the facts of this case, the test that separates them, and the ones that must not be missed even if unlikely. Use only facts given. List what is missing.",
+    inputSchema: schema({
+      summary: text("The case in one sentence: age, sex, main problem, time course, key facts"),
+      items: { type: "array", minItems: 2, maxItems: 8, items: schema({ name: text("Diagnosis"), likelihood: { type: "string", enum: ["high", "medium", "low"] }, must_not_miss: { type: "boolean" }, favour: list("Facts of this case in favour", 5), against: list("Facts of this case against, or expected facts that are absent", 5), test: text("The question, sign or test that best separates it from the others") }, ["name", "likelihood", "must_not_miss", "favour", "against", "test"]) },
+      missing: list("Data that would change the order", 8),
+      red_flags: list("Signs that would need action now", 6),
+    }, ["summary", "items", "missing", "red_flags"]),
+  },
+  draft_note: {
+    name: "draft_note",
+    description: "Creates an editable clinical document from the facts given: soap note, referral letter, discharge summary or written instructions for the patient. Leave a section short rather than inventing: examinations not reported go to missing. No names or identifiers.",
+    inputSchema: schema({
+      type: { type: "string", enum: ["soap", "referral", "discharge", "patient"] }, title: text("Title"),
+      sections: { type: "array", minItems: 1, maxItems: 8, items: { type: "object", properties: { heading: text("Heading"), text: { type: "string", description: "Plain text, no Markdown" } }, required: ["heading", "text"], additionalProperties: false } },
+      missing: list("Facts the clinician has to add or confirm before signing", 10),
+    }, ["type", "title", "sections", "missing"]),
+  },
+  calculate: {
+    name: "calculate",
+    description: `Computes a clinical formula or score in code and shows it with its source. Always use it instead of computing yourself. Pass every input: ask for the ones you do not have, never assume them. Inputs: ${CALCULATORS.map((x) => `${x.id}(${x.fields.map((f) => (f.kind === "number" ? `${f.key}${f.unit ? ` ${f.unit}` : ""}` : f.kind === "check" ? `${f.key} bool` : `${f.key} ${f.options.map((o) => o.value).join("|")}`)).join(", ")})`).join("; ")}.`,
+    inputSchema: schema({ calculator: { type: "string", enum: CALCULATORS.map((x) => x.id) }, inputs: { type: "object", additionalProperties: true } }, ["calculator", "inputs"]),
   },
 };
 

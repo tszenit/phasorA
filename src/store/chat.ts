@@ -3,14 +3,15 @@ import { COUNTRIES } from "../data/redFlags";
 import { isProfile, PROFILE_RULES, type Profile } from "../data/profiles";
 import { uncheckedReferences } from "../services/chat/audit";
 import { localPlan } from "../services/chat/local";
-import { askPreview, askServer, findPreview, findServer, literature, ProviderError, setAccessCode, type Execute, type Exchange, type Preview } from "../services/chat/providers";
+import { SERVER_PICTURES, askPreview, askServer, findPreview, findServer, literature, ProviderError, setAccessCode, type Execute, type Exchange, type Preview } from "../services/chat/providers";
 import { flagById, guessCountry, screen, screenNote } from "../services/chat/safety";
 import { runTool, type ToolContext } from "../services/chat/tools";
-import { textOf, type Block, type Card, type ChatError, type Conversation, type Message, type Source, type Turn } from "../services/chat/types";
+import { textOf, type Attachment, type Block, type Card, type ChatError, type Conversation, type Message, type Source, type Turn } from "../services/chat/types";
+import { describeAttachment, forgetPictures, pictureOf } from "../services/exam/attach";
 import { DEMO, store } from "../services/demo";
 import { useStore } from "./index";
 
-export interface Connection { mode: "checking" | Source; literature: boolean; web: boolean; needsCode: boolean }
+export interface Connection { mode: "checking" | Source; literature: boolean; web: boolean; needsCode: boolean; /** How many pictures the model takes at once */ pictures: number }
 
 interface ChatStore {
   conversations: Conversation[];
@@ -34,7 +35,7 @@ interface ChatStore {
   clear(): void;
   /** Starts again from storage, after the account changed */
   reload(): void;
-  send(text: string): Promise<void>;
+  send(text: string, attachments?: Attachment[]): Promise<void>;
   retry(): Promise<void>;
   /** Sends one question outside any conversation. Fails when no model is connected. */
   askOnce(text: string, signal: AbortSignal): Promise<string>;
@@ -57,8 +58,10 @@ function load(): Partial<Saved> {
   };
 }
 
-/** Patient conversations stay in memory unless the person asked to keep them. */
-export const isSaved = (c: Conversation, kept: string[]): boolean => !PROFILE_RULES[c.profile].sensitive || kept.includes(c.id);
+/** Health data of a person: everything in the patient space, and any conversation with an exam in it. */
+export const isSensitive = (c: Conversation): boolean => PROFILE_RULES[c.profile].sensitive || c.messages.some((m) => m.attachments?.length);
+/** Those conversations stay in memory unless the person asked to keep them. */
+export const isSaved = (c: Conversation, kept: string[]): boolean => !isSensitive(c) || kept.includes(c.id);
 
 function persist(s: ChatStore): void {
   let list = s.conversations.filter((c) => isSaved(c, s.kept)).slice(0, LIMIT);
@@ -73,7 +76,12 @@ function persist(s: ChatStore): void {
 export function historyOf(messages: Message[]): Turn[] {
   const out: Turn[] = [];
   for (const m of messages) {
-    if (m.role === "user") out.push({ role: "user", text: textOf(m) + screenNote((m.flags ?? []).flatMap((id) => flagById(id) ?? [])) });
+    if (m.role === "user") {
+      const files = m.attachments ?? [];
+      const images = files.flatMap((a) => (a.kind === "image" ? pictureOf(a.id) ?? [] : []));
+      const text = [...files.map(describeAttachment), textOf(m) + screenNote((m.flags ?? []).flatMap((id) => flagById(id) ?? []))].join("\n\n");
+      out.push({ role: "user", text, ...(images.length ? { images } : {}) });
+    }
     else if (m.turns?.length) out.push(...m.turns);
     else if (textOf(m)) out.push({ role: "assistant", text: textOf(m), calls: [] });
   }
@@ -105,7 +113,10 @@ export const useChat = create<ChatStore>()((set, get) => {
     const { mode, literature: papers } = get().connection;
     const source: Source = mode === "checking" ? "local" : mode;
     const { profile, lang } = conversation;
-    const context: ToolContext = { profile, lang, ...(source === "server" && papers ? { literature } : {}) };
+    const files = conversation.messages.flatMap((m) => m.attachments ?? []);
+    const documents = files.filter((a) => a.kind === "text").map((a) => a.text).join("\n");
+    const pictures = files.some((a) => a.kind === "image" && pictureOf(a.id));
+    const context: ToolContext = { profile, lang, documents, pictures, ...(source === "server" && papers ? { literature } : {}) };
     let blocks: Block[] = [];
     let frame = 0;
     const show = () => {
@@ -142,10 +153,10 @@ export const useChat = create<ChatStore>()((set, get) => {
       if (source === "local") {
         const flags = question.flags ?? [];
         const top = flags.map((f) => flagById(f)?.urgency).find((u) => u !== "today");
-        for (const step of await localPlan(textOf(question), profile, lang, top === "crisis" || top === "emergency" ? top : null)) {
+        for (const step of await localPlan(textOf(question), profile, lang, top === "crisis" || top === "emergency" ? top : null, question.attachments)) {
           if (abort.signal.aborted) throw new ProviderError("stopped");
           if (step.text) { blocks = [...blocks, { type: "text", text: step.text }]; show(); }
-          if (step.card) { blocks = [...blocks, { type: "tool", id: uid(), name: step.card.kind === "visit" ? "prepare_visit" : "search_library", status: "done", card: step.card }]; show(); }
+          if (step.card) { blocks = [...blocks, { type: "tool", id: uid(), name: step.card.kind === "visit" ? "prepare_visit" : step.card.kind === "exam" ? "review_exam" : "search_library", status: "done", card: step.card }]; show(); }
           if (step.tool) await execute({ id: uid(), ...step.tool });
         }
       } else {
@@ -153,7 +164,7 @@ export const useChat = create<ChatStore>()((set, get) => {
         const out = source === "preview" && preview ? await askPreview(preview, exchange) : await askServer(exchange);
         const answerText = blocks.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
         const evidence = [
-          ...conversation.messages.flatMap((m) => [...m.blocks.map((b) => (b.type === "text" ? (m.role === "user" ? b.text : "") : b.output ?? "")), ...(m.sources ?? []).map((s) => s.url)]),
+          documents, ...conversation.messages.flatMap((m) => [...m.blocks.map((b) => (b.type === "text" ? (m.role === "user" ? b.text : "") : b.output ?? "")), ...(m.sources ?? []).map((s) => s.url)]),
           ...blocks.map((b) => (b.type === "tool" ? b.output ?? "" : "")), ...(out.sources ?? []).map((s) => s.url),
         ];
         const unchecked = uncheckedReferences(answerText, evidence);
@@ -180,17 +191,17 @@ export const useChat = create<ChatStore>()((set, get) => {
     profile: DEMO?.space ?? saved.profile ?? "patient",
     country: DEMO ? "CL" : saved.country ?? guessCountry(),
     kept: saved.kept ?? [],
-    connection: { mode: "checking", literature: false, web: false, needsCode: false },
+    connection: { mode: "checking", literature: false, web: false, needsCode: false, pictures: 0 },
     web: false,
     busy: null,
 
     connect: () => (ready ??= (async () => {
-      if (DEMO) return set({ connection: { mode: "local", literature: false, web: false, needsCode: false } });
+      if (DEMO) return set({ connection: { mode: "local", literature: false, web: false, needsCode: false, pictures: 0 } });
       preview = await findPreview();
-      if (preview) return set({ connection: { mode: "preview", literature: false, web: preview.web, needsCode: false } });
+      if (preview) return set({ connection: { mode: "preview", literature: false, web: preview.web, needsCode: false, pictures: preview.pictures } });
       try { setAccessCode(sessionStorage.getItem("phasora.code") ?? ""); } catch { /* storage blocked */ }
       const server = await findServer();
-      set({ connection: server?.model ? { mode: "server", literature: server.literature, web: false, needsCode: server.code } : { mode: "local", literature: false, web: false, needsCode: false } });
+      set({ connection: server?.model ? { mode: "server", literature: server.literature, web: server.web, needsCode: server.code, pictures: SERVER_PICTURES } : { mode: "local", literature: false, web: false, needsCode: false, pictures: 0 } });
     })()),
     unlock: async (code) => {
       setAccessCode(code.trim());
@@ -198,7 +209,7 @@ export const useChat = create<ChatStore>()((set, get) => {
       const ok = !!server?.model && !server.code;
       if (ok) {
         try { sessionStorage.setItem("phasora.code", code.trim()); } catch { /* storage blocked */ }
-        set({ connection: { ...get().connection, needsCode: false, literature: server.literature } });
+        set({ connection: { ...get().connection, needsCode: false, literature: server.literature, web: server.web } });
       }
       return ok;
     },
@@ -234,11 +245,12 @@ export const useChat = create<ChatStore>()((set, get) => {
 
     reload: () => {
       get().stop();
+      forgetPictures();
       const s = load();
       set({ conversations: s.conversations ?? [], active: null, kept: s.kept ?? [], profile: s.profile ?? "patient", country: s.country ?? guessCountry(), web: false });
     },
 
-    send: async (raw) => {
+    send: async (raw, attachments = []) => {
       const text = raw.trim().slice(0, 20_000);
       if (!text || get().busy) return;
       const now = Date.now();
@@ -249,7 +261,7 @@ export const useChat = create<ChatStore>()((set, get) => {
         set({ conversations: [c, ...get().conversations], active: c.id });
       }
       const flags = screen(text, c.profile, c.messages.filter((m) => m.role === "user").map(textOf)).map((f) => f.id);
-      const message: Message = { id: uid(), role: "user", blocks: [{ type: "text", text }], ...(flags.length ? { flags } : {}) };
+      const message: Message = { id: uid(), role: "user", blocks: [{ type: "text", text }], ...(attachments.length ? { attachments } : {}), ...(flags.length ? { flags } : {}) };
       change(c.id, (x) => ({ ...x, updated: now, messages: [...x.messages, message] }));
       await answer(c.id);
     },

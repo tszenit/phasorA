@@ -1,5 +1,6 @@
 import { ArrowRight, Check, Copy, Download, X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { CALCULATORS } from "../../data/calculators";
 import { DEMOS, GUIDES } from "../../data/guides";
 import { CHANNELS } from "../../engines/neuro/types";
 import { useI18n } from "../../i18n";
@@ -19,6 +20,7 @@ import { displayMax, ImageCanvas } from "../lab/ImageCanvas";
 import { PsdPlot } from "../lab/NeuroViewport";
 import { Button, cx, Equation } from "../ui";
 import { Highlighted } from "../ui/highlight";
+import { CalcCard, DifferentialCard, ExamCard, NoteCard } from "./ClinicCards";
 import { describe, fieldOf, paramName } from "./describe";
 import { Visit } from "./Visit";
 
@@ -358,7 +360,7 @@ function Quiz({ card }: { card: CardOf<"quiz"> }) {
 }
 
 export function CardView({ card, onChange }: { card: Card; onChange?: (c: Card) => void }) {
-  const { t } = useI18n();
+  const { t, pick } = useI18n();
   switch (card.kind) {
     case "run": return <Run card={card} />;
     case "compare": return <Compare card={card} />;
@@ -367,6 +369,10 @@ export function CardView({ card, onChange }: { card: Card; onChange?: (c: Card) 
     case "library": return <Library card={card} />;
     case "papers": return <Papers card={card} />;
     case "quiz": return <Quiz card={card} />;
+    case "exam": return <Frame title={t.chat.tools.review_exam[1]}><ExamCard review={card.review} /></Frame>;
+    case "differential": return <Frame title={t.chat.tools.build_differential[1]}><DifferentialCard differential={card.differential} /></Frame>;
+    case "note": return <Frame title={t.clinic.cards.note.types[card.note.type]}><NoteCard note={card.note} onChange={(note) => onChange?.({ kind: "note", note })} /></Frame>;
+    case "calc": { const calc = CALCULATORS.find((c) => c.id === card.id); return calc ? <Frame title={pick(calc.name)}><CalcCard id={card.id} values={card.values} onChange={(values) => onChange?.({ ...card, values })} /></Frame> : null; }
     case "visit": return <Frame title={t.chat.visit.title}><Visit sheet={card.sheet} onChange={(sheet) => onChange?.({ kind: "visit", sheet })} /></Frame>;
   }
 }

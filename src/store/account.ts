@@ -1,11 +1,12 @@
 import { create } from "zustand";
 import { isProfile, type Profile } from "../data/profiles";
 import { canExtra, canUse, FOUNDER_MONTHS, OFFER, PLAN_IDS, TRIAL_DAYS, type Account, type Billing, type PlanId, type Provider } from "../data/plans";
-import { OPEN_VIEWS } from "../data/spaces";
+import { isOpen } from "../data/spaces";
 import type { VisitSheet } from "../services/chat/types";
 import { DEMO, store, type EntryStep } from "../services/demo";
 import { forgetKept } from "../services/kept";
 import { useChat } from "./chat";
+import { useExams } from "./exams";
 import { useStore } from "./index";
 import type { View } from "./types";
 
@@ -74,6 +75,7 @@ export const useAccount = create<AccountStore>()((set, get) => {
     after = null;
     forgetKept();
     useChat.getState().reload();
+    useExams.getState().reload();
     useStore.setState({ view: "home", lesson: null, focus: null, scenario: null, applied: null, toast: null });
     set({ account: null, people: [], visitor: false, session: get().session + 1, flow: { ...start, id: newId() } });
   };
@@ -94,6 +96,7 @@ export const useAccount = create<AccountStore>()((set, get) => {
       const f = get().flow ?? { ...start, id: newId() };
       if (store.takeOut(provider)) {
         useChat.getState().reload();
+        useExams.getState().reload();
         forgetKept();
         set({ account: load(), people: loadPeople(), flow: { ...f, provider, space: useChat.getState().profile } });
         get().resume();
@@ -120,7 +123,7 @@ export const useAccount = create<AccountStore>()((set, get) => {
       after = null;
       const same = flow.inside && flow.space === useChat.getState().profile;
       const here = useStore.getState().view;
-      const open = (v: View) => OPEN_VIEWS.includes(v) || canUse(account, flow.space) === "ok";
+      const open = (v: View) => isOpen(v, flow.space) || canUse(account, flow.space) === "ok";
       if (!same || !open(flow.next) && !open(here)) return enter(flow.space);
       set({ flow: null, visitor: false });
       if (!open(flow.next)) return;
@@ -140,7 +143,7 @@ export const useAccount = create<AccountStore>()((set, get) => {
     go: (view, then) => {
       const { account, visitor } = get();
       const space = useChat.getState().profile;
-      const verdict = OPEN_VIEWS.includes(view) ? "ok" : canUse(account, space);
+      const verdict = isOpen(view, space) ? "ok" : canUse(account, space);
       if (visitor && view !== useStore.getState().view) return account ? get().enter(space) : get().open("welcome");
       if (verdict !== "ok") {
         get().open(verdict, { plan: OFFER[space][0], next: view });

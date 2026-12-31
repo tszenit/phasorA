@@ -18,7 +18,7 @@ const SECURITY = {
   "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 };
-const MAX_BODY = 4_000_000;
+const MAX_BODY = 24_000_000;
 
 const same = (a: string, b: string) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 
@@ -41,7 +41,7 @@ async function readBody(req: IncomingMessage): Promise<unknown> {
   let size = 0;
   for await (const p of req as AsyncIterable<Buffer>) {
     size += p.length;
-    if (size > MAX_BODY) throw new BadRequest("the conversation is too long");
+    if (size > MAX_BODY) throw new BadRequest("the conversation is too long", 413);
     parts.push(p);
   }
   try { return JSON.parse(Buffer.concat(parts).toString("utf8")); } catch { throw new BadRequest("invalid JSON"); }
@@ -121,7 +121,7 @@ export function createApp(config: Config, log: (line: string) => void = console.
       if (url.pathname === "/api/status" && req.method === "GET") {
         // Trying codes counts against the same limit as using the model
         if (req.headers["x-access-code"] && !allow(client(req))) return json(res, 429, { error: "rate" });
-        return json(res, 200, { app: "phasora", model: !!ask, code: !!config.accessCode && !authorised(req), literature: config.literature });
+        return json(res, 200, { app: "phasora", model: !!ask, code: !!config.accessCode && !authorised(req), literature: config.literature, web: config.web });
       }
       if (!allow(client(req))) return json(res, 429, { error: "rate" });
       if (!authorised(req)) return json(res, 401, { error: "code" });
@@ -134,7 +134,7 @@ export function createApp(config: Config, log: (line: string) => void = console.
     })().catch((e) => {
       const bad = e instanceof BadRequest || e instanceof URIError;
       if (!bad) log(`request failed: ${e instanceof Error ? e.name : "unknown"}`);
-      if (!res.headersSent) json(res, bad ? 400 : 502, { error: bad ? (e as Error).message : "upstream" });
+      if (!res.headersSent) json(res, e instanceof BadRequest ? e.status : bad ? 400 : 502, { error: bad ? (e as Error).message : "upstream" });
       else res.end();
     });
   };

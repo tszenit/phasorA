@@ -1,0 +1,53 @@
+import type { ClinicDictionary } from "./en";
+
+export const clinicDe: ClinicDictionary = {
+  exams: {
+    title: "Befunde", nav: "Befunde", tabs: { files: "Befunde", watch: "Uhr und Telefon" },
+    body: "Öffnen Sie Ergebnisse, Berichte oder Aufnahmen. Sie werden auf diesem Gerät gelesen und verlassen es nur, wenn Sie eine Auswertung verlangen.",
+    open: "Dateien öffnen", opening: "Wird geöffnet…", accepts: "PDF, Foto, Text, DICOM oder ZIP der Aufnahme-CD", drop: "Hier ablegen",
+    try: "Beispiel ansehen", samples: { blood: "Blutwerte", scan: "MRT" }, sample: "Simuliertes Beispiel, keine echte Person", remove: "Befund schließen", removed: "Befund geschlossen",
+    document: "Dokument", picture: "Bild", scan: "Aufnahme", memory: "Dateien werden beim Schließen der App vergessen.",
+    problems: { unreadable: "ließ sich nicht lesen. Die Datei ist womöglich beschädigt.", format: "hat ein Format, das diese App nicht öffnet", empty: "enthält keinen Befund.", locked: "ist mit einem Passwort geschützt. Speichern Sie eine Kopie ohne.", large: "ist zu groß." },
+    cols: ["Test", "Ergebnis", "Gedruckter Bereich", "Vergleich"], flags: { low: "Niedrig", high: "Hoch", in: "Im Bereich", unknown: "Nicht verglichen" },
+    outside: (n, all) => (n ? `${n} von ${all} außerhalb des gedruckten Bereichs` : `Alle ${all} im gedruckten Bereich`),
+    rangeNote: "Verglichen mit dem Bereich auf dem Befund selbst. Außerhalb zu liegen ist keine Diagnose.", noValues: "Keine Werte mit gedrucktem Bereich gefunden. Der ganze Text steht unten.",
+    text: "Text, der gesendet würde", textHint: "Korrigieren Sie ihn oder löschen Sie, was Sie nicht teilen möchten.", scrubbed: (n) => (n === 1 ? "1 Angabe entfernt, die Sie erkennbar machen könnte. Bitte prüfen Sie den Rest." : `${n} Angaben entfernt, die Sie erkennbar machen könnten. Bitte prüfen Sie den Rest.`),
+    facts: { Modality: "Art", Matrix: "Matrix", "Slice thickness": "Schichtdicke", Field: "Feldstärke", "Tube voltage": "Röhrenspannung", "Tube current": "Röhrenstrom", "Flip angle": "Flipwinkel", View: "Projektion", "Body part": "Region", Sequence: "Sequenz", Note: "Hinweis", "simulated digital phantom, not a real person": "simuliertes Phantom", CT: "CT", MR: "MRT" },
+    slice: "Schicht", window: "Fenster", level: "Mitte", presets: { auto: "Automatisch", brain: "Gehirn", lung: "Lunge", bone: "Knochen", soft: "Weichteile" }, preset: "Kontrast",
+    tools: { window: "Kontrast", measure: "Messen", region: "Region", cover: "Abdecken" }, tool: "Werkzeug", clear: "Markierungen löschen",
+    hints: { window: "Seitlich ziehen für Kontrast, auf und ab für Helligkeit. Das Rad wechselt die Schicht.", measure: "Von einem Punkt zum anderen ziehen.", region: "Eine Region aufziehen und ihren Mittelwert lesen.", cover: "Über Namen im Bild ziehen. Abgedecktes wird nie gesendet." },
+    region: (mean, sd, area) => `Mittelwert ${mean}, Abweichung ${sd}, ${area}`, noScale: "Die Datei enthält keinen Maßstab: Abstände in Pixeln.", burned: "In diesem Bild kann ein Name stehen. Decken Sie ihn vor dem Senden ab.",
+    question: "Was möchten Sie wissen? (optional)", review: "Mit PhasorA auswerten", ask: { patient: "Erklären Sie mir diesen Befund.", other: "Werten Sie diesen Befund aus." },
+    sendsText: "Der Text oben geht an das Modell.", sendsPictures: (n) => (n === 1 ? "Das Bild geht an das Modell, ohne die Daten der Datei." : `${n} Schichten gehen als Bilder an das Modell, ohne die Daten der Datei.`),
+    noModel: "Kein Modell verbunden. Gedruckte Werte kann ich ordnen, Texte und Bilder nicht deuten.", noPictures: "Das verbundene Modell nimmt hier keine Bilder an.",
+    limit: "Sprachmodelle lesen Aufnahmen noch deutlich schlechter als Radiologen: 30 % gegen 83 % richtig in einem Test mit 50 schweren Fällen.", limitSource: "Studie", second: "Nutzen Sie es zum Verstehen und für Ihre Fragen. Maßgeblich ist der Befund der Radiologie.",
+  },
+  watch: {
+    body: "Holen Sie die Daten Ihrer Uhr vom Telefon und vergleichen Sie diese Woche mit dem, was für Sie üblich ist.",
+    import: "Datei importieren", reading: (mb) => `Wird gelesen… ${mb} MB`, sample: "Beispiel ansehen", simulated: "Simuliertes Beispiel, keine echte Person", failed: "In dieser Datei stehen keine Gesundheitsdaten.",
+    how: "So erhalten Sie die Datei", steps: ["iPhone und Apple Watch: App Health, Ihr Bild, Alle Gesundheitsdaten exportieren. Wählen Sie die ZIP-Datei.", "Android und andere Marken: Daten aus der App der Uhr oder über Google Takeout exportieren und ZIP oder CSV wählen."],
+    direct: "Eine direkte Verbindung braucht die Telefon-App: Eine Website darf Apple Health und Health Connect nicht lesen.",
+    names: { resting: "Ruhepuls", hrv: "Pulsvariabilität", steps: "Schritte", sleep: "Schlaf", oxygen: "Blutsauerstoff", breaths: "Atemfrequenz", heart: "Mittlerer Puls", systolic: "Systolischer Druck", diastolic: "Diastolischer Druck", weight: "Gewicht" },
+    week: "Letzte 7 Tage", usual: "Für Sie üblich", change: { up: "Über Ihrem Üblichen", down: "Unter Ihrem Üblichen", usual: "Wie immer", unknown: "Für den Vergleich fehlen Tage" },
+    until: (days, date) => `${days} Tage, bis ${date}`, range: "Zeitraum", ranges: ["30 Tage", "90 Tage", "1 Jahr"], daily: "Jeder Tag", mean: "7-Tage-Mittel",
+    save: "Auf diesem Gerät speichern", saved: "Nur auf diesem Gerät gespeichert", unsaved: "Wird beim Schließen vergessen", erase: "Daten löschen", erased: "Daten der Uhr gelöscht", ask: "Im Chat fragen", question: "Was zeigen diese Daten meiner Uhr?",
+    visit: "Zu meinem Termin hinzufügen", added: "Zum Terminblatt hinzugefügt", line: (list) => `Uhr, Mittel der letzten 7 Tage: ${list}`, item: (name, last, usual) => `${name} ${last}${usual ? ` (üblich ${usual})` : ""}`,
+    note: "Eine Uhr schätzt. Sie kann Probleme übersehen und falsch warnen. Wenn Sie sich unwohl fühlen, zählt Ihr Befinden.",
+  },
+  assistant: {
+    title: "Assistent", body: "Schreiben Sie den Fall einmal und wählen Sie, was Sie brauchen. Sie entscheiden und unterschreiben.", placeholder: "Alter, Geschlecht, Anlass, Verlauf, Untersuchung, Medikamente, Ergebnisse. Ohne Namen und Nummern.", label: "Klinischer Fall", need: "Was brauchen Sie?",
+    tasks: {
+      order: ["Fall ordnen", "Ordnen Sie diesen Fall: Zusammenfassung, aktive Probleme, was fehlt und was nicht warten kann."], differential: ["Differenzialdiagnose", "Erstellen Sie eine priorisierte Differenzialdiagnose zu diesem Fall."], soap: ["Klinische Notiz", "Schreiben Sie eine SOAP-Notiz mit diesen Angaben."],
+      patient: ["Hinweise für Patienten", "Schreiben Sie die Hinweise für die Patientin oder den Patienten in einfachen Worten."], referral: ["Überweisung", "Schreiben Sie eine Überweisung mit diesen Angaben."], evidence: ["Evidenz", "Welche Evidenz und Leitlinien gelten für diesen Fall, und wie stark sind sie?"],
+    },
+    scrubbed: (n) => `Vor dem Senden entfernte Kennungen: ${n}`, empty: "Schreiben Sie zuerst den Fall oder hängen Sie einen Befund an.", bench: "Physiologie-Prüfstand", noModel: "Diese Aufgaben brauchen das Sprachmodell. Ohne es funktionieren die Rechner und der Prüfstand weiter.",
+    calculators: "Rechner", calculator: "Rechner", source: "Quelle",
+  },
+  attach: { pictures: (n) => `${n} Bilder`, add: "Befund oder Bild anhängen", remove: "Entfernen", notice: "Das Modell erhält diese Dateien. Prüfen Sie, dass keine Namen zu sehen sind.", gone: "Bild nicht gespeichert", reading: "Dateien werden gelesen…" },
+  cards: {
+    exam: { quality: "Was es zulässt", findings: "Was zu sehen ist", values: "Werte", limits: "Was sich nicht beurteilen lässt", urgent: "Heute abklären", next: "Nächste Schritte", certainty: { clear: "Deutlich", possible: "Möglich", uncertain: "Unsicher" }, ghost: "Nicht im Dokument", picture: "Ein Sprachmodell hat die Bilder gelesen. Maßgeblich ist der Befund der Radiologie.", document: "Die App hat die Werte mit dem gedruckten Bereich verglichen. Die Erklärung stammt von einem Sprachmodell.", local: "Die App hat die Werte gelesen und verglichen, ohne Sprachmodell." },
+    differential: { favour: "Dafür", against: "Dagegen", test: "Was sie unterscheidet", missing: "Noch zu klären", redFlags: "Sofort handeln bei", miss: "Darf nicht übersehen werden", likelihood: { high: "Wahrscheinlicher", medium: "Möglich", low: "Weniger wahrscheinlich" }, note: "Reihenfolge eines Sprachmodells aus Ihren Angaben." },
+    note: { types: { soap: "Klinische Notiz", referral: "Überweisung", discharge: "Entlassungsbrief", patient: "Hinweise für Patienten" }, draft: "Entwurf", missing: "Vor der Unterschrift prüfen", copy: "Kopieren", download: "Herunterladen" },
+    calc: { out: (range) => `Außerhalb ${range}` },
+  },
+};

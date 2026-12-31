@@ -50,6 +50,7 @@ export const chatEn = {
     detected: "Detected in your message", call: "Call", ambulance: "Ambulance", country: "Country", other: "Another country", otherAmbulance: "Your local emergency number", find: "Find a helpline in your country",
   },
   tools: {
+    review_exam: ["Reading the exam", "Exam review"], build_differential: ["Ordering the options", "Differential"], draft_note: ["Writing the draft", "Draft"], calculate: ["Calculating", "Calculation"],
     search_library: ["Searching the library", "Library"], show_demo: ["Preparing the picture", "Picture"], prepare_visit: ["Preparing your sheet", "Appointment sheet"], simulate: ["Running the simulation", "Simulation"],
     compare: ["Testing the change", "Test"], sweep: ["Running the sweep", "Sweep"], get_script: ["Writing the script", "Script"], make_quiz: ["Writing the quiz", "Quiz"], report_finding: ["Testing the finding", "Finding"], search_literature: ["Searching the literature", "Literature"],
   } as Record<string, [string, string]>,
@@ -78,6 +79,7 @@ export const chatEn = {
   sources: "Sources", unchecked: "References to check", uncheckedHint: "The model wrote these, but no search returned them. They may be wrong or may not exist.",
   errors: {
     network: "The connection failed. Check your network and try again.", limited: "The usage limit was reached. Wait a moment and try again.", access: "The model is not available: permission or access code missing.",
+    large: "The conversation with its attachments is too large. Start a new one or attach less.",
     refused: "The model declined to answer this message.", session: "Your session expired. Reload the page.", stopped: "Stopped.", failed: "The model did not answer. Try again.",
   },
   local: {
@@ -89,6 +91,7 @@ export const chatEn = {
     ran: "I ran the simulation with the values I found in your message.", sweep: (p: string) => `I varied **${p}** and kept everything else fixed.`,
     suggestion: (label: string) => `Suggested change: ${label}.`,
     found: "This is what the library has on the topic.",
+    labs: "I ordered the printed values. Without a language model I cannot explain them. Take the ones outside the range to whoever asked for the test.", picture: "No language model is connected, so I cannot read pictures or free text. You can open them in Exams to look at them, and prepare your questions.",
     nothing: `No language model is connected, so I can only search ${BRAND.name}’s library and run its simulators. Try naming a method, a test or some values, for example “simulate a spiral MRI at 0.55 T with R = 4”.`,
   },
 };

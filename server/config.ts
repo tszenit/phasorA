@@ -15,6 +15,8 @@ export interface Config {
   maxParallel: number;
   trustProxy: boolean;
   allowedOrigins: string[];
+  /** Web search limited to trusted medical sites. Only with PROVIDER=claude. */
+  web: boolean;
   literature: boolean;
   literatureUrl: string;
   dist: string;
@@ -31,6 +33,7 @@ export function readConfig(env: Record<string, string | undefined>, dist: string
     maxTokens: int(env.MAX_TOKENS, 32_000), fallback: on(env.MODEL_FALLBACK, true),
     accessCode: env.ACCESS_CODE ?? "", perMinute: int(env.RATE_LIMIT_PER_MINUTE, 30), maxParallel: int(env.MAX_PARALLEL, 8),
     trustProxy: on(env.TRUST_PROXY, false), allowedOrigins: (env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+    web: provider === "claude" && on(env.WEB_SEARCH, true),
     literature: on(env.LITERATURE, true), literatureUrl: env.LITERATURE_URL || "https://www.ebi.ac.uk/europepmc/webservices/rest/search", dist,
   };
 }

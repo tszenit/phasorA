@@ -51,6 +51,7 @@ export const chatDe: ChatDictionary = {
     detected: "In Ihrer Nachricht erkannt", call: "Anrufen", ambulance: "Rettungsdienst", country: "Land", other: "Anderes Land", otherAmbulance: "Die Notrufnummer Ihres Landes", find: "Hilfetelefon in Ihrem Land finden",
   },
   tools: {
+    review_exam: ["Befund wird gelesen", "Befundübersicht"], build_differential: ["Möglichkeiten werden geordnet", "Differenzialdiagnose"], draft_note: ["Entwurf wird geschrieben", "Entwurf"], calculate: ["Wird berechnet", "Berechnung"],
     search_library: ["Bibliothek wird durchsucht", "Bibliothek"], show_demo: ["Bild wird vorbereitet", "Bild"], prepare_visit: ["Ihr Blatt wird vorbereitet", "Blatt für den Termin"], simulate: ["Simulation läuft", "Simulation"],
     compare: ["Änderung wird getestet", "Test"], sweep: ["Messreihe läuft", "Messreihe"], get_script: ["Skript wird geschrieben", "Skript"], make_quiz: ["Fragen werden geschrieben", "Kurztest"], report_finding: ["Befund wird getestet", "Befund"], search_literature: ["Literatur wird durchsucht", "Literatur"],
   },
@@ -79,6 +80,7 @@ export const chatDe: ChatDictionary = {
   sources: "Quellen", unchecked: "Zu prüfende Quellen", uncheckedHint: "Das Modell hat sie geschrieben, aber keine Suche hat sie geliefert. Sie können falsch sein oder nicht existieren.",
   errors: {
     network: "Die Verbindung ist fehlgeschlagen. Prüfen Sie Ihr Netz und versuchen Sie es erneut.", limited: "Das Nutzungslimit ist erreicht. Warten Sie kurz und versuchen Sie es erneut.", access: "Das Modell ist nicht verfügbar: Erlaubnis oder Zugangscode fehlt.",
+    large: "Das Gespräch ist mit den Anhängen zu groß. Beginnen Sie ein neues oder hängen Sie weniger an.",
     refused: "Das Modell hat diese Nachricht nicht beantwortet.", session: "Ihre Sitzung ist abgelaufen. Laden Sie die Seite neu.", stopped: "Gestoppt.", failed: "Das Modell hat nicht geantwortet. Versuchen Sie es erneut.",
   },
   local: {
@@ -90,6 +92,7 @@ export const chatDe: ChatDictionary = {
     ran: "Ich habe die Simulation mit den Werten aus Ihrer Nachricht gerechnet.", sweep: (p: string) => `Ich habe **${p}** variiert und alles andere festgehalten.`,
     suggestion: (label: string) => `Vorgeschlagene Änderung: ${label}.`,
     found: "Das enthält die Bibliothek zum Thema.",
+    labs: "Ich habe die gedruckten Werte geordnet. Ohne Sprachmodell kann ich sie nicht erklären. Besprechen Sie Werte außerhalb des Bereichs mit der Stelle, die den Test angefordert hat.", picture: "Es ist kein Sprachmodell verbunden, deshalb kann ich keine Bilder und freien Texte lesen. Sie können sie unter Befunde ansehen und Ihre Fragen vorbereiten.",
     nothing: `Es ist kein Sprachmodell verbunden, deshalb kann ich nur die Bibliothek von ${BRAND.name} durchsuchen und die Simulatoren starten. Nennen Sie eine Methode, eine Untersuchung oder Werte, zum Beispiel „simuliere ein spirales MRT bei 0,55 T mit R = 4“.`,
   },
 };

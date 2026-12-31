@@ -3,12 +3,13 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "re
 import { PROFILE_RULES } from "../../data/profiles";
 import { BRAND } from "../../data/brand";
 import { useI18n } from "../../i18n";
-import { textOf, type Block, type Conversation, type Message } from "../../services/chat/types";
+import { textOf, type Attachment, type Block, type Conversation, type Message } from "../../services/chat/types";
 import { copyText } from "../../services/download";
 import { useKept } from "../../services/kept";
 import { useStore } from "../../store";
 import { useAccount } from "../../store/account";
-import { isSaved, useChat } from "../../store/chat";
+import { isSaved, isSensitive, useChat } from "../../store/chat";
+import { AttachButton, AttachList, useAttach } from "../exam/attach";
 import { useLayer } from "../layout/Header";
 import { Button, cx, Mark, useReducedMotion } from "../ui";
 import { CardView } from "./Cards";
@@ -79,8 +80,10 @@ function Sidebar({ close }: { close: () => void }) {
 function Step({ block, onCard }: { block: Extract<Block, { type: "tool" }>; onCard: (b: Extract<Block, { type: "tool" }>["card"]) => void }) {
   const { t } = useI18n();
   const names = t.chat.tools[block.name] ?? [block.name, block.name];
+  // What the model got wrong while filling a clinical form is for the model, which corrects it or asks
+  const quiet = ["review_exam", "build_differential", "draft_note", "calculate"].includes(block.name);
   if (block.status === "running") return <p role="status" className="flex items-center gap-2 text-sm text-secondary"><span className="chat-pulse size-1.5 rounded-full bg-teal" aria-hidden="true" />{names[0]}…</p>;
-  if (block.status === "error") return <p className="text-sm text-secondary">{names[1]}: {t.chat.toolFailed}{block.error && <span className="num mt-0.5 block text-xs break-words">{block.error}</span>}</p>;
+  if (block.status === "error") return quiet ? null : <p className="text-sm text-secondary">{names[1]}: {t.chat.toolFailed}{block.error && <span className="num mt-0.5 block text-xs break-words">{block.error}</span>}</p>;
   return block.card ? <CardView card={block.card} onChange={onCard} /> : null;
 }
 
@@ -151,13 +154,14 @@ function Thread({ c }: { c: Conversation }) {
           <div className="mx-auto flex max-w-[780px] flex-col gap-8 px-4 py-8 sm:px-6">
             {c.messages.map((m, i) => m.role === "user" ? (
               <div key={m.id} data-question className="space-y-4">
+                {!!m.attachments?.length && <div className="flex justify-end [&_ul]:justify-end"><AttachList files={m.attachments} /></div>}
                 <div className="flex justify-end"><p className={cx("max-w-[85%] rounded-xl border bg-elevated px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]", large ? "text-[1.0625rem] leading-relaxed" : "text-[0.9375rem] leading-relaxed")}><span className="sr-only">{t.chat.you}: </span>{textOf(m)}</p></div>
                 {!!m.flags?.length && <SafetyBanner flags={m.flags} />}
               </div>
             ) : <div key={m.id} className={cx(i === count - 1 && "min-h-[calc(100cqh-150px)]")}><div ref={i === count - 1 ? end : undefined}><Answer m={m} live={busy && i === count - 1} last={i === count - 1} large={large} /></div></div>)}
           </div>
         </div>
-        {away && <button type="button" onClick={() => box.current?.scrollBy({ top: below() + 32, behavior: reduced ? "auto" : "smooth" })} aria-label={t.chat.jump} title={t.chat.jump} className="absolute bottom-3 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-strong bg-elevated max-md:size-11"><ArrowDown size={16} /></button>}
+        {away && <button type="button" onClick={() => box.current?.scrollBy({ top: below() + 32, behavior: reduced ? "auto" : "smooth" })} aria-label={t.chat.jump} title={t.chat.jump} className="absolute right-3 bottom-3 grid size-9 place-items-center rounded-full border border-strong bg-elevated max-md:size-11"><ArrowDown size={16} /></button>}
       </div>
     </>
   );
@@ -167,9 +171,12 @@ function Composer({ profile, conversation }: { profile: Conversation["profile"];
   const { t } = useI18n();
   const { send, stop, busy, connection, web, setWeb, kept, keep } = useChat();
   const [text, setText] = useKept(`draft/${conversation?.id ?? profile}`, "");
+  const [files, setFiles] = useKept<Attachment[]>(`attach/${conversation?.id ?? profile}`, []);
+  const { reading, add } = useAttach(files, setFiles);
   const ref = useRef<HTMLTextAreaElement>(null);
   const c = t.chat;
   const locked = connection.mode === "server" && connection.needsCode;
+  const ready = (!!text.trim() || files.length > 0) && !busy && !locked && !reading;
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -177,34 +184,40 @@ function Composer({ profile, conversation }: { profile: Conversation["profile"];
     el.style.height = `${Math.min(220, el.scrollHeight)}px`;
   }, [text]);
   const submit = () => {
-    if (!text.trim() || busy || locked) return;
-    void send(text);
+    if (!ready) return;
+    void send(text.trim() || t.clinic.exams.ask[profile === "patient" ? "patient" : "other"], files);
     setText("");
+    setFiles(() => []);
   };
   const needExtra = useAccount((s) => s.needExtra);
   const saved = conversation ? isSaved(conversation, kept) : !PROFILE_RULES[profile].sensitive;
   return (
     <div className="mx-auto w-full max-w-[780px] shrink-0 px-4 pb-3 sm:px-6">
-      <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="rounded-xl border border-strong bg-panel transition-colors focus-within:border-secondary">
+      <form onSubmit={(e) => { e.preventDefault(); submit(); }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void add([...e.dataTransfer.files]); }} className="rounded-xl border border-strong bg-panel transition-colors focus-within:border-secondary">
+        {files.length > 0 && <div className="space-y-2 px-3 pt-3"><AttachList files={files} onRemove={(id) => setFiles((old) => old.filter((f) => f.id !== id))} /><p className="px-1 text-sm text-secondary">{t.clinic.attach.notice}</p></div>}
         <textarea
           ref={ref} rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder={c.profiles[profile].placeholder} aria-label={c.profiles[profile].placeholder} maxLength={20000}
+          onPaste={(e) => { const got = [...e.clipboardData.files]; if (got.length) { e.preventDefault(); void add(got); } }}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
           className="block w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-base leading-relaxed text-primary placeholder:text-secondary focus:outline-none"
         />
-        <div className="flex items-center justify-between gap-2 p-2 pl-4">
+        <div className="flex items-center justify-between gap-2 p-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+          <AttachButton busy={reading} onFiles={(f) => void add(f)} />
           {connection.web && profile !== "patient" ? (
-            <button type="button" aria-pressed={web} title={c.composer.webHint} onClick={() => setWeb(!web)} className={cx("-ml-2 flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm max-md:h-10", web ? "border-teal bg-teal-dim text-primary" : "border-transparent text-secondary hover:bg-elevated hover:text-primary")}><Globe size={14} aria-hidden="true" />{c.composer.web}</button>
+            <button type="button" aria-pressed={web} title={c.composer.webHint} onClick={() => setWeb(!web)} className={cx("flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm max-md:h-10", web ? "border-teal bg-teal-dim text-primary" : "border-transparent text-secondary hover:bg-elevated hover:text-primary")}><Globe size={14} aria-hidden="true" />{c.composer.web}</button>
           ) : <span className="text-xs text-secondary max-sm:invisible">{locked ? c.connection.locked : c.composer.hint}</span>}
+          </div>
           {busy
             ? <button type="button" onClick={stop} aria-label={c.composer.stop} title={c.composer.stop} className="grid size-9 place-items-center rounded-lg bg-primary text-canvas hover:bg-primary/88 max-md:size-11"><Square size={13} fill="currentColor" /></button>
-            : <button type="submit" disabled={!text.trim() || locked} aria-label={c.composer.send} title={c.composer.send} className="grid size-9 place-items-center rounded-lg bg-primary text-canvas hover:bg-primary/88 disabled:bg-elevated disabled:text-secondary max-md:size-11"><ArrowUp size={17} /></button>}
+            : <button type="submit" disabled={!ready} aria-label={c.composer.send} title={c.composer.send} className="grid size-9 place-items-center rounded-lg bg-primary text-canvas hover:bg-primary/88 disabled:bg-elevated disabled:text-secondary max-md:size-11"><ArrowUp size={17} /></button>}
         </div>
       </form>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 px-1 text-xs text-secondary">
         <p className="min-w-0">{c.profiles[profile].footer}</p>
-        {conversation && PROFILE_RULES[profile].sensitive && (
+        {conversation && isSensitive(conversation) && (
           <p title={saved ? c.privacy.saved : c.privacy.unsaved}>
-            <button type="button" onClick={() => { if (saved || !needExtra()) keep(conversation.id, !saved); }} className="min-h-6 underline underline-offset-4 hover:text-primary max-md:min-h-10">{saved ? c.privacy.forget : c.privacy.save}</button>
+            <button type="button" onClick={() => { if (saved || profile !== "patient" || !needExtra()) keep(conversation.id, !saved); }} className="min-h-6 underline underline-offset-4 hover:text-primary max-md:min-h-10">{saved ? c.privacy.forget : c.privacy.save}</button>
           </p>
         )}
       </div>

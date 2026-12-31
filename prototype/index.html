@@ -42,6 +42,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dev .app img,.dev .app iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .dev .app iframe{opacity:0;transition:opacity .3s}.dev .app iframe.on{opacity:1}
 .dev .foot{flex:none;background:var(--bar);display:grid;place-items:center}
+.dev .foot{position:relative}
+.dev .back{position:absolute;left:16px;top:0;width:64px;height:100%;padding:0;border:0;background:none;color:var(--on);display:grid;place-items:center}
+button.back{cursor:pointer}
+.browser .adr .back{left:0;width:40px;color:transparent}
 .dev .foot i{height:5px;border-radius:3px;background:var(--on);opacity:.75}
 .phone{padding:12px;border-radius:66px;box-shadow:0 0 0 2px #565d66,0 30px 60px #0006}.phone .scr{border-radius:54px}.phone .bar{padding:0 32px;font-size:17px}
 .phone[data-dev=android]{border-radius:46px;padding:10px}.phone[data-dev=android] .scr{border-radius:36px}.phone[data-dev=android] .bar{padding:0 26px;font-size:15px}
@@ -119,11 +123,16 @@ footer{padding-block:44px 64px;color:var(--soft);font-size:15px}footer p{max-wid
   };
   const pad = { phone: (d) => (d.id === "iphone" ? 12 : 10), tablet: () => 22, browser: () => 0, window: () => 0 };
   // One frame serves the live stage and every photo
-  const frame = (d, space, turned) => {
+  const frame = (d, space, turned, live) => {
+    // On Android and in the browser the system has its own way back; it works in the live device only
+    const arrow = `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 3 6 10l7 7"/></svg>`;
+    const system = d.platform === "android" || d.kind === "browser" ? (live ? `<button type="button" class="back" aria-label="Atrás">${arrow}</button>` : `<span class="back">${arrow}</span>`) : "";
     const w = turned ? d.h : d.w, h = turned ? d.w : d.h, p = pad[d.kind](d);
     const fit = el("span", "fit"), dev = el("span", `dev ${d.kind}`);
     fit.style.display = "block"; dev.style.display = "block"; dev.dataset.dev = d.id; dev.dataset.space = space;
-    dev.innerHTML = `<div class="scr" style="width:${w}px;height:${h}px">${chrome[d.kind](d)}<div class="app"></div>${d.bottom ? `<div class="foot" style="height:${d.bottom}px"><i style="width:${d.kind === "tablet" ? 260 : 136}px"></i></div>` : ""}</div>`;
+    dev.innerHTML = `<div class="scr" style="width:${w}px;height:${h}px">${chrome[d.kind](d)}<div class="app"></div>${d.bottom ? `<div class="foot" style="height:${d.bottom}px"><i style="width:${d.kind === "tablet" ? 260 : 136}px"></i>${system}</div>` : ""}</div>`;
+    if (d.kind === "browser") dev.querySelector(".adr").insertAdjacentHTML("beforeend", system);
+    dev.querySelector("button.back")?.addEventListener("click", () => dev.querySelector("iframe")?.contentWindow.postMessage({ phasora: "back" }, "*"));
     fit.append(dev);
     return { fit, dev, app: dev.querySelector(".app"), w: w + 2 * p, h: h + 2 * p, scale(k) { dev.style.transform = `scale(${k})`; fit.style.width = `${this.w * k}px`; fit.style.height = `${this.h * k}px`; } };
   };
@@ -140,7 +149,7 @@ footer{padding-block:44px 64px;color:var(--soft);font-size:15px}footer p{max-wid
     clearTimeout(timer);
     const tablet = dev.kind === "tablet"; if (!tablet) turned = false;
     $("turn").hidden = !tablet; $("stage").dataset.space = space.id;
-    live = frame(dev, space.id, turned);
+    live = frame(dev, space.id, turned, true);
     if (!turned) { const p = photo(dev, space); p.loading = "eager"; live.app.append(p); }
     // The name carries the settings, so they survive a host that rewrites addresses
     const f = el("iframe", "", { name: `phasora:lang=es&platform=${dev.platform}&${space.q}`, title: `PhasorA en ${dev.name}` });

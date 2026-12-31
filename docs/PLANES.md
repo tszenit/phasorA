@@ -6,9 +6,9 @@
 
 | Espacio | Al entrar | Herramientas | Tono |
 |---|---|---|---|
-| Paciente | Ensayar una resonancia sin moverse, escuchar el ruido | Guías, Mi consulta, chat | Claro, letra grande, palabras simples |
+| Paciente | Ensayar una resonancia sin moverse, escuchar el ruido | Guías, Exámenes, Mi consulta, chat | Claro, letra grande, palabras simples |
 | Estudiante | Encontrar la falla de una imagen | 12 lecciones, Laboratorio, chat | Oscuro, acento lila |
-| Clínico | Mover un caso de pulmón, corazón o resonancia | Casos, Laboratorio, chat | Oscuro, acento celeste |
+| Clínico | Escribir un caso y pedir ayuda al asistente | Exámenes, Casos, Laboratorio, chat | Oscuro, acento celeste |
 | Investigador | Predecir un resultado y comprobarlo | Laboratorio, Modelos, Casos, cuaderno con CSV, chat | Oscuro, acento turquesa |
 
 La persona elige su espacio antes del chat. El aviso de emergencia y las guías no se cobran nunca.

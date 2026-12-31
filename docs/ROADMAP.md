@@ -11,10 +11,15 @@ No competir en todo. Ser la IA médica que **comprueba antes de afirmar**: propo
 | 1. Laboratorio | Simuladores, lecciones y código. Hecho | – |
 | 2. Chat y benchmark | Chat con cuatro perfiles y PhasorA-Bench 0.1. Hecho, sin modelo medido | Medir al menos tres modelos en semillas privadas |
 | 2,5. Entrada y espacios | Cuentas y planes simulados, cuatro espacios, prototipo por dispositivo. Hecho | Diez personas de cada espacio la prueban sin ayuda |
+| 2,7. Asistente y exámenes | Asistente clínico, lectura asistida de exámenes, calculadoras, datos del reloj importados. Hecho, sin validar | Profesionales revisan 50 casos y anotan cada error |
 | 3. Datos reales | Reconstrucción con fastMRI, casos con imágenes, varias bobinas | Los resultados del simulador se mantienen en datos reales |
 | 4. Investigación | Trabajo con un laboratorio, preimpreso y benchmark abierto | Revisión externa |
 | 5. Modelo propio | Ajustar un modelo abierto con los casos y el verificador | Supera al modelo general del que parte |
 | 6. Uso clínico | Estudio con profesionales, ética y regulación | Evidencia de beneficio y de seguridad |
+| 7. Reloj en vivo | App para teléfono que lee Apple Salud y Health Connect con permiso | Alertas útiles sin exceso de falsas alarmas |
+| 8. Equipos que evalúan | Equipos propios que miden y sugieren, con un profesional a cargo. Autonomía solo después, y por tarea | Ensayo clínico por cada tarea y autorización sanitaria |
+
+La etapa 8 es la meta de largo plazo, no una promesa. Una máquina que evalúa sola es un dispositivo médico: necesita ensayos, control de calidad, responsables y permiso de la autoridad de cada país. Conviene partir por una sola medición acotada, donde la respuesta correcta se pueda comprobar.
 
 El perfil de paciente existe como demostración. Es el último en llegar a uso real.
 

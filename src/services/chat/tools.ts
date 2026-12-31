@@ -1,3 +1,4 @@
+import { CALCULATORS, calculate, type CalcInput } from "../../data/calculators";
 import { DEMOS, type DemoId } from "../../data/guides";
 import { PROFILE_RULES, type Profile, type ToolName } from "../../data/profiles";
 import { ORGAN_PATCH } from "../../data/parameters";
@@ -6,13 +7,14 @@ import type { ReconMethod } from "../../engines/mri/types";
 import type { Discipline, Lang, Params, Results } from "../../store/types";
 import { decodeParams, isParam } from "../../store/url";
 import { localAnalysis, type Insight } from "../copilot";
+import { flagOf, printed, readLabs } from "../exam/labs";
 import { runJob } from "../jobs";
 import type { Parts } from "../sandbox";
 import { scriptsFor } from "../scripts";
 import { searchLibrary } from "./library";
-import type { Card, Expectation, MetricId, Paper, Setting, VisitSheet } from "./types";
+import type { Card, Certainty, Differential, ExamReview, Expectation, MetricId, Note, Paper, Setting, VisitSheet } from "./types";
 
-export interface ToolContext { profile: Profile; lang: Lang; literature?: (query: string, recent: boolean) => Promise<{ papers: Paper[]; abstracts: string[] }> }
+export interface ToolContext { profile: Profile; lang: Lang; /** Text of the attached documents, and whether there are pictures */ documents?: string; pictures?: boolean; literature?: (query: string, recent: boolean) => Promise<{ papers: Paper[]; abstracts: string[] }> }
 export interface ToolResult { output: Record<string, unknown>; card?: Card }
 
 type Dict = Record<string, unknown>;
@@ -203,6 +205,59 @@ const HANDLERS: Record<ToolName, (input: Dict, c: ToolContext) => Promise<ToolRe
     if (!query) throw new ToolError("query is required");
     const { papers, abstracts } = await c.literature(query, input.recent === true);
     return { output: { results: papers.map((p, i) => ({ ...p, abstract: abstracts[i] ?? "" })) }, card: { kind: "papers", query, items: papers } };
+  },
+  async review_exam(input, c) {
+    const docs = c.documents ?? "";
+    if (!docs && !c.pictures) throw new ToolError("There is no exam attached. Ask the person to attach it.");
+    const what = str(input.what, 200);
+    if (!what) throw new ToolError("what is required");
+    const known = readLabs(docs);
+    const values = (Array.isArray(input.values) ? input.values : []).filter(isObject).slice(0, 40).map((v) => {
+      const name = str(v.name, 80), value = str(String(v.value ?? ""), 30), meaning = str(v.meaning, 300);
+      // The range that counts is the printed one next to this number, when the app could read it itself
+      const row = known.find((r) => r.value === value && (r.name.toLowerCase().includes(name.toLowerCase().slice(0, 6)) || name.toLowerCase().includes(r.name.toLowerCase().slice(0, 6))));
+      if (row) return { name, value, unit: row.unit || str(v.unit, 20), range: row.range, flag: row.flag, meaning, found: true };
+      const range = str(v.range, 60);
+      const n = value.replace(/[^\d.,]/g, "");
+      const both = /(\d[\d.,]*)\s*(?:-|–|a|to|bis)\s*(\d[\d.,]*)/i.exec(range), one = /(\d[\d.,]*)/.exec(range);
+      const flag = !n ? "unknown" : both ? flagOf(n, both[1], both[2]) : one ? (/[<≤]|hasta|menor|up to|less|bis|unter/i.test(range) ? flagOf(n, null, one[1]) : /[>≥]|mayor|more|least|desde|ab|über/i.test(range) ? flagOf(n, one[1], null) : "unknown") : "unknown";
+      return { name, value, unit: str(v.unit, 20), range, flag, meaning, found: !!c.pictures || printed(value, docs) } as const;
+    }).filter((v) => v.name && v.value);
+    const review: ExamReview = {
+      what, quality: str(input.quality, 400),
+      findings: (Array.isArray(input.findings) ? input.findings : []).filter(isObject).slice(0, 10).map((f) => ({ text: str(f.text, 400), where: str(f.where, 160), why: str(f.why, 400), certainty: (["clear", "possible", "uncertain"].includes(String(f.certainty)) ? f.certainty : "uncertain") as Certainty })).filter((f) => f.text),
+      values, limits: strings(input.limits, 6), urgent: str(input.urgent, 400), next: strings(input.next, 6), fromImage: !!c.pictures,
+    };
+    if (!review.findings.length && !values.length && !review.limits.length) throw new ToolError("Give at least one finding, value or limit");
+    const ghosts = values.filter((v) => !v.found).map((v) => `${v.name} ${v.value}`);
+    return {
+      output: { shown: true, flags: values.map((v) => ({ name: v.name, value: v.value, range: v.range, flag: v.flag })), ...(ghosts.length ? { not_in_document: ghosts, warning: "These numbers are not in the attached document. Correct yourself in the answer." } : {}), note: "The person already sees this review. Do not repeat it: say what matters most and what to do next." },
+      card: { kind: "exam", review },
+    };
+  },
+  async build_differential(input) {
+    const items = (Array.isArray(input.items) ? input.items : []).filter(isObject).slice(0, 8).map((d) => ({
+      name: str(d.name, 160), likelihood: (["high", "medium", "low"].includes(String(d.likelihood)) ? d.likelihood : "low") as "high" | "medium" | "low", mustNotMiss: d.must_not_miss === true, favour: strings(d.favour, 5), against: strings(d.against, 5), test: str(d.test, 300),
+    })).filter((d) => d.name);
+    if (items.length < 2) throw new ToolError("A differential needs at least two options");
+    const differential: Differential = { summary: str(input.summary, 500), items, missing: strings(input.missing, 8), redFlags: strings(input.red_flags, 6) };
+    return { output: { shown: true, note: "The clinician sees the table. Add only the reasoning behind the first choice and the next step." }, card: { kind: "differential", differential } };
+  },
+  async draft_note(input) {
+    const type = (["soap", "referral", "discharge", "patient"].includes(String(input.type)) ? input.type : "soap") as Note["type"];
+    const sections = (Array.isArray(input.sections) ? input.sections : []).filter(isObject).slice(0, 8).map((s) => ({ heading: str(s.heading, 80), text: str(s.text, 5000) })).filter((s) => s.heading || s.text);
+    if (!sections.length) throw new ToolError("sections are required");
+    return { output: { shown: true, note: "The clinician can edit, copy and save it. Mention only what they must confirm." }, card: { kind: "note", note: { type, title: str(input.title, 160), sections, missing: strings(input.missing, 10) } } };
+  },
+  async calculate(input) {
+    const calc = CALCULATORS.find((x) => x.id === input.calculator);
+    if (!calc) throw new ToolError(`calculator must be one of ${CALCULATORS.map((x) => x.id).join(", ")}`);
+    const r = calculate(calc, (isObject(input.inputs) ? input.inputs : {}) as CalcInput);
+    if (!("result" in r)) throw new ToolError([r.missing.length ? `Missing: ${r.missing.join(", ")}. Ask for them, do not assume them` : "", r.wrong.length ? `Out of range: ${r.wrong.join("; ")}` : ""].filter(Boolean).join(". "));
+    return {
+      output: { calculator: calc.name.en, inputs: r.values, results: Object.fromEntries(r.result.lines.map((l) => [l.label.en, `${Number(l.value.toFixed(l.digits))} ${l.unit}`.trim()])), ...(r.result.reading ? { reading: r.result.reading.en } : {}), limits: calc.note.en, source: calc.source },
+      card: { kind: "calc", id: calc.id, values: r.values },
+    };
   },
 };
 

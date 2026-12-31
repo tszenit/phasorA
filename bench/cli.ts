@@ -78,7 +78,7 @@ async function main() {
     let unreadable = 0;
     for (const c of list) {
       let text = "", failed = "";
-      await ask({ profile: "researcher", lang: "en", turns: [{ role: "user", text: questionFor(c, fitted.typical[c.family]) }], last: true }, (e) => {
+      await ask({ profile: "researcher", lang: "en", turns: [{ role: "user", text: questionFor(c, fitted.typical[c.family]) }], last: true, web: false }, (e) => {
         if (e.type === "end") { text = e.text; if (e.stop === "refused") failed = "refused"; }
         if (e.type === "error") failed = e.code;
       }, AbortSignal.timeout(600_000));

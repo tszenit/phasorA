@@ -1,12 +1,14 @@
 import { spacesDe } from "./spaces/de";
 import { bench } from "./bench/de";
 import { chatDe } from "./chat/de";
+import { clinicDe } from "./clinic/de";
 import { BRAND } from "../data/brand";
 import type { Dictionary } from "./en";
 
 export const de: Dictionary = {
   brand: { tagline: "Rechenlabor für Biomedizintechnik" },
   chat: chatDe,
+  clinic: clinicDe,
   spaces: spacesDe,
   nav: {
     skip: "Zum Inhalt springen",

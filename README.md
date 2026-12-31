@@ -2,7 +2,7 @@
 
 A specialised medical chat that checks its claims on simulators, and the computational lab behind it: MRI physics and reconstruction, EEG decoding, and cardiac and lung mechanics. English, Spanish and German.
 
-> For education and research. All data are simulated. Not a medical device.
+> For education and research. Not a medical device. The examples are simulated; exams a person opens are read on their device.
 
 ## Run it
 
@@ -30,6 +30,8 @@ node --env-file=.env dist-server/index.js   # http://127.0.0.1:8787
 - **Entry.** Welcome, account, space, plan and payment. All simulated: it asks for no password or card. See [docs/PLANES.md](docs/PLANES.md).
 - **Four spaces.** Patient, student, clinician and researcher. Each has its own home, tools and look, with something to do before the chat.
 - **Chat.** Its tools, wording and safety rules follow the space. See [docs/CHAT.md](docs/CHAT.md).
+- **Clinical assistant.** Case, differential, notes, referrals and twelve calculators with their source.
+- **Exams.** Opens PDF, photos, DICOM and scan discs, compares lab values with the printed range, shows scans, and sends them for review only when asked. Also reads the health export of a watch.
 - **Learn.** Twelve micro-lessons with a live experiment and a concept check. Each opens its exact scenario in the Lab.
 - **Lab.** Parameters, script, viewport, signals and copilot share one state. Moving a control updates the script, and editing the script moves the control.
 - **Models & Stack.** Seventeen tools with architecture, licence and a snippet, and **PhasorA-Bench**: 100 scans with a hidden fault to find and repair. See [docs/BENCH.md](docs/BENCH.md).
@@ -48,7 +50,7 @@ src/
     codegen/    Julia and Python scripts from the current parameters
     shared/     FFT, linear algebra, random numbers
   workers/      runs the engines off the main thread
-  services/     chat, safety screen, copilot, simulation runner, export
+  services/     chat, safety screen, exam and watch readers, copilot, simulation runner, export
   store/        state and shareable URLs
   data/         lessons, models, applications, ranges, network weights
   i18n/         en, es, de: a missing translation is a compile error

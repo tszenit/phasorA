@@ -51,6 +51,7 @@ export const chatEs: ChatDictionary = {
     detected: "Detectado en tu mensaje", call: "Llamar", ambulance: "Ambulancia", country: "País", other: "Otro país", otherAmbulance: "El número de emergencias de tu país", find: "Busca una línea de ayuda en tu país",
   },
   tools: {
+    review_exam: ["Leyendo el examen", "Lectura del examen"], build_differential: ["Ordenando las opciones", "Diferencial"], draft_note: ["Escribiendo el borrador", "Borrador"], calculate: ["Calculando", "Cálculo"],
     search_library: ["Buscando en la biblioteca", "Biblioteca"], show_demo: ["Preparando la imagen", "Imagen"], prepare_visit: ["Preparando tu hoja", "Hoja para la consulta"], simulate: ["Corriendo la simulación", "Simulación"],
     compare: ["Probando el cambio", "Prueba"], sweep: ["Corriendo el barrido", "Barrido"], get_script: ["Escribiendo el script", "Script"], make_quiz: ["Escribiendo las preguntas", "Prueba corta"], report_finding: ["Probando el hallazgo", "Hallazgo"], search_literature: ["Buscando en la literatura", "Literatura"],
   },
@@ -79,6 +80,7 @@ export const chatEs: ChatDictionary = {
   sources: "Fuentes", unchecked: "Referencias por comprobar", uncheckedHint: "Las escribió el modelo, pero ninguna búsqueda las devolvió. Pueden tener errores o no existir.",
   errors: {
     network: "Falló la conexión. Revisa tu red y reintenta.", limited: "Se alcanzó el límite de uso. Espera un momento y reintenta.", access: "El modelo no está disponible: falta el permiso o el código de acceso.",
+    large: "La conversación con sus adjuntos es demasiado grande. Empieza una nueva o adjunta menos.",
     refused: "El modelo no quiso responder este mensaje.", session: "Tu sesión expiró. Recarga la página.", stopped: "Detenido.", failed: "El modelo no respondió. Reintenta.",
   },
   local: {
@@ -90,6 +92,7 @@ export const chatEs: ChatDictionary = {
     ran: "Corrí la simulación con los valores que encontré en tu mensaje.", sweep: (p: string) => `Varié **${p}** y dejé todo lo demás fijo.`,
     suggestion: (label: string) => `Cambio sugerido: ${label}.`,
     found: "Esto tiene la biblioteca sobre el tema.",
+    labs: "Ordené los valores impresos. Sin un modelo de lenguaje no puedo explicarlos. Lleva los que están fuera de rango a quien pidió el examen.", picture: "No hay un modelo de lenguaje conectado, así que no puedo leer imágenes ni textos libres. Puedes abrirlos en Exámenes para verlos y preparar tus preguntas.",
     nothing: `No hay un modelo de lenguaje conectado, así que solo puedo buscar en la biblioteca de ${BRAND.name} y correr sus simuladores. Prueba nombrando un método, un examen o algunos valores, por ejemplo “simula una resonancia espiral a 0,55 T con R = 4”.`,
   },
 };

@@ -1,12 +1,14 @@
 import { spacesEn } from "./spaces/en";
 import { bench } from "./bench/en";
 import { chatEn } from "./chat/en";
+import { clinicEn } from "./clinic/en";
 import { BRAND } from "../data/brand";
 
 /** English is the reference: the other dictionaries must match its shape exactly. */
 export const en = {
   brand: { tagline: "Computational lab for biomedical engineering" },
   chat: chatEn,
+  clinic: clinicEn,
   spaces: spacesEn,
   nav: {
     skip: "Skip to content",

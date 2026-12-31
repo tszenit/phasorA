@@ -114,6 +114,41 @@ describe("Claude adapter", () => {
   };
   const tool = { type: "tool_use", id: "toolu_1", name: "simulate", input: { discipline: "mri" } };
 
+  it("passes pictures, searches only trusted sites and goes on after a pause", async () => {
+    const bodies: { tools: { type?: string; allowed_domains?: string[] }[]; messages: { role: string; content: { type: string }[] }[] }[] = [];
+    const search = [{ type: "server_tool_use", id: "s1", name: "web_search", input: { query: "x" } }, { type: "web_search_tool_result", tool_use_id: "s1", content: [{ type: "web_search_result", url: "https://www.who.int/a", title: "WHO", encrypted_content: "e" }] }];
+    const whole = (blocks: object[], stop: string) => sse([
+      { type: "message_start", message: { id: "m", type: "message", role: "assistant", model: "test-model", content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } },
+      ...blocks.flatMap((content_block, index) => [{ type: "content_block_start", index, content_block }, { type: "content_block_stop", index }]),
+      { type: "message_delta", delta: { stop_reason: stop, stop_sequence: null }, usage: { output_tokens: 5 } }, { type: "message_stop" },
+    ]);
+    const upstream = await listen((req, res) => {
+      let raw = "";
+      req.on("data", (d) => (raw += d)).on("end", () => {
+        bodies.push(JSON.parse(raw));
+        res.writeHead(200, { "Content-Type": "text/event-stream" });
+        res.end(bodies.length === 1 ? whole(search, "pause_turn") : message([{ type: "text", text: "Done." }], "end_turn"));
+      });
+    });
+    const base = await listen(createApp(config(), () => undefined, claude(config(), new Anthropic({ apiKey: "test", baseURL: upstream, maxRetries: 0 }))));
+    const out = await collect(await post(base, body({ web: true, turns: [{ role: "user", text: "look", images: [{ media: "image/jpeg", data: Buffer.from([0xff, 0xd8, 0xff, 0xe0]).toString("base64") }] }] })));
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0].tools.find((t) => t.type?.startsWith("web_search"))?.allowed_domains).toContain("who.int");
+    expect(bodies[0].messages[0].content.map((b) => b.type)).toEqual(["image", "text"]);
+    expect(bodies[1].messages.at(-1)).toMatchObject({ role: "assistant", content: [{ type: "server_tool_use" }, { type: "web_search_tool_result" }] });
+    expect(out.at(-1)).toMatchObject({ type: "end", stop: "done", text: "Done.", sources: [{ url: "https://www.who.int/a" }] });
+  });
+  it("searches the web only when the person and the server allow it", async () => {
+    expect(readConfig({ MODEL: "m", WEB_SEARCH: "off" }, dist).web).toBe(false);
+    expect(readConfig({ MODEL: "m", PROVIDER: "compatible", MODEL_BASE_URL: "http://127.0.0.1:1" }, dist).web).toBe(false);
+    const { seen } = await run(message([{ type: "text", text: "a" }], "end_turn"));
+    expect(JSON.stringify(seen.body.tools)).not.toMatch(/web_search/);
+  });
+  it("rejects anything that is not a JPEG picture, and conversations that are too large", async () => {
+    const base = await listen(createApp(config(), () => undefined, echo));
+    expect((await post(base, body({ turns: [{ role: "user", text: "x", images: [{ media: "image/jpeg", data: "PHN2Zz4=" }] }] }))).status).toBe(400);
+    expect((await post(base, body({ turns: [{ role: "user", text: "x".repeat(25_000_000) }] }))).status).toBe(413);
+  });
   it("streams text and returns raw blocks for an exact replay", async () => {
     const thinking = { type: "thinking", thinking: "", signature: "sig" };
     const { out, seen } = await run(message([thinking, { type: "text", text: "Let me check." }, tool], "tool_use"));

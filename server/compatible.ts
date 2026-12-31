@@ -11,7 +11,7 @@ export class UpstreamError extends Error {
 interface Delta { content?: string | null; tool_calls?: { index: number; id?: string; function?: { name?: string; arguments?: string } }[] }
 
 const toMessages = (turns: Turn[]) => turns.flatMap((t): object[] => {
-  if (t.role === "user") return [{ role: "user", content: t.text }];
+  if (t.role === "user") return [{ role: "user", content: t.images?.length ? [...t.images.map((i) => ({ type: "image_url", image_url: { url: `data:${i.media};base64,${i.data}` } })), { type: "text", text: t.text }] : t.text }];
   if (t.role === "tool") return t.results.map((r) => ({ role: "tool", tool_call_id: r.id, content: r.output }));
   return [{ role: "assistant", content: t.text || null, ...(t.calls.length ? { tool_calls: t.calls.map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: JSON.stringify(c.input) } })) } : {}) }];
 });

@@ -3,7 +3,7 @@ import type { Lang } from "../../store/types";
 import { EMBEDDED } from "../download";
 import { systemPrompt } from "./prompt";
 import { toolSpecs } from "./toolSpecs";
-import type { ChatError, Paper, ToolCall, Turn, WebSource } from "./types";
+import type { ChatError, Paper, ToolCall, Turn, TurnImage, WebSource } from "./types";
 
 export class ProviderError extends Error {
   constructor(readonly code: ChatError, message: string = code) { super(message); }
@@ -28,11 +28,11 @@ export interface Outcome { turns: Turn[]; sources?: WebSource[]; truncated?: boo
 /* ── Private preview on claude.ai: the page asks Claude with the viewer's own plan ─────────────── */
 
 interface SampleTool { name: string; description: string; inputSchema: unknown; execute: (input: unknown) => Promise<string> }
-interface SampleOptions { onText?: (p: { text: string }) => void; signal?: AbortSignal; tools?: SampleTool[]; webSearch?: boolean; cache?: false; modelTier?: "default" | "complex" }
+interface SampleOptions { onText?: (p: { text: string }) => void; signal?: AbortSignal; tools?: SampleTool[]; webSearch?: boolean; images?: Blob[]; cache?: false; modelTier?: "default" | "complex" }
 type Sample = ((input: { role: "user" | "assistant"; content: string }[], o: SampleOptions) => Promise<{ text: string; truncated?: boolean; sources?: { url: string; title: string }[] }>) & {
-  limits(): Promise<{ webSearch?: boolean; tools?: unknown; maxPromptBytes?: number }>;
+  limits(): Promise<{ images?: { maxCount?: number; maxInputBytes?: number }; webSearch?: boolean; tools?: unknown; maxPromptBytes?: number }>;
 };
-export interface Preview { sample: Sample; web: boolean; maxBytes: number }
+export interface Preview { sample: Sample; web: boolean; maxBytes: number; /** How many pictures fit in one question */ pictures: number }
 
 export async function findPreview(): Promise<Preview | null> {
   if (!EMBEDDED) return null;
@@ -40,7 +40,7 @@ export async function findPreview(): Promise<Preview | null> {
   const sample = (await host?.use?.("sample").catch(() => null)) as Sample | null | undefined;
   if (!sample) return null;
   const limits = await sample.limits().catch(() => ({}) as Awaited<ReturnType<Sample["limits"]>>);
-  return { sample, web: !!limits.webSearch, maxBytes: limits.maxPromptBytes ?? 200_000 };
+  return { sample, web: !!limits.webSearch, maxBytes: limits.maxPromptBytes ?? 200_000, pictures: limits.images ? limits.images.maxCount ?? 4 : 0 };
 }
 
 /** The preview has no system role and keeps no memory, so instructions and history travel as text. */
@@ -67,13 +67,18 @@ export function previewTurns(system: string, turns: Turn[], maxBytes: number): {
   return out;
 }
 
-const SAMPLE_ERRORS: Record<string, ChatError> = { not_granted: "access", rate_limited: "limited", refused: "refused", session_expired: "session", aborted: "stopped" };
+const toBlob = (i: TurnImage) => new Blob([Uint8Array.from(atob(i.data), (c) => c.charCodeAt(0))], { type: i.media });
+/** Pictures travel with the last question only, so the latest ones of the conversation go again each time. */
+export const recentImages = (turns: Turn[], most: number): TurnImage[] => (most > 0 ? turns.flatMap((t) => (t.role === "user" ? t.images ?? [] : [])).slice(-most) : []);
+
+const SAMPLE_ERRORS: Record<string, ChatError> = { cancelled: "stopped", not_granted: "access", rate_limited: "limited", refused: "refused", session_expired: "session", aborted: "stopped" };
 
 export async function askPreview(p: Preview, x: Exchange): Promise<Outcome> {
   const system = systemPrompt(x.profile, x.lang);
   const produced: Turn[] = [];
   let committed = "", latest = "", stretch = 0;
   const rest = (whole: string) => (whole.startsWith(committed) ? whole.slice(committed.length).trimStart() : whole);
+  const images = recentImages(x.turns, p.pictures).map(toBlob);
   const tools: SampleTool[] = x.web || x.bare ? [] : toolSpecs(x.profile, false).map((s) => ({
     name: s.name, description: s.description, inputSchema: s.inputSchema,
     execute: async (input) => {
@@ -88,7 +93,7 @@ export async function askPreview(p: Preview, x: Exchange): Promise<Outcome> {
   try {
     const answer = await p.sample(previewTurns(x.web ? `${system}\n\nSearch the web for current sources. The simulators are off for this answer.` : system, x.turns, p.maxBytes), {
       onText: ({ text }) => { latest = text; x.onText(rest(text)); },
-      signal: x.signal, cache: false, modelTier: x.profile === "researcher" || x.profile === "clinician" ? "complex" : "default",
+      signal: x.signal, cache: false, ...(images.length ? { images } : {}), modelTier: x.profile === "researcher" || x.profile === "clinician" ? "complex" : "default",
       ...(x.web ? { webSearch: true } : tools.length ? { tools } : {}),
     });
     const text = rest(answer.text);
@@ -105,7 +110,7 @@ export async function askPreview(p: Preview, x: Exchange): Promise<Outcome> {
 
 /* ── Own server: holds the key, builds the prompt, streams the answer ──────────────────────────── */
 
-export interface ServerStatus { model: boolean; code: boolean; literature: boolean }
+export interface ServerStatus { model: boolean; code: boolean; literature: boolean; web: boolean }
 const base = import.meta.env?.VITE_CHAT_URL ?? "";
 let accessCode = "";
 export const setAccessCode = (code: string) => { accessCode = code; };
@@ -117,7 +122,7 @@ export async function findServer(): Promise<ServerStatus | null> {
     const r = await fetch(`${base}/api/status`, { signal: AbortSignal.timeout(4000), headers: headers() });
     if (!r.ok || !r.headers.get("content-type")?.includes("json")) return null;
     const s = (await r.json()) as Partial<ServerStatus> & { app?: string };
-    return s.app === "phasora" ? { model: !!s.model, code: !!s.code, literature: !!s.literature } : null;
+    return s.app === "phasora" ? { model: !!s.model, code: !!s.code, literature: !!s.literature, web: !!s.web } : null;
   } catch {
     return null;
   }
@@ -125,7 +130,7 @@ export async function findServer(): Promise<ServerStatus | null> {
 
 export type ServerEvent =
   | { type: "text"; text: string }
-  | { type: "end"; stop: "done" | "tools" | "length" | "refused"; text: string; calls: ToolCall[]; raw?: unknown }
+  | { type: "end"; stop: "done" | "tools" | "length" | "refused"; text: string; calls: ToolCall[]; raw?: unknown; sources?: WebSource[] }
   | { type: "error"; code: ChatError };
 
 /** Reads server-sent events, whatever the chunk boundaries. */
@@ -150,11 +155,27 @@ export async function* events(body: ReadableStream<Uint8Array>): AsyncGenerator<
   }
 }
 
-const HTTP_ERRORS: Record<number, ChatError> = { 401: "access", 403: "access", 429: "limited", 503: "limited" };
+const HTTP_ERRORS: Record<number, ChatError> = { 413: "large", 401: "access", 403: "access", 429: "limited", 503: "limited" };
 const MAX_STEPS = 10;
 
+/** What the server accepts in one request. Older pictures stay behind, with their note. */
+export const SERVER_PICTURES = 12;
+export function capImages(turns: Turn[], most: number): Turn[] {
+  let left = most;
+  return [...turns].reverse().map((t): Turn => {
+    if (t.role !== "user" || !t.images) return t;
+    const { images, ...rest } = t;
+    const keep = left > 0 ? images.slice(-left) : [];
+    left -= keep.length;
+    return keep.length ? { ...rest, images: keep } : rest;
+  }).reverse();
+}
+
 export async function askServer(x: Exchange): Promise<Outcome> {
+  const history = capImages(x.turns, SERVER_PICTURES);
   const produced: Turn[] = [];
+  const sources = new Map<string, WebSource>();
+  const found = () => (sources.size ? { sources: [...sources.values()] } : {});
   for (let step = 0; step < MAX_STEPS; step++) {
     let text = "";
     let end: Extract<ServerEvent, { type: "end" }> | null = null;
@@ -162,7 +183,7 @@ export async function askServer(x: Exchange): Promise<Outcome> {
       const r = await fetch(`${base}/api/chat`, {
         method: "POST", headers: headers(), signal: x.signal,
         // On the last step the server leaves tools out, so the turn always closes with an answer
-        body: JSON.stringify({ profile: x.profile, lang: x.lang, turns: [...x.turns, ...produced], last: !!x.bare || step === MAX_STEPS - 1 }),
+        body: JSON.stringify({ profile: x.profile, lang: x.lang, turns: [...history, ...produced], web: x.web, last: !!x.bare || step === MAX_STEPS - 1 }),
       });
       if (!r.ok || !r.body) throw new ProviderError(HTTP_ERRORS[r.status] ?? "failed");
       for await (const e of events(r.body)) {
@@ -177,7 +198,8 @@ export async function askServer(x: Exchange): Promise<Outcome> {
     if (!end) throw new ProviderError("network");
     if (end.stop === "refused") throw new ProviderError("refused");
     produced.push({ role: "assistant", text: end.text, calls: end.calls, ...(end.raw ? { raw: end.raw } : {}) });
-    if (end.stop !== "tools" || !end.calls.length) return { turns: produced, truncated: end.stop === "length" };
+    for (const s of end.sources ?? []) if (/^https?:\/\//.test(s.url)) sources.set(s.url, s);
+    if (end.stop !== "tools" || !end.calls.length) return { turns: produced, truncated: end.stop === "length", ...found() };
     const results = [];
     for (const call of end.calls) {
       if (x.signal.aborted) throw new ProviderError("stopped");
@@ -185,7 +207,7 @@ export async function askServer(x: Exchange): Promise<Outcome> {
     }
     produced.push({ role: "tool", results });
   }
-  return { turns: produced };
+  return { turns: produced, ...found() };
 }
 
 export async function literature(query: string, recent: boolean): Promise<{ papers: Paper[]; abstracts: string[] }> {

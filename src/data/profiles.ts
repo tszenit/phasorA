@@ -4,6 +4,7 @@ export type Profile = (typeof PROFILES)[number];
 
 export const TOOL_NAMES = [
   "search_library", "show_demo", "prepare_visit", "simulate", "compare", "sweep", "get_script", "make_quiz", "report_finding", "search_literature",
+  "review_exam", "build_differential", "draft_note", "calculate",
 ] as const;
 export type ToolName = (typeof TOOL_NAMES)[number];
 
@@ -16,9 +17,9 @@ export interface ProfileRules {
 }
 
 export const PROFILE_RULES: Record<Profile, ProfileRules> = {
-  patient: { tools: ["search_library", "show_demo", "prepare_visit"], sensitive: true, screen: "full" },
+  patient: { tools: ["search_library", "show_demo", "prepare_visit", "review_exam"], sensitive: true, screen: "full" },
   student: { tools: ["search_library", "simulate", "compare", "sweep", "make_quiz", "get_script", "search_literature"], sensitive: false, screen: "crisis" },
-  clinician: { tools: ["search_library", "search_literature", "simulate", "compare"], sensitive: false, screen: "crisis" },
+  clinician: { tools: ["review_exam", "build_differential", "draft_note", "calculate", "search_library", "search_literature", "simulate", "compare"], sensitive: false, screen: "crisis" },
   researcher: { tools: ["search_library", "search_literature", "simulate", "compare", "sweep", "report_finding", "get_script"], sensitive: false, screen: "crisis" },
 };
 

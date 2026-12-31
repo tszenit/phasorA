@@ -64,7 +64,7 @@ export function fromQuery(search: string): Partial<AppState> {
   const read = <K extends keyof Params>(kind: K) =>
     decodeParams(kind, Object.fromEntries(Object.keys(SPECS[kind]).map((k) => [k, q.get(kind === discipline ? k : `${kind}.${k}`)])));
   const out: Partial<AppState> = { discipline, params: { mri: read("mri"), neuro: read("neuro"), bio: read("bio") } };
-  const view = oneOf(q.get("view"), ["home", "guides", "visit", "account", "chat", "learn", "lab", "models", "applications"] as const);
+  const view = oneOf(q.get("view"), ["home", "guides", "visit", "exams", "account", "chat", "learn", "lab", "models", "applications"] as const);
   out.view = view ?? "lab"; // links made before the chat existed point at the Lab
   const lang = oneOf(q.get("lang"), ["en", "es", "de"] as const);
   if (lang) out.lang = lang;

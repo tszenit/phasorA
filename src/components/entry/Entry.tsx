@@ -40,7 +40,8 @@ function Forming() {
       let shown = -1;
       const tick = (now: number) => {
         if (!live || !ref.current) return;
-        const i = Math.min(FRAMES - 1, Math.floor((now - t0) / 95));
+        // The first frame can carry a time just before t0
+        const i = Math.max(0, Math.min(FRAMES - 1, Math.floor((now - t0) / 95)));
         if (i !== shown) paint(ref.current, frames[(shown = i)], max);
         if (i < FRAMES - 1) raf = requestAnimationFrame(tick);
       };

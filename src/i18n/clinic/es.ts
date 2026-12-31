@@ -1,0 +1,53 @@
+import type { ClinicDictionary } from "./en";
+
+export const clinicEs: ClinicDictionary = {
+  exams: {
+    title: "Exámenes", nav: "Exámenes", tabs: { files: "Exámenes", watch: "Reloj y teléfono" },
+    body: "Abre resultados, informes o imágenes. Se leen en este dispositivo y solo salen si pides evaluarlos.",
+    open: "Abrir archivos", opening: "Abriendo…", accepts: "PDF, foto, texto, DICOM o el ZIP del disco del escáner", drop: "Suéltalos aquí",
+    try: "Probar un ejemplo", samples: { blood: "Examen de sangre", scan: "Resonancia" }, sample: "Ejemplo simulado, no es una persona real", remove: "Cerrar este examen", removed: "Examen cerrado",
+    document: "Documento", picture: "Imagen", scan: "Escáner", memory: "Los archivos se olvidan al cerrar la app.",
+    problems: { unreadable: "no se pudo leer. Puede estar dañado.", format: "usa un formato que esta app no abre", empty: "no tiene un examen dentro.", locked: "tiene clave. Guarda una copia sin ella.", large: "es demasiado grande." },
+    cols: ["Examen", "Resultado", "Rango impreso", "Comparación"], flags: { low: "Bajo", high: "Alto", in: "En rango", unknown: "Sin comparar" },
+    outside: (n, all) => (n ? `${n} de ${all} fuera del rango impreso` : `Los ${all} dentro del rango impreso`),
+    rangeNote: "Se compara con el rango impreso en el mismo informe. Estar fuera no es un diagnóstico.", noValues: "No encontré valores con rango impreso. Abajo está el texto completo.",
+    text: "Texto que se enviaría", textHint: "Corrígelo o borra lo que no quieras compartir.", scrubbed: (n) => (n === 1 ? "Quité 1 dato que podría identificarte. Revisa el resto." : `Quité ${n} datos que podrían identificarte. Revisa el resto.`),
+    facts: { Modality: "Tipo", Matrix: "Matriz", "Slice thickness": "Grosor de corte", Field: "Campo", "Tube voltage": "Voltaje del tubo", "Tube current": "Corriente del tubo", "Flip angle": "Ángulo de inclinación", View: "Proyección", "Body part": "Zona", Sequence: "Secuencia", Note: "Nota", "simulated digital phantom, not a real person": "fantoma digital simulado", CT: "Tomografía (CT)", MR: "Resonancia (MR)" },
+    slice: "Corte", window: "Ventana", level: "Nivel", presets: { auto: "Automático", brain: "Cerebro", lung: "Pulmón", bone: "Hueso", soft: "Tejido blando" }, preset: "Contraste",
+    tools: { window: "Contraste", measure: "Medir", region: "Región", cover: "Tapar" }, tool: "Herramienta", clear: "Borrar marcas",
+    hints: { window: "Arrastra a los lados para el contraste, arriba o abajo para el brillo. La rueda cambia de corte.", measure: "Arrastra de un punto a otro.", region: "Arrastra para dibujar una región y leer su valor medio.", cover: "Arrastra sobre cualquier nombre escrito en la imagen. Lo que tapes nunca se envía." },
+    region: (mean, sd, area) => `Media ${mean}, desviación ${sd}, ${area}`, noScale: "El archivo no trae escala: las distancias van en píxeles.", burned: "Esta imagen puede tener un nombre escrito. Tápalo antes de enviarla.",
+    question: "¿Qué quieres saber? (opcional)", review: "Evaluar con PhasorA", ask: { patient: "Explícame este examen.", other: "Evalúa este examen." },
+    sendsText: "El modelo recibirá el texto de arriba.", sendsPictures: (n) => (n === 1 ? "El modelo recibirá la imagen, sin los datos del archivo." : `El modelo recibirá ${n} cortes como imagen, sin los datos del archivo.`),
+    noModel: "No hay un modelo conectado. Puedo ordenar los valores impresos, pero no interpretar textos ni imágenes.", noPictures: "El modelo conectado no recibe imágenes aquí.",
+    limit: "Los modelos de lenguaje todavía leen peor las imágenes que un radiólogo: 30 % contra 83 % de aciertos en una prueba con 50 casos difíciles.", limitSource: "Estudio", second: "Úsalo para entender y preparar preguntas. El informe que vale es el del radiólogo.",
+  },
+  watch: {
+    body: "Trae los datos que tu reloj guarda en el teléfono y compara esta semana con lo habitual en ti.",
+    import: "Importar archivo", reading: (mb) => `Leyendo… ${mb} MB`, sample: "Probar un ejemplo", simulated: "Ejemplo simulado, no es una persona real", failed: "No encontré registros de salud en ese archivo.",
+    how: "Cómo obtener el archivo", steps: ["iPhone y Apple Watch: app Salud, tu foto, Exportar todos los datos de salud. Elige el ZIP.", "Android y otras marcas: exporta tus datos desde la app del reloj o desde Google Takeout, y elige el ZIP o CSV."],
+    direct: "La conexión directa necesita la app para teléfono: un sitio web no tiene permiso para leer Apple Salud ni Health Connect.",
+    names: { resting: "Pulso en reposo", hrv: "Variabilidad del pulso", steps: "Pasos", sleep: "Sueño", oxygen: "Oxígeno en sangre", breaths: "Respiraciones", heart: "Pulso medio", systolic: "Presión sistólica", diastolic: "Presión diastólica", weight: "Peso" },
+    week: "Últimos 7 días", usual: "Tu habitual", change: { up: "Sobre tu habitual", down: "Bajo tu habitual", usual: "Como siempre", unknown: "Faltan días para comparar" },
+    until: (days, date) => `${days} días, hasta el ${date}`, range: "Período", ranges: ["30 días", "90 días", "1 año"], daily: "Cada día", mean: "Media de 7 días",
+    save: "Guardar en este dispositivo", saved: "Guardado solo en este dispositivo", unsaved: "Se olvida al cerrar la app", erase: "Borrar datos", erased: "Datos del reloj borrados", ask: "Preguntar en el chat", question: "¿Qué muestran estos datos de mi reloj?",
+    visit: "Agregar a mi visita", added: "Agregado a la hoja de tu visita", line: (list) => `Reloj, media de los últimos 7 días: ${list}`, item: (name, last, usual) => `${name} ${last}${usual ? ` (habitual ${usual})` : ""}`,
+    note: "Un reloj estima. Puede no ver un problema y dar falsas alarmas. Si te sientes mal, manda lo que sientes.",
+  },
+  assistant: {
+    title: "Asistente", body: "Escribe el caso una vez y elige qué necesitas. Tú decides y firmas.", placeholder: "Edad, sexo, motivo, evolución, examen físico, fármacos, resultados. Sin nombres ni RUT.", label: "Caso clínico", need: "¿Qué necesitas?",
+    tasks: {
+      order: ["Ordenar el caso", "Ordena este caso: resumen, problemas activos, qué falta y qué no puede esperar."], differential: ["Diferencial", "Arma un diagnóstico diferencial priorizado para este caso."], soap: ["Nota clínica", "Escribe una nota SOAP con estos datos."],
+      patient: ["Indicaciones al paciente", "Escribe las indicaciones para el paciente en palabras simples."], referral: ["Interconsulta", "Escribe una interconsulta con estos datos."], evidence: ["Evidencia", "¿Qué evidencia y guías aplican a este caso, y qué tan sólidas son?"],
+    },
+    scrubbed: (n) => `Datos que identifican, quitados antes de enviar: ${n}`, empty: "Primero escribe el caso o adjunta un examen.", bench: "Banco de fisiología", noModel: "Estas tareas necesitan el modelo de lenguaje. Sin él siguen funcionando las calculadoras y el banco de abajo.",
+    calculators: "Calculadoras", calculator: "Calculadora", source: "Fuente",
+  },
+  attach: { pictures: (n) => `${n} imágenes`, add: "Adjuntar examen o imagen", remove: "Quitar", notice: "El modelo recibirá estos archivos. Revisa que no muestren nombres.", gone: "Imagen no guardada", reading: "Leyendo archivos…" },
+  cards: {
+    exam: { quality: "Qué permite ver", findings: "Qué se observa", values: "Valores", limits: "Qué no se puede juzgar", urgent: "Requiere atención hoy", next: "Qué sigue", certainty: { clear: "Claro", possible: "Posible", uncertain: "Dudoso" }, ghost: "No está en el documento", picture: "Un modelo de lenguaje leyó las imágenes. Decide el informe del radiólogo.", document: "La app comparó los valores con el rango impreso. La explicación es de un modelo de lenguaje.", local: "La app leyó y comparó los valores, sin modelo de lenguaje." },
+    differential: { favour: "A favor", against: "En contra", test: "Qué lo distingue", missing: "Falta saber", redFlags: "Actúa de inmediato si", miss: "No se puede pasar por alto", likelihood: { high: "Más probable", medium: "Posible", low: "Menos probable" }, note: "Orden propuesto por un modelo de lenguaje con los datos que diste." },
+    note: { types: { soap: "Nota clínica", referral: "Interconsulta", discharge: "Epicrisis", patient: "Indicaciones para el paciente" }, draft: "Borrador", missing: "Confirma antes de firmar", copy: "Copiar", download: "Descargar" },
+    calc: { out: (range) => `Fuera de ${range}` },
+  },
+};

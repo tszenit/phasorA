@@ -212,7 +212,7 @@ const browser = {
 const memory = { push: () => undefined, replace: () => undefined, go: (delta: number) => { const to = (trail?.at ?? 0) + delta; queueMicrotask(() => { if (to >= 0) arrive(to, null); }); } };
 let port: Port<Place> = DEMO ? memory : browser;
 
-const VIEWS: readonly View[] = ["home", "guides", "visit", "account", "chat", "learn", "lab", "models", "applications"];
+const VIEWS: readonly View[] = ["home", "guides", "visit", "exams", "account", "chat", "learn", "lab", "models", "applications"];
 /** The last place of an earlier visit, when it belongs to the account now open. */
 function lastPlace(): Partial<Place> | null {
   const p = store.get<Partial<Place> | null>(PLACE, null);

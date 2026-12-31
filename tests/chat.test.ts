@@ -170,7 +170,7 @@ describe("model exchange", () => {
       o.onText({ text: "Before. After." });
       return { text: "Before. After." };
     }, { limits: async () => ({}) }) as unknown as Preview["sample"];
-    const out = await askPreview({ sample, web: false, maxBytes: 1e6 }, { profile: "student", lang: "en", turns: [{ role: "user", text: "hi" }], execute: async () => ({ output: "OUT" }), onText: (t) => seen.push(t), signal: new AbortController().signal, web: false });
+    const out = await askPreview({ sample, web: false, pictures: 0, maxBytes: 1e6 }, { profile: "student", lang: "en", turns: [{ role: "user", text: "hi" }], execute: async () => ({ output: "OUT" }), onText: (t) => seen.push(t), signal: new AbortController().signal, web: false });
     expect(seen).toEqual(["Before.", "After.", "After."]);
     expect(out.turns.map((t) => t.role)).toEqual(["assistant", "tool", "assistant"]);
   });

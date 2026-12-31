@@ -18,7 +18,7 @@ function read(): Demo | null {
   const space = q.get("space");
   return {
     space: isProfile(space) ? space : undefined,
-    view: one("view", ["home", "guides", "visit", "chat", "learn", "lab", "models", "applications", "account"] as const),
+    view: one("view", ["home", "guides", "visit", "exams", "chat", "learn", "lab", "models", "applications", "account"] as const),
     step: one("step", ["welcome", "account", "space", "plan", "pay", "ready"] as const),
     platform: one("platform", ["ios", "ipados", "android", "windows", "web"] as const),
     lang: one("lang", ["en", "es", "de"] as const),

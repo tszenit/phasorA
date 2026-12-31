@@ -6,7 +6,7 @@ import { Button } from "./components/ui";
 import { BRAND } from "./data/brand";
 import { dictionaries, useI18n } from "./i18n";
 import { canUse, OFFER } from "./data/plans";
-import { OPEN_VIEWS } from "./data/spaces";
+import { isOpen } from "./data/spaces";
 import { DEMO, platform } from "./services/demo";
 import { useStore } from "./store";
 import { useAccount } from "./store/account";
@@ -19,6 +19,7 @@ const Entry = lazy(() => import("./components/entry/Entry").then((m) => ({ defau
 const HomeView = lazy(() => import("./components/home/HomeView").then((m) => ({ default: m.HomeView })));
 const GuidesView = lazy(() => import("./components/patient/GuidesView").then((m) => ({ default: m.GuidesView })));
 const VisitView = lazy(() => import("./components/patient/VisitView").then((m) => ({ default: m.VisitView })));
+const ExamsView = lazy(() => import("./components/exam/ExamsView").then((m) => ({ default: m.ExamsView })));
 const AccountView = lazy(() => import("./components/entry/AccountView").then((m) => ({ default: m.AccountView })));
 const LearnView = lazy(() => import("./components/learn/LearnView").then((m) => ({ default: m.LearnView })));
 const ModelsView = lazy(() => import("./components/models/ModelsView").then((m) => ({ default: m.ModelsView })));
@@ -48,13 +49,15 @@ function Toast() {
   const { t } = useI18n();
   const toast = useStore((s) => s.toast);
   const dismiss = useStore((s) => s.dismiss);
+  // In the chat the lower edge holds the text box
+  const chat = useStore((s) => s.view === "chat");
   useEffect(() => {
     if (!toast || toast.detail) return;
     const id = setTimeout(dismiss, toast.action ? 8000 : 4000);
     return () => clearTimeout(id);
   }, [toast, dismiss]);
   return (
-    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4 max-md:bottom-20">
+    <div role="status" aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4 ${chat ? "top-[72px] max-md:top-[124px]" : "bottom-6 max-md:bottom-20"}`}>
       {toast && (
         <div key={toast.id} className="toast pointer-events-auto flex max-w-[min(560px,100%)] items-start gap-3 rounded-lg border border-strong bg-elevated py-2.5 pr-2 pl-4 text-sm shadow-[var(--shadow-pop)]">
           <div className="min-w-0 self-center">
@@ -95,7 +98,7 @@ export function App() {
   const profile = useChat((s) => s.profile);
   const { account, flow, visitor } = useAccount();
   const view: View = shownView(profile, wanted);
-  const verdict = visitor || OPEN_VIEWS.includes(view) ? "ok" : canUse(account, profile);
+  const verdict = visitor || isOpen(view, profile) ? "ok" : canUse(account, profile);
   const entry = flow !== null;
   useEffect(() => {
     const root = document.documentElement;
@@ -123,7 +126,7 @@ export function App() {
           <Boundary reset={`${view}/${discipline}/${profile}`}>
             <Suspense fallback={null}>
               {verdict !== "ok" ? <Gate verdict={verdict} />
-                : view === "home" ? <HomeView key={profile} /> : view === "guides" ? <GuidesView /> : view === "visit" ? <VisitView /> : view === "account" ? <AccountView />
+                : view === "home" ? <HomeView key={profile} /> : view === "guides" ? <GuidesView /> : view === "visit" ? <VisitView /> : view === "exams" ? <ExamsView /> : view === "account" ? <AccountView />
                   : view === "chat" ? <ChatView /> : view === "lab" ? <LabView /> : view === "learn" ? <LearnView /> : view === "models" ? <ModelsView /> : <ApplicationsView />}
             </Suspense>
           </Boundary>

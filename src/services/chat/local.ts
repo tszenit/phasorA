@@ -2,11 +2,12 @@ import { DEMOS, type DemoId } from "../../data/guides";
 import type { Profile } from "../../data/profiles";
 import { dictionaries } from "../../i18n";
 import type { Lang } from "../../store/types";
+import { readLabs } from "../exam/labs";
 import { runJob } from "../jobs";
 import { searchLibrary, words } from "./library";
 import { plain } from "./safety";
 import { jobFor, rulesFor, runTool, toSetting } from "./tools";
-import type { Card } from "./types";
+import type { Attachment, Card } from "./types";
 
 type Field = "mri" | "neuro" | "heart" | "lung";
 export interface Request { discipline: Field; params: Record<string, unknown>; method?: "zf" | "cs" | "ai"; sweep?: { parameter: string; values: number[]; metric: string }; explicit: boolean }
@@ -96,9 +97,14 @@ export interface LocalStep { text?: string; tool?: { name: Parameters<typeof run
  * Answers without a language model: reviewed guides, lessons and real simulations.
  * It never pretends to understand more than its rules do.
  */
-export async function localPlan(message: string, profile: Profile, lang: Lang, urgent: "crisis" | "emergency" | null): Promise<LocalStep[]> {
+export async function localPlan(message: string, profile: Profile, lang: Lang, urgent: "crisis" | "emergency" | null, files: Attachment[] = []): Promise<LocalStep[]> {
   const t = dictionaries[lang].chat.local;
   if (urgent) return [{ text: urgent === "crisis" ? t.crisis : t.urgent }];
+  if (files.length) {
+    const rows = files.flatMap((a) => (a.kind === "text" ? readLabs(a.text) : []));
+    if (!rows.length) return [{ text: t.picture }];
+    return [{ text: t.labs }, { card: { kind: "exam", review: { what: files[0].name, quality: "", findings: [], values: rows.map((r) => ({ ...r, meaning: "", found: true })), limits: [], urgent: "", next: [], fromImage: false, local: true } } }];
+  }
   const hits = searchLibrary(message, lang, profile, 3);
   if (profile === "patient") {
     const demo = demoFor(message);

@@ -122,7 +122,7 @@ export function App() {
       <Header />
       <div className="flex min-h-0 flex-1">
         {!visitor && <Rail />}
-        <main id="main" tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto focus:outline-none">
+        <main id="main" tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto focus:outline-none">
           <Boundary reset={`${view}/${discipline}/${profile}`}>
             <Suspense fallback={null}>
               {verdict !== "ok" ? <Gate verdict={verdict} />

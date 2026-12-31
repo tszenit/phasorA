@@ -7,3 +7,4 @@ __pycache__
 !.env.example
 dist-server
 dist-bench
+bench-*.json

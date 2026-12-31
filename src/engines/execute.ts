@@ -1,5 +1,6 @@
 import { runForward, runInverse, type BioResult } from "./biomech/biomechEngine";
 import type { BioParams, PinnResult } from "./biomech/types";
+import { judgeAnswer, type Answer, type BenchCase, type Verdict } from "./mri/bench";
 import { acquire, evaluate, reconstruct } from "./mri/mriEngine";
 import { decodeNet, type NetWeights } from "./mri/phasorNet";
 import type { AcquisitionInfo, Metrics, MriParams, ReconMethod } from "./mri/types";
@@ -9,7 +10,8 @@ import type { NeuroParams, NeuroResult } from "./neuro/types";
 export interface MriJob { kind: "mri"; params: MriParams; methods: ReconMethod[]; fast: boolean }
 export interface NeuroJob { kind: "neuro"; params: NeuroParams }
 export interface BioJob { kind: "bio"; params: BioParams; inverse: boolean; fast: boolean }
-export type Job = MriJob | NeuroJob | BioJob;
+export interface BenchJob { kind: "bench"; case: BenchCase; answer: Answer }
+export type Job = MriJob | NeuroJob | BioJob | BenchJob;
 
 export type Part =
   | { type: "acquisition"; reference: Float32Array; kspace: Float32Array; info: AcquisitionInfo; trace: { t: number; mm: number }[] }
@@ -17,6 +19,7 @@ export type Part =
   | { type: "neuro"; result: NeuroResult }
   | { type: "bio"; result: BioResult }
   | { type: "pinn"; result: PinnResult }
+  | { type: "verdict"; verdict: Verdict }
   | { type: "done"; ms: number };
 
 let net: Promise<NetWeights> | null = null;
@@ -36,6 +39,8 @@ export async function execute(job: Job, emit: (part: Part) => void, stale: () =>
       const image = reconstruct(acq, method, params.lambda, weights, fast);
       emit({ type: "image", method, image, metrics: evaluate(image, acq), ms: performance.now() - t });
     }
+  } else if (job.kind === "bench") {
+    emit({ type: "verdict", verdict: judgeAnswer(job.case, job.answer) });
   } else if (job.kind === "neuro") {
     emit({ type: "neuro", result: runNeuro(job.params) });
   } else {

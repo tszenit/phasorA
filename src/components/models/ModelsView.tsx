@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUpRight, Copy, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { MODELS, type ModelEntry } from "../../data/models";
 import { useI18n } from "../../i18n";
 import { copyText } from "../../services/download";
@@ -7,6 +7,8 @@ import { useStore } from "../../store";
 import type { Discipline } from "../../store/types";
 import { Button, cx, Segmented } from "../ui";
 import { Highlighted } from "../ui/highlight";
+
+const BenchView = lazy(() => import("./BenchView"));
 
 function Detail({ m, className }: { m: ModelEntry; className?: string }) {
   const { t, pick } = useI18n();
@@ -44,6 +46,7 @@ function Detail({ m, className }: { m: ModelEntry; className?: string }) {
 export function ModelsView() {
   const { t, pick, lang } = useI18n();
   const discipline = useStore((s) => s.discipline);
+  const [tab, setTab] = useState<"catalogue" | "bench">(() => (useStore.getState().focus === "bench" ? "bench" : "catalogue"));
   const [filter, setFilter] = useState<Discipline | "all">("all");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(() => MODELS.find((m) => m.id === useStore.getState().focus)?.id ?? MODELS[0].id);
@@ -60,8 +63,16 @@ export function ModelsView() {
   }, [query, filter, lang]);
   const current = list.find((m) => m.id === open) ?? list[0];
 
+  const tabs = <Segmented label={t.bench.views} value={tab} onChange={setTab} options={[{ value: "catalogue" as const, label: t.bench.catalogue }, { value: "bench" as const, label: t.bench.tab }]} />;
+  if (tab === "bench") return (
+    <div className="mx-auto max-w-[1560px] p-4 max-lg:pb-28 lg:p-6">
+      <div className="mb-5">{tabs}</div>
+      <Suspense fallback={<p role="status" className="grid h-64 place-items-center text-sm text-secondary">{t.bench.loading}</p>}><BenchView /></Suspense>
+    </div>
+  );
   return (
     <div className="mx-auto flex max-w-[1560px] flex-col p-4 max-lg:pb-28 lg:h-full lg:p-6">
+      <div className="mb-5">{tabs}</div>
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
           <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em]">{t.models.title}</h1>

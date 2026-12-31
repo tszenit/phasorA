@@ -1,3 +1,4 @@
+import { bench } from "./bench/de";
 import { chatDe } from "./chat/de";
 import { BRAND } from "../data/brand";
 import type { Dictionary } from "./en";
@@ -7,7 +8,7 @@ export const de: Dictionary = {
   chat: chatDe,
   nav: {
     skip: "Zum Inhalt springen",
-    views: "Ansichten", chat: "Chat", learn: "Lernen", lab: "Labor", models: "Modelle & Stack", modelsShort: "Modelle", applications: "Anwendungen",
+    views: "Ansichten", chat: "Chat", learn: "Lernen", lab: "Labor", models: "Modelle & Stack", modelsShort: "Modelle", applicationsShort: "Praxis", applications: "Anwendungen",
     disciplines: "Fachgebiete", mri: "Medizinische Bildgebung", neuro: "Neuroengineering", bio: "Biomechanik",
     mriShort: "Bildgebung", neuroShort: "Neuro", bioShort: "Biomech.",
     level: "Stufe", language: "Sprache",
@@ -181,6 +182,7 @@ export const de: Dictionary = {
     experiment: "Live-Experiment", check: "Verständnisfrage", correct: "Richtig", incorrect: "Noch nicht", again: "Andere Antwort versuchen", completed: "Abgeschlossen", minutes: (n) => `${n} Min.`,
     pick: "Lektion wählen",
   },
+  bench,
   models: {
     title: "Modelle und Open-Source-Stack", intro: "Werkzeuge aus echten Laboren, mit Lizenz und einem lauffähigen Ausschnitt.",
     search: "Modelle, Aufgaben oder Lizenzen suchen", all: "Alle", showing: (n, t) => `${n} von ${t}`, empty: "Kein Werkzeug passt zu dieser Suche. Entfernen Sie die Filter, um den ganzen Katalog zu sehen.", clear: "Filter entfernen",

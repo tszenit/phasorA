@@ -32,6 +32,8 @@ interface ChatStore {
   clear(): void;
   send(text: string): Promise<void>;
   retry(): Promise<void>;
+  /** Sends one question outside any conversation. Fails when no model is connected. */
+  askOnce(text: string, signal: AbortSignal): Promise<string>;
   stop(): void;
   editVisit(message: string, block: number, card: Card): void;
 }
@@ -85,7 +87,7 @@ export function historyOf(messages: Message[]): Turn[] {
 let preview: Preview | null = null;
 let control: AbortController | null = null;
 let ready: Promise<void> | null = null;
-const saved = typeof localStorage === "undefined" ? {} : load();
+const saved = load(); // never throws: sandboxed frames refuse even to name the storage
 
 export const useChat = create<ChatStore>()((set, get) => {
   const change = (id: string, f: (c: Conversation) => Conversation) => set({ conversations: get().conversations.map((c) => (c.id === id ? f(c) : c)) });
@@ -236,6 +238,14 @@ export const useChat = create<ChatStore>()((set, get) => {
       const message: Message = { id: uid(), role: "user", blocks: [{ type: "text", text }], ...(flags.length ? { flags } : {}) };
       change(c.id, (x) => ({ ...x, updated: now, messages: [...x.messages, message] }));
       await answer(c.id);
+    },
+    askOnce: async (text, signal) => {
+      const { mode } = get().connection;
+      const exchange: Exchange = { profile: "researcher", lang: "en", turns: [{ role: "user", text }], execute: async () => ({ output: "Tools are off", failed: true }), onText: () => undefined, signal, web: false, bare: true };
+      if (mode !== "server" && !(mode === "preview" && preview)) throw new ProviderError("access");
+      const outcome = mode === "server" ? await askServer(exchange) : await askPreview(preview!, exchange);
+      const last = outcome.turns.at(-1);
+      return last?.role === "assistant" ? last.text : "";
     },
     retry: async () => {
       const c = get().conversations.find((x) => x.id === get().active);

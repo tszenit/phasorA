@@ -193,7 +193,7 @@ export function BottomNav() {
     <nav aria-label={t.nav.views} className="z-40 grid shrink-0 grid-cols-5 border-t bg-panel pb-[env(safe-area-inset-bottom)] md:hidden">
       {VIEWS.map(({ id, icon: Icon }) => (
         <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => setView(id)} className={cx("flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 text-2xs", view === id ? "text-primary" : "text-secondary")}>
-          <Icon size={18} aria-hidden="true" /><span className="max-w-full truncate">{id === "models" ? t.nav.modelsShort : t.nav[id]}</span>
+          <Icon size={18} aria-hidden="true" /><span className="max-w-full truncate">{id === "models" ? t.nav.modelsShort : id === "applications" ? t.nav.applicationsShort : t.nav[id]}</span>
         </button>
       ))}
     </nav>

@@ -1,6 +1,6 @@
 # PhasorA
 
-Computational lab for biomedical engineering, in the browser: MRI physics and reconstruction, EEG decoding, and cardiac and lung mechanics. English, Spanish and German.
+A specialised medical chat that checks its claims on simulators, and the computational lab behind it: MRI physics and reconstruction, EEG decoding, and cardiac and lung mechanics. English, Spanish and German.
 
 > For education and research. All data are simulated. Not a medical device.
 
@@ -9,17 +9,28 @@ Computational lab for biomedical engineering, in the browser: MRI physics and re
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # engines, generated code, copilot, network parity
+npm test           # engines, chat, safety screen, server, benchmark
 npm run build      # static site in dist/
 ```
 
-`dist/` is a static site. It works on GitHub Pages, Netlify, Vercel or any web server, from any path.
+`dist/` is a static site. It works on GitHub Pages, Netlify, Vercel or any web server, from any path. Without a server the chat answers with the local engine.
+
+### Connect a language model
+
+```bash
+cp .env.example .env          # set MODEL and the key of your provider
+npm run build && npm run build:server
+node --env-file=.env dist-server/index.js   # http://127.0.0.1:8787
+```
+
+`PROVIDER=claude` uses the official SDK. `PROVIDER=compatible` talks to any `/chat/completions` server, such as vLLM or Ollama, which is how an open or self-trained medical model plugs in. The key stays on the server. Set `ACCESS_CODE` before you open the server to others. A `Dockerfile` is included.
 
 ## What is inside
 
+- **Chat.** One chat, four profiles: patient, student, clinician and researcher. See [docs/CHAT.md](docs/CHAT.md).
 - **Learn.** Twelve micro-lessons with a live experiment and a concept check. Each opens its exact scenario in the Lab.
 - **Lab.** Parameters, script, viewport, signals and copilot share one state. Moving a control updates the script, and editing the script moves the control.
-- **Models & Stack.** Seventeen tools with architecture, licence and a snippet.
+- **Models & Stack.** Seventeen tools with architecture, licence and a snippet, and **PhasorA-Bench**: 100 scans with a hidden fault to find and repair. See [docs/BENCH.md](docs/BENCH.md).
 - **Applications.** Five clinical scenarios, solved when the page opens.
 
 Three levels change the depth: Explorer, Engineering and Research. Share writes the full state in the URL. Export produces a runnable script, a JSON configuration, and a figure in PNG or SVG.
@@ -35,15 +46,19 @@ src/
     codegen/    Julia and Python scripts from the current parameters
     shared/     FFT, linear algebra, random numbers
   workers/      runs the engines off the main thread
-  services/     copilot, simulation runner, export
+  services/     chat, safety screen, copilot, simulation runner, export
   store/        state and shareable URLs
   data/         lessons, models, applications, ranges, network weights
   i18n/         en, es, de: a missing translation is a compile error
-  components/   layout, lab, learn, models, applications, charts, ui
+  components/   layout, chat, lab, learn, models, applications, charts, ui
+server/         model server: streaming, access code, limits, literature search
+bench/          benchmark command line
 ml/             PhasorNet training and export, in PyTorch
-docs/           PHYSICS.md: models, assumptions and sources
+docs/           physics, chat, benchmark and roadmap
 tests/          Vitest
 ```
+
+It installs as an app on phones and computers, and opens offline after the first visit.
 
 The working name lives in `src/data/brand.ts`, `index.html`, `package.json` and `public/`.
 

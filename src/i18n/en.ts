@@ -1,3 +1,4 @@
+import { bench } from "./bench/en";
 import { chatEn } from "./chat/en";
 import { BRAND } from "../data/brand";
 
@@ -7,7 +8,7 @@ export const en = {
   chat: chatEn,
   nav: {
     skip: "Skip to content",
-    views: "Views", chat: "Chat", learn: "Learn", lab: "Lab", models: "Models & Stack", modelsShort: "Models", applications: "Applications",
+    views: "Views", chat: "Chat", learn: "Learn", lab: "Lab", models: "Models & Stack", modelsShort: "Models", applicationsShort: "Cases", applications: "Applications",
     disciplines: "Disciplines", mri: "Medical Imaging", neuro: "Neuroengineering", bio: "Biomechanics",
     mriShort: "Imaging", neuroShort: "Neuro", bioShort: "Biomech",
     level: "Level", language: "Language",
@@ -181,6 +182,7 @@ export const en = {
     experiment: "Live experiment", check: "Concept check", correct: "Correct", incorrect: "Not quite", again: "Try another answer", completed: "Completed", minutes: (n: number) => `${n} min`,
     pick: "Choose a lesson",
   },
+  bench,
   models: {
     title: "Models and open-source stack", intro: "Tools that real labs use, with their licence and a snippet you can run.",
     search: "Search models, tasks or licences", all: "All", showing: (n: number, t: number) => `Showing ${n} of ${t}`, empty: "No tool matches this search. Clear the filters to see the whole catalogue.", clear: "Clear filters",

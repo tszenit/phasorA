@@ -7,7 +7,7 @@ import { textOf, type Block, type Conversation, type Message } from "../../servi
 import { copyText } from "../../services/download";
 import { useStore } from "../../store";
 import { isSaved, useChat } from "../../store/chat";
-import { Button, cx, Mark, Segmented } from "../ui";
+import { Button, cx, Mark, Segmented, useReducedMotion } from "../ui";
 import { CardView } from "./Cards";
 import { SafetyBanner, SafetyBar } from "./SafetyBanner";
 import { Visit } from "./Visit";
@@ -121,13 +121,20 @@ function Thread({ c }: { c: Conversation }) {
   const busy = useChat((s) => s.busy === c.id);
   const box = useRef<HTMLDivElement>(null);
   const [away, setAway] = useState(false);
-  const toEnd = (smooth = false) => box.current?.scrollTo({ top: box.current.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+  // The last answer reserves empty room below itself, so "the end" is where its content stops
+  const end = useRef<HTMLDivElement>(null);
+  const below = () => (box.current && end.current ? end.current.getBoundingClientRect().bottom - box.current.getBoundingClientRect().bottom : 0);
+  const reduced = useReducedMotion();
   const count = c.messages.length;
   // A new question goes to the top and stays there, so its answer is read from the beginning
   useLayoutEffect(() => {
     const questions = box.current?.querySelectorAll<HTMLElement>("[data-question]");
     const el = questions?.[questions.length - 1];
     if (el && box.current) box.current.scrollTop = el.offsetTop - 20;
+    if (!end.current) return;
+    const watch = new ResizeObserver(() => setAway(below() > 40));
+    watch.observe(end.current);
+    return () => watch.disconnect();
   }, [count, c.id]);
   const large = c.profile === "patient";
   const flags = [...new Set(c.messages.flatMap((m) => m.flags ?? []))];
@@ -135,20 +142,17 @@ function Thread({ c }: { c: Conversation }) {
     <>
       <SafetyBar flags={flags} />
       <div className="relative min-h-0 flex-1">
-        <div ref={box} className="relative h-full overflow-y-auto [container-type:size]" onScroll={(e) => {
-          const el = e.currentTarget;
-          setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 80);
-        }}>
+        <div ref={box} className="relative h-full overflow-y-auto [container-type:size]" onScroll={() => setAway(below() > 40)}>
           <div className="mx-auto flex max-w-[780px] flex-col gap-8 px-4 py-8 sm:px-6">
             {c.messages.map((m, i) => m.role === "user" ? (
               <div key={m.id} data-question className="space-y-4">
                 <div className="flex justify-end"><p className={cx("max-w-[85%] rounded-xl border bg-elevated px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]", large ? "text-[1.0625rem] leading-relaxed" : "text-[0.9375rem] leading-relaxed")}><span className="sr-only">{t.chat.you}: </span>{textOf(m)}</p></div>
                 {!!m.flags?.length && <SafetyBanner flags={m.flags} />}
               </div>
-            ) : <div key={m.id} className={cx(i === count - 1 && "min-h-[calc(100cqh-150px)]")}><Answer m={m} live={busy && i === count - 1} last={i === count - 1} large={large} /></div>)}
+            ) : <div key={m.id} className={cx(i === count - 1 && "min-h-[calc(100cqh-150px)]")}><div ref={i === count - 1 ? end : undefined}><Answer m={m} live={busy && i === count - 1} last={i === count - 1} large={large} /></div></div>)}
           </div>
         </div>
-        {away && <button type="button" onClick={() => toEnd(true)} aria-label={t.chat.jump} title={t.chat.jump} className="absolute bottom-3 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-strong bg-elevated max-md:size-11"><ArrowDown size={16} /></button>}
+        {away && <button type="button" onClick={() => box.current?.scrollBy({ top: below() + 32, behavior: reduced ? "auto" : "smooth" })} aria-label={t.chat.jump} title={t.chat.jump} className="absolute bottom-3 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-strong bg-elevated max-md:size-11"><ArrowDown size={16} /></button>}
       </div>
     </>
   );

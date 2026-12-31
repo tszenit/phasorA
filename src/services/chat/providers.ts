@@ -20,6 +20,8 @@ export interface Exchange {
   onText: (text: string) => void;
   signal: AbortSignal;
   web: boolean;
+  /** One answer without tools, for the benchmark */
+  bare?: boolean;
 }
 export interface Outcome { turns: Turn[]; sources?: WebSource[]; truncated?: boolean }
 
@@ -72,7 +74,7 @@ export async function askPreview(p: Preview, x: Exchange): Promise<Outcome> {
   const produced: Turn[] = [];
   let committed = "", latest = "", stretch = 0;
   const rest = (whole: string) => (whole.startsWith(committed) ? whole.slice(committed.length).trimStart() : whole);
-  const tools: SampleTool[] = x.web ? [] : toolSpecs(x.profile, false).map((s) => ({
+  const tools: SampleTool[] = x.web || x.bare ? [] : toolSpecs(x.profile, false).map((s) => ({
     name: s.name, description: s.description, inputSchema: s.inputSchema,
     execute: async (input) => {
       const call: ToolCall = { id: `p${Date.now()}-${++stretch}`, name: s.name, input };
@@ -87,7 +89,7 @@ export async function askPreview(p: Preview, x: Exchange): Promise<Outcome> {
     const answer = await p.sample(previewTurns(x.web ? `${system}\n\nSearch the web for current sources. The simulators are off for this answer.` : system, x.turns, p.maxBytes), {
       onText: ({ text }) => { latest = text; x.onText(rest(text)); },
       signal: x.signal, cache: false, modelTier: x.profile === "researcher" || x.profile === "clinician" ? "complex" : "default",
-      ...(x.web ? { webSearch: true } : { tools }),
+      ...(x.web ? { webSearch: true } : tools.length ? { tools } : {}),
     });
     const text = rest(answer.text);
     x.onText(text);
@@ -160,7 +162,7 @@ export async function askServer(x: Exchange): Promise<Outcome> {
       const r = await fetch(`${base}/api/chat`, {
         method: "POST", headers: headers(), signal: x.signal,
         // On the last step the server leaves tools out, so the turn always closes with an answer
-        body: JSON.stringify({ profile: x.profile, lang: x.lang, turns: [...x.turns, ...produced], last: step === MAX_STEPS - 1 }),
+        body: JSON.stringify({ profile: x.profile, lang: x.lang, turns: [...x.turns, ...produced], last: !!x.bare || step === MAX_STEPS - 1 }),
       });
       if (!r.ok || !r.body) throw new ProviderError(HTTP_ERRORS[r.status] ?? "failed");
       for await (const e of events(r.body)) {

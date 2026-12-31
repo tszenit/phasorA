@@ -11,7 +11,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build:server": "vite build --ssr server/index.ts --outDir dist-server",
-    "start": "node dist-server/index.js"
+    "start": "node dist-server/index.js",
+    "build:bench": "vite build --ssr bench/cli.ts --outDir dist-bench",
+    "bench": "npm run -s build:bench -- --logLevel warn && node dist-bench/cli.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

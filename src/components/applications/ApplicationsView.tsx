@@ -2,7 +2,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { APPLICATIONS, type Application } from "../../data/applications";
 import { DEFAULT_BIO, DEFAULT_MRI, DEFAULT_NEURO, normalizeBio, normalizeMri, normalizeNeuro } from "../../data/parameters";
-import type { Job } from "../../engines/execute";
+import type { BenchJob, Job as AnyJob } from "../../engines/execute";
 import type { BioParams } from "../../engines/biomech/types";
 import type { MriParams } from "../../engines/mri/types";
 import type { NeuroParams } from "../../engines/neuro/types";
@@ -14,6 +14,7 @@ import { MeshView, PvPlot } from "../lab/BioViewport";
 import { PsdPlot } from "../lab/NeuroViewport";
 import { Button } from "../ui";
 
+type Job = Exclude<AnyJob, BenchJob>;
 const jobOf = (a: Application): Job =>
   a.discipline === "mri" ? { kind: "mri", params: normalizeMri({ ...DEFAULT_MRI, ...(a.scenario.patch as Partial<MriParams>) }), methods: [a.scenario.method ?? "zf"], fast: true }
     : a.discipline === "neuro" ? { kind: "neuro", params: normalizeNeuro({ ...DEFAULT_NEURO, ...(a.scenario.patch as Partial<NeuroParams>) }) }

@@ -1,3 +1,4 @@
+import { bench } from "./bench/es";
 import { chatEs } from "./chat/es";
 import { BRAND } from "../data/brand";
 import type { Dictionary } from "./en";
@@ -7,7 +8,7 @@ export const es: Dictionary = {
   chat: chatEs,
   nav: {
     skip: "Ir al contenido",
-    views: "Vistas", chat: "Chat", learn: "Aprender", lab: "Laboratorio", models: "Modelos y stack", modelsShort: "Modelos", applications: "Aplicaciones",
+    views: "Vistas", chat: "Chat", learn: "Aprender", lab: "Laboratorio", models: "Modelos y stack", modelsShort: "Modelos", applicationsShort: "Casos", applications: "Aplicaciones",
     disciplines: "Disciplinas", mri: "Imagen médica", neuro: "Neuroingeniería", bio: "Biomecánica",
     mriShort: "Imagen", neuroShort: "Neuro", bioShort: "Biomec.",
     level: "Nivel", language: "Idioma",
@@ -181,6 +182,7 @@ export const es: Dictionary = {
     experiment: "Experimento en vivo", check: "Comprueba el concepto", correct: "Correcto", incorrect: "Todavía no", again: "Prueba otra respuesta", completed: "Completada", minutes: (n) => `${n} min`,
     pick: "Elige una lección",
   },
+  bench,
   models: {
     title: "Modelos y stack de código abierto", intro: "Herramientas que usan laboratorios reales, con su licencia y un fragmento que puedes ejecutar.",
     search: "Buscar modelos, tareas o licencias", all: "Todos", showing: (n, t) => `${n} de ${t}`, empty: "Ninguna herramienta coincide. Quita los filtros para ver el catálogo completo.", clear: "Quitar filtros",

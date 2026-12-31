@@ -1,3 +1,4 @@
+import { spacesDe } from "./spaces/de";
 import { bench } from "./bench/de";
 import { chatDe } from "./chat/de";
 import { BRAND } from "../data/brand";
@@ -6,6 +7,7 @@ import type { Dictionary } from "./en";
 export const de: Dictionary = {
   brand: { tagline: "Rechenlabor für Biomedizintechnik" },
   chat: chatDe,
+  spaces: spacesDe,
   nav: {
     skip: "Zum Inhalt springen",
     views: "Ansichten", chat: "Chat", learn: "Lernen", lab: "Labor", models: "Modelle & Stack", modelsShort: "Modelle", applicationsShort: "Praxis", applications: "Anwendungen",

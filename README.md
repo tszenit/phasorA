@@ -27,7 +27,9 @@ node --env-file=.env dist-server/index.js   # http://127.0.0.1:8787
 
 ## What is inside
 
-- **Chat.** One chat, four profiles: patient, student, clinician and researcher. See [docs/CHAT.md](docs/CHAT.md).
+- **Entry.** Welcome, account, space, plan and payment. All simulated: it asks for no password or card. See [docs/PLANES.md](docs/PLANES.md).
+- **Four spaces.** Patient, student, clinician and researcher. Each has its own home, tools and look, with something to do before the chat.
+- **Chat.** Its tools, wording and safety rules follow the space. See [docs/CHAT.md](docs/CHAT.md).
 - **Learn.** Twelve micro-lessons with a live experiment and a concept check. Each opens its exact scenario in the Lab.
 - **Lab.** Parameters, script, viewport, signals and copilot share one state. Moving a control updates the script, and editing the script moves the control.
 - **Models & Stack.** Seventeen tools with architecture, licence and a snippet, and **PhasorA-Bench**: 100 scans with a hidden fault to find and repair. See [docs/BENCH.md](docs/BENCH.md).
@@ -50,13 +52,16 @@ src/
   store/        state and shareable URLs
   data/         lessons, models, applications, ranges, network weights
   i18n/         en, es, de: a missing translation is a compile error
-  components/   layout, chat, lab, learn, models, applications, charts, ui
+  components/   layout, entry, home, patient, chat, lab, learn, models, applications, charts, ui
 server/         model server: streaming, access code, limits, literature search
 bench/          benchmark command line
+prototype/      the app inside phone, tablet, web and Windows frames
 ml/             PhasorNet training and export, in PyTorch
-docs/           physics, chat, benchmark and roadmap
+docs/           physics, chat, benchmark, plans and roadmap
 tests/          Vitest
 ```
+
+`sh prototype/build.sh` builds the device prototype into `prototype/out/` (needs Playwright, and Pillow for the photos).
 
 It installs as an app on phones and computers, and opens offline after the first visit.
 

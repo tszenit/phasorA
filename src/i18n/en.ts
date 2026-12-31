@@ -1,3 +1,4 @@
+import { spacesEn } from "./spaces/en";
 import { bench } from "./bench/en";
 import { chatEn } from "./chat/en";
 import { BRAND } from "../data/brand";
@@ -6,6 +7,7 @@ import { BRAND } from "../data/brand";
 export const en = {
   brand: { tagline: "Computational lab for biomedical engineering" },
   chat: chatEn,
+  spaces: spacesEn,
   nav: {
     skip: "Skip to content",
     views: "Views", chat: "Chat", learn: "Learn", lab: "Lab", models: "Models & Stack", modelsShort: "Models", applicationsShort: "Cases", applications: "Applications",

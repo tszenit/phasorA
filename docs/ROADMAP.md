@@ -10,6 +10,7 @@ No competir en todo. Ser la IA médica que **comprueba antes de afirmar**: propo
 |---|---|---|
 | 1. Laboratorio | Simuladores, lecciones y código. Hecho | – |
 | 2. Chat y benchmark | Chat con cuatro perfiles y PhasorA-Bench 0.1. Hecho, sin modelo medido | Medir al menos tres modelos en semillas privadas |
+| 2,5. Entrada y espacios | Cuentas y planes simulados, cuatro espacios, prototipo por dispositivo. Hecho | Diez personas de cada espacio la prueban sin ayuda |
 | 3. Datos reales | Reconstrucción con fastMRI, casos con imágenes, varias bobinas | Los resultados del simulador se mantienen en datos reales |
 | 4. Investigación | Trabajo con un laboratorio, preimpreso y benchmark abierto | Revisión externa |
 | 5. Modelo propio | Ajustar un modelo abierto con los casos y el verificador | Supera al modelo general del que parte |
@@ -39,4 +40,4 @@ El perfil de paciente existe como demostración. Es el último en llegar a uso r
 
 ## Web y app
 
-La web ya se instala en el teléfono y abre sin conexión. Para las tiendas, el paso natural es envolver la misma web con Capacitor y apuntar `VITE_CHAT_URL` al servidor.
+La web ya se instala en el teléfono y abre sin conexión. Para las tiendas, el paso natural es envolver la misma web con Capacitor y apuntar `VITE_CHAT_URL` al servidor. Cuentas, precios y costos están en [PLANES.md](PLANES.md).

@@ -3,7 +3,7 @@ import type { BioParams } from "../engines/biomech/types";
 import type { AcquisitionInfo, Metrics, MriParams, ReconMethod } from "../engines/mri/types";
 import type { NeuroParams, NeuroResult } from "../engines/neuro/types";
 
-export type View = "chat" | "learn" | "lab" | "models" | "applications";
+export type View = "home" | "guides" | "visit" | "account" | "chat" | "learn" | "lab" | "models" | "applications";
 export type Discipline = "mri" | "neuro" | "bio";
 export type Level = 1 | 2 | 3;
 export type Lang = "en" | "es" | "de";

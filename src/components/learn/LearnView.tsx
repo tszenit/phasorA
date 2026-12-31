@@ -3,19 +3,16 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { LESSONS, type Lesson } from "../../data/lessons";
 import { DEFAULT_BIO, DEFAULT_MRI, DEFAULT_NEURO, normalizeBio, normalizeMri, normalizeNeuro } from "../../data/parameters";
 import { useI18n } from "../../i18n";
+import { store } from "../../services/demo";
 import { useStore } from "../../store";
 import type { Discipline, Level, Params } from "../../store/types";
 import { Button, cx, Equation } from "../ui";
 import { Experiment } from "./experiments";
 
 const KEY = "phasora.lessons";
-const read = (): string[] => {
-  try {
-    const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
+export const readDone = (): string[] => {
+  const v = store.get<unknown>(KEY, []);
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 };
 
 const resolve = (d: Discipline, patch: Partial<Params[Discipline]>): Params[Discipline] =>
@@ -58,7 +55,7 @@ export function LearnView() {
   const chosen = useStore((s) => s.lesson);
   const setLesson = useStore((s) => s.setLesson);
   const loadScenario = useStore((s) => s.loadScenario);
-  const [done, setDone] = useState(read);
+  const [done, setDone] = useState(readDone);
   const [patches, setPatches] = useState<Record<string, Partial<Params[Discipline]>>>({});
 
   const list = LESSONS.filter((l) => l.discipline === discipline);
@@ -70,7 +67,7 @@ export function LearnView() {
     if (done.includes(id)) return;
     const next = [...done, id];
     setDone(next);
-    try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private mode: progress lasts for this visit */ }
+    store.set(KEY, next);
   };
   const go = (id: string) => { setLesson(id); document.getElementById("main")?.scrollTo({ top: 0 }); };
   useEffect(() => { document.getElementById("main")?.scrollTo({ top: 0 }); }, [discipline]);

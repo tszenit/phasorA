@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Copy, Download, ExternalLink, X } from "lucide-react";
+import { ArrowRight, Check, Copy, Download, X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { DEMOS, GUIDES } from "../../data/guides";
 import { CHANNELS } from "../../engines/neuro/types";
@@ -12,6 +12,7 @@ import type { Parts } from "../../services/sandbox";
 import { scriptsFor } from "../../services/scripts";
 import { useStore } from "../../store";
 import type { Params, View } from "../../store/types";
+import { GuideBody } from "../patient/GuideBody";
 import { Plot, type Series } from "../charts/Plot";
 import { MeshView, PvPlot } from "../lab/BioViewport";
 import { displayMax, ImageCanvas } from "../lab/ImageCanvas";
@@ -88,7 +89,7 @@ function Trace({ parts, span, alt }: { parts: Parts; span: number; alt: string }
           <g key={ch}>
             <path d={`M34,${y}H394`} stroke="var(--border-hairline)" />
             <text x="6" y={y + 3}>{ch}</text>
-            <path d={Array.from(v, (q, i) => `${i ? "L" : "M"}${(34 + (i / v.length) * 360).toFixed(1)},${(y - Math.max(-46, Math.min(46, (q / span) * 44))).toFixed(1)}`).join("")} fill="none" stroke={r ? "#D5DAE1" : "#38B2AC"} strokeWidth="1.2" strokeLinejoin="round" />
+            <path d={Array.from(v, (q, i) => `${i ? "L" : "M"}${(34 + (i / v.length) * 360).toFixed(1)},${(y - Math.max(-46, Math.min(46, (q / span) * 44))).toFixed(1)}`).join("")} fill="none" stroke={r ? "var(--text-primary)" : "var(--accent-teal)"} strokeWidth="1.2" strokeLinejoin="round" />
           </g>
         );
       })}
@@ -183,7 +184,7 @@ function Verdict({ card }: { card: CardOf<"compare"> }) {
       <span className="num text-lg">{num(a, digits)} <span className="text-secondary">→</span> {num(b, digits)}{unit && <span className="text-xs text-secondary"> {unit}</span>}</span>
       {card.expect && (
         <span className="flex items-center gap-1.5 text-sm">
-          {card.held ? <Check size={15} className="text-ok" aria-hidden="true" /> : <X size={15} className="text-[#F0A23B]" aria-hidden="true" />}
+          {card.held ? <Check size={15} className="text-ok" aria-hidden="true" /> : <X size={15} className="text-warn" aria-hidden="true" />}
           {t.chat.cards.predicted[card.expect]}. {card.held ? t.chat.cards.held : t.chat.cards.failed}
         </span>
       )}
@@ -270,7 +271,7 @@ function ScriptCard({ card }: { card: CardOf<"script"> }) {
           <Button onClick={async () => { const ok = await download(script.file, script.text, "text/plain"); notify(ok ? t.toast.exported(ok) : t.toast.exportBlocked); }}><Download size={14} aria-hidden="true" />{t.actions.download}</Button>
         </span>
       </>}>
-      <pre tabIndex={0} className={cx("num m-0 overflow-auto bg-input p-4 text-xs leading-relaxed text-[#C3C9D2]", all ? "max-h-[560px]" : "max-h-56")}><Highlighted text={script.text} language={script.language} /></pre>
+      <pre tabIndex={0} className={cx("num m-0 overflow-auto bg-input p-4 text-xs leading-relaxed text-primary", all ? "max-h-[560px]" : "max-h-56")}><Highlighted text={script.text} language={script.language} /></pre>
     </Frame>
   );
 }
@@ -281,16 +282,8 @@ function Library({ card }: { card: CardOf<"library"> }) {
   const c = t.chat.cards;
   const guide = GUIDES.find((g) => card.hits[0]?.kind === "guide" && g.id === card.hits[0].id);
   if (guide) {
-    const list = (title: string, items: string[]) => <div><h4 className="font-semibold">{title}</h4><ul className="mt-1.5 list-disc space-y-1 pl-5 marker:text-teal">{items.map((i) => <li key={i}>{i}</li>)}</ul></div>;
     return (
-      <Frame title={pick(guide.title)} footer={<a href={guide.source.url} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-8 items-center gap-1.5 text-sm text-secondary underline underline-offset-4 hover:text-primary">{c.guide.source}: {guide.source.label}<ExternalLink size={13} aria-hidden="true" /></a>}>
-        <div className="space-y-5 px-4 py-4 text-base leading-relaxed sm:px-5">
-          <p>{pick(guide.what)}</p>
-          {list(c.guide.prepare, pick(guide.prepare))}
-          {list(c.guide.tell, pick(guide.tell))}
-          {list(c.guide.ask, pick(guide.ask))}
-        </div>
-      </Frame>
+      <Frame title={pick(guide.title)}><div className="px-4 py-4 sm:px-5"><GuideBody guide={guide} /></div></Frame>
     );
   }
   const VIEW: Record<string, View> = { lesson: "learn", model: "models", application: "applications" };
@@ -351,7 +344,7 @@ function Quiz({ card }: { card: CardOf<"quiz"> }) {
                 {q.options.map((o, k) => (
                   <button key={k} type="button" disabled={done} onClick={() => setPicks((p) => ({ ...p, [i]: k }))}
                     className={cx("flex min-h-10 items-center justify-between gap-3 rounded-md border px-3 py-2 text-left text-[0.9375rem]", !done && "hover:border-strong hover:bg-elevated", done && k === q.answer && "border-ok", done && k === pick && k !== q.answer && "border-amber", done && k !== q.answer && k !== pick && "text-secondary")}>
-                    {o}{done && k === q.answer && <Check size={15} className="shrink-0 text-ok" aria-hidden="true" />}{done && k === pick && k !== q.answer && <X size={15} className="shrink-0 text-[#F0A23B]" aria-hidden="true" />}
+                    {o}{done && k === q.answer && <Check size={15} className="shrink-0 text-ok" aria-hidden="true" />}{done && k === pick && k !== q.answer && <X size={15} className="shrink-0 text-warn" aria-hidden="true" />}
                   </button>
                 ))}
               </div>

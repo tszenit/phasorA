@@ -7,6 +7,7 @@ import { askPreview, askServer, findPreview, findServer, literature, ProviderErr
 import { flagById, guessCountry, screen, screenNote } from "../services/chat/safety";
 import { runTool, type ToolContext } from "../services/chat/tools";
 import { textOf, type Block, type Card, type ChatError, type Conversation, type Message, type Source, type Turn } from "../services/chat/types";
+import { DEMO } from "../services/demo";
 import { useStore } from "./index";
 
 export interface Connection { mode: "checking" | Source; literature: boolean; web: boolean; needsCode: boolean }
@@ -44,6 +45,7 @@ const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(
 
 interface Saved { conversations: Conversation[]; profile: Profile; country: string | null; kept: string[] }
 function load(): Partial<Saved> {
+  if (DEMO) return {};
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Saved>;
     return {
@@ -61,6 +63,7 @@ function load(): Partial<Saved> {
 export const isSaved = (c: Conversation, kept: string[]): boolean => !PROFILE_RULES[c.profile].sensitive || kept.includes(c.id);
 
 function persist(s: ChatStore): void {
+  if (DEMO) return;
   let list = s.conversations.filter((c) => isSaved(c, s.kept)).slice(0, LIMIT);
   for (;;) {
     try {
@@ -178,14 +181,15 @@ export const useChat = create<ChatStore>()((set, get) => {
   return {
     conversations: saved.conversations ?? [],
     active: null,
-    profile: saved.profile ?? "patient",
-    country: saved.country ?? guessCountry(),
+    profile: DEMO?.space ?? saved.profile ?? "patient",
+    country: DEMO ? "CL" : saved.country ?? guessCountry(),
     kept: saved.kept ?? [],
     connection: { mode: "checking", literature: false, web: false, needsCode: false },
     web: false,
     busy: null,
 
     connect: () => (ready ??= (async () => {
+      if (DEMO) return set({ connection: { mode: "local", literature: false, web: false, needsCode: false } });
       preview = await findPreview();
       if (preview) return set({ connection: { mode: "preview", literature: false, web: preview.web, needsCode: false } });
       try { setAccessCode(sessionStorage.getItem("phasora.code") ?? ""); } catch { /* storage blocked */ }

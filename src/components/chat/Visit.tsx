@@ -4,6 +4,7 @@ import { useI18n } from "../../i18n";
 import type { VisitSheet } from "../../services/chat/types";
 import { copyText, download } from "../../services/download";
 import { useStore } from "../../store";
+import { useAccount } from "../../store/account";
 import { Button } from "../ui";
 
 const lines = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -13,6 +14,7 @@ export function Visit({ sheet, onChange }: { sheet: VisitSheet; onChange?: (s: V
   const { t, lang } = useI18n();
   const v = t.chat.visit;
   const notify = useStore((s) => s.notify);
+  const needExtra = useAccount((s) => s.needExtra);
   const [draft, setDraft] = useState(() => ({ reason: sheet.reason, since: sheet.since, details: sheet.details.join("\n"), history: sheet.history.join("\n"), medicines: sheet.medicines.join("\n"), questions: sheet.questions.join("\n") }));
   type Key = keyof typeof draft;
   const set = (key: Key, value: string) => setDraft((d) => ({ ...d, [key]: value }));
@@ -37,7 +39,7 @@ export function Visit({ sheet, onChange }: { sheet: VisitSheet; onChange?: (s: V
       {area("medicines", 2)}
       {area("questions", Math.max(4, lines(draft.questions).length))}
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" onClick={async () => { const ok = await download("phasora-visit.txt", text(), "text/plain"); notify(ok ? t.toast.exported(ok) : t.toast.exportBlocked); }}><Download size={14} aria-hidden="true" />{v.download}</Button>
+        <Button variant="primary" onClick={async () => { if (needExtra()) return; const ok = await download("phasora-visit.txt", text(), "text/plain"); notify(ok ? t.toast.exported(ok) : t.toast.exportBlocked); }}><Download size={14} aria-hidden="true" />{v.download}</Button>
         <Button onClick={async () => (await copyText(text())) && notify(t.actions.copied)}><Copy size={14} aria-hidden="true" />{v.copy}</Button>
         <p className="text-xs text-secondary">{v.note}</p>
       </div>

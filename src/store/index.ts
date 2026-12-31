@@ -6,6 +6,7 @@ import type { ReconMethod } from "../engines/mri/types";
 import { createRunner } from "../services/simulation";
 import type { AppState, CodeTab, Discipline, Lang, Level, MriResult, Params, Results, RunState, View } from "./types";
 import { fromQuery } from "./url";
+import { DEMO, store } from "../services/demo";
 
 export interface Headline { key: string; value: number; unit: string; digits: number; better: "up" | "down" }
 
@@ -82,16 +83,18 @@ export function headline(s: Pick<Store, "discipline" | "results" | "method" | "p
 const runner = createRunner();
 export const isThreaded = () => runner.threaded();
 
-const initial = typeof location === "undefined" ? {} : fromQuery(location.search);
+/** First visit: the browser's language when the app speaks it. */
+const guessLang = (): Lang => { const l = typeof navigator === "undefined" ? "" : navigator.language?.slice(0, 2); return l === "es" || l === "de" ? l : "en"; };
+const initial: Partial<AppState> = DEMO ? { view: DEMO.view ?? "home", lang: DEMO.lang ?? "es" } : typeof location === "undefined" ? {} : fromQuery(location.search);
 const idle: RunState = { status: "idle", ms: 0 };
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 export const useStore = create<Store>()(
   subscribeWithSelector((set, get) => ({
-    view: "chat",
+    view: "home",
     discipline: "mri",
     level: 2,
-    lang: "en",
+    lang: store.get<Lang | null>("phasora.lang", null) ?? guessLang(),
     params: { mri: DEFAULT_MRI, neuro: DEFAULT_NEURO, bio: DEFAULT_BIO },
     method: "cs",
     viewMode: "primary",
@@ -115,7 +118,7 @@ export const useStore = create<Store>()(
       set({ discipline, viewMode: "primary", scenario: null, applied: null, lesson: null });
     },
     setLevel: (level) => set(level === 1 ? { level, lesson: null, viewMode: "primary", errorMap: false } : { level, lesson: null }),
-    setLang: (lang) => set({ lang }),
+    setLang: (lang) => { set({ lang }); store.set("phasora.lang", lang); },
     setMethod: (method) => {
       set({ method });
       if (!get().results.mri?.images[method]) get().simulate(true);

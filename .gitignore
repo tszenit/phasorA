@@ -8,3 +8,4 @@ __pycache__
 dist-server
 dist-bench
 bench-*.json
+prototype/out/

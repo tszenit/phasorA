@@ -15,8 +15,32 @@
   --alert-amber: #D97706;
   --alert-amber-dim: rgba(217, 119, 6, 0.14);
   --status-ok: #22C55E;
+  --warn-ink: #F0A23B;
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* Each space has its own light. The patient space is bright and large; the others are instrument rooms. */
+[data-space="patient"] {
+  --bg-canvas: #F6F7F4;
+  --bg-panel: #FFFFFF;
+  --bg-elevated: #EAEEE9;
+  --bg-input: #FFFFFF;
+  --border-hairline: rgba(16, 38, 34, 0.13);
+  --border-strong: rgba(16, 38, 34, 0.42);
+  --text-primary: #10231F;
+  --text-secondary: #4A5C57;
+  --text-muted: #5F706B;
+  --accent-teal: #0B6E66;
+  --accent-teal-dim: rgba(11, 110, 102, 0.1);
+  --alert-amber: #B45309;
+  --alert-amber-dim: rgba(180, 83, 9, 0.1);
+  --status-ok: #15803D;
+  --warn-ink: #9A4708;
+  --shadow-pop: 0 12px 32px rgba(16, 38, 34, 0.18);
+}
+[data-space="student"] { --accent-teal: #9DB2FF; --accent-teal-dim: rgba(157, 178, 255, 0.14); }
+[data-space="clinician"] { --accent-teal: #7CC4F0; --accent-teal-dim: rgba(124, 196, 240, 0.14); }
 
 @theme inline {
   --color-canvas: var(--bg-canvas);
@@ -33,6 +57,7 @@
   --color-amber: var(--alert-amber);
   --color-amber-dim: var(--alert-amber-dim);
   --color-ok: var(--status-ok);
+  --color-warn: var(--warn-ink);
   --font-sans: "Archivo Variable", "Inter", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, monospace;
   --text-2xs: 0.6875rem;
@@ -46,6 +71,7 @@
 @layer base {
   * { border-color: var(--border-hairline); }
   html { background: var(--bg-canvas); color-scheme: dark; -webkit-text-size-adjust: 100%; }
+  html[data-space="patient"] { color-scheme: light; }
   body {
     margin: 0;
     background: var(--bg-canvas);
@@ -60,7 +86,7 @@
   button, select, input[type="range"] { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   input, textarea { caret-color: var(--accent-teal); }
-  * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.16) transparent; }
+  * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
   h1, h2, h3 { text-wrap: balance; }
   p { text-wrap: pretty; }
 }
@@ -137,4 +163,47 @@
   .prose-chat hr { margin: 1.5em 0; }
   .chat-pulse { animation: chat-pulse 1.2s var(--ease-out) infinite alternate; }
   @keyframes chat-pulse { from { opacity: 0.3; } }
+}
+
+@layer components {
+  .nav-rail { width: 94px; }
+  .nav-item { display: flex; color: var(--text-secondary); transition: color 150ms, background-color 150ms; }
+  .nav-item:hover, .nav-item.is-on { color: var(--text-primary); }
+  .nav-icon { display: grid; place-items: center; flex: none; transition: background-color 180ms var(--ease-out); }
+  .nav-item.is-on .nav-icon { color: var(--accent-teal); }
+  .nav-side { position: relative; flex-direction: column; align-items: center; gap: 4px; min-height: 60px; padding: 9px 4px; justify-content: center; border-radius: 10px; font-size: 0.75rem; line-height: 1.1; text-align: center; font-weight: 500; }
+  .nav-side:hover { background: var(--bg-elevated); }
+  .nav-side.is-on { background: var(--bg-elevated); }
+  .nav-tab { min-width: 0; min-height: 60px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 2px; font-size: 0.75rem; line-height: 1.15; font-weight: 500; }
+  .nav-tab .nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-bar { padding-bottom: env(safe-area-inset-bottom); }
+  @media (min-width: 1280px) {
+    .nav-rail:not(.is-compact) { width: 212px; }
+    .nav-rail:not(.is-compact) .nav-side { flex-direction: row; justify-content: flex-start; min-height: 44px; gap: 12px; padding: 8px 12px; font-size: 0.875rem; text-align: left; }
+  }
+
+  /* Android: the pill sits behind the icon */
+  [data-platform="android"] .nav-icon { width: 60px; height: 32px; border-radius: 16px; }
+  [data-platform="android"] .nav-item.is-on .nav-icon { background: var(--accent-teal-dim); }
+  [data-platform="android"] .nav-tab { min-height: 76px; }
+  [data-platform="android"] .nav-side, [data-platform="android"] .nav-side:hover { background: none; min-height: 68px; }
+  [data-platform="android"] .nav-bar { border-top-color: transparent; }
+  /* Apple: tinted item, no background; the bar floats over the home indicator */
+  [data-platform="ios"] .nav-item.is-on { color: var(--accent-teal); }
+  [data-platform="ios"] .nav-tab { min-height: 54px; }
+  /* Windows: a bar marks the current page, and the header doubles as the title bar */
+  [data-platform="windows"] .nav-side.is-on::before { content: ""; position: absolute; left: 0; top: 50%; height: 18px; width: 3px; margin-top: -9px; border-radius: 2px; background: var(--accent-teal); }
+  [data-platform="windows"] .nav-side { border-radius: 6px; }
+  @media (display-mode: window-controls-overlay) {
+    .app-header { padding-right: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px)); padding-left: env(titlebar-area-x, 0px); -webkit-app-region: drag; app-region: drag; }
+    .app-header button, .app-header [role="menu"], .app-header [role="radiogroup"], .app-header input { -webkit-app-region: no-drag; app-region: no-drag; }
+  }
+}
+
+@layer components {
+  .step-in { animation: step-in 260ms var(--ease-out); }
+  @keyframes step-in { from { opacity: 0; transform: translateX(16px); } }
+  .title-xl { font-size: clamp(2.1rem, 1.2rem + 3.2vw, 3.6rem); line-height: 1.02; letter-spacing: -0.03em; font-weight: 640; }
+  .title-lg { font-size: clamp(1.6rem, 1.3rem + 1.1vw, 2.15rem); line-height: 1.1; letter-spacing: -0.022em; font-weight: 620; }
+  .title-md { font-size: 1.1875rem; line-height: 1.25; letter-spacing: -0.012em; font-weight: 600; }
 }

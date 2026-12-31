@@ -1,6 +1,6 @@
 # Chat
 
-One chat, four profiles. The profile changes the tools, the shape of the answer and the safety rules, not only the tone. A conversation keeps its profile from start to end.
+One chat engine, four spaces. The person picks a space before chatting, and each space has its own home and tools. It changes the tools, the shape of the answer and the safety rules, not only the tone. Each space lists only its own conversations.
 
 | | Patient | Student | Clinician | Researcher |
 |---|---|---|---|---|

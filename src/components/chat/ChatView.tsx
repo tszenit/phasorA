@@ -1,16 +1,16 @@
 import { ArrowDown, ArrowUp, Copy, FileText, Globe, PanelLeft, Plus, RotateCw, Square, Trash2, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PROFILES, PROFILE_RULES } from "../../data/profiles";
+import { PROFILE_RULES } from "../../data/profiles";
 import { BRAND } from "../../data/brand";
 import { useI18n } from "../../i18n";
 import { textOf, type Block, type Conversation, type Message } from "../../services/chat/types";
 import { copyText } from "../../services/download";
 import { useStore } from "../../store";
+import { useAccount } from "../../store/account";
 import { isSaved, useChat } from "../../store/chat";
-import { Button, cx, Mark, Segmented, useReducedMotion } from "../ui";
+import { Button, cx, Mark, useReducedMotion } from "../ui";
 import { CardView } from "./Cards";
 import { SafetyBanner, SafetyBar } from "./SafetyBanner";
-import { Visit } from "./Visit";
 
 const Markdown = lazy(() => import("./Markdown"));
 
@@ -39,8 +39,10 @@ function ConnectionNote() {
 }
 
 function Sidebar({ close }: { close: () => void }) {
-  const { t } = useI18n();
-  const { conversations, active, open, remove, clear, kept } = useChat();
+  const { t, lang } = useI18n();
+  const { conversations: all, profile, active, open, remove, clear, kept } = useChat();
+  // Each space keeps its own list: a patient question never shows up among clinical work
+  const conversations = all.filter((x) => x.profile === profile);
   const [ask, setAsk] = useState(false);
   const c = t.chat;
   return (
@@ -56,7 +58,7 @@ function Sidebar({ close }: { close: () => void }) {
             <li key={x.id} className={cx("group flex items-center rounded-md", x.id === active ? "bg-elevated" : "hover:bg-panel")}>
               <button type="button" aria-current={x.id === active ? "true" : undefined} onClick={() => { open(x.id); close(); }} className="min-w-0 flex-1 px-2.5 py-2 text-left">
                 <span className={cx("block truncate text-sm", x.id !== active && "text-secondary group-hover:text-primary")}>{x.title}</span>
-                <span className="block truncate text-2xs text-secondary">{c.profiles[x.profile].name}{!isSaved(x, kept) && ` · ${c.privacy.unsaved.split(".")[0]}`}</span>
+                <span className="block truncate text-2xs text-secondary">{isSaved(x, kept) ? new Date(x.updated).toLocaleDateString(lang) : c.privacy.unsaved.split(".")[0]}</span>
               </button>
               <button type="button" aria-label={`${c.remove}: ${x.title}`} onClick={() => remove(x.id)} className="mr-1 grid size-8 shrink-0 place-items-center rounded-md text-secondary opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-primary max-lg:size-10 max-lg:opacity-100"><Trash2 size={14} /></button>
             </li>
@@ -176,6 +178,7 @@ function Composer({ profile, conversation }: { profile: Conversation["profile"];
     void send(text);
     setText("");
   };
+  const needExtra = useAccount((s) => s.needExtra);
   const saved = conversation ? isSaved(conversation, kept) : !PROFILE_RULES[profile].sensitive;
   return (
     <div className="mx-auto w-full max-w-[780px] shrink-0 px-4 pb-3 sm:px-6">
@@ -190,15 +193,15 @@ function Composer({ profile, conversation }: { profile: Conversation["profile"];
             <button type="button" aria-pressed={web} title={c.composer.webHint} onClick={() => setWeb(!web)} className={cx("-ml-2 flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm max-md:h-10", web ? "border-teal bg-teal-dim text-primary" : "border-transparent text-secondary hover:bg-elevated hover:text-primary")}><Globe size={14} aria-hidden="true" />{c.composer.web}</button>
           ) : <span className="text-xs text-secondary max-sm:invisible">{locked ? c.connection.locked : c.composer.hint}</span>}
           {busy
-            ? <button type="button" onClick={stop} aria-label={c.composer.stop} title={c.composer.stop} className="grid size-9 place-items-center rounded-lg bg-primary text-canvas hover:bg-white max-md:size-11"><Square size={13} fill="currentColor" /></button>
-            : <button type="submit" disabled={!text.trim() || locked} aria-label={c.composer.send} title={c.composer.send} className="grid size-9 place-items-center rounded-lg bg-primary text-canvas hover:bg-white disabled:bg-elevated disabled:text-secondary max-md:size-11"><ArrowUp size={17} /></button>}
+            ? <button type="button" onClick={stop} aria-label={c.composer.stop} title={c.composer.stop} className="grid size-9 place-items-center rounded-lg bg-primary text-canvas hover:bg-primary/88 max-md:size-11"><Square size={13} fill="currentColor" /></button>
+            : <button type="submit" disabled={!text.trim() || locked} aria-label={c.composer.send} title={c.composer.send} className="grid size-9 place-items-center rounded-lg bg-primary text-canvas hover:bg-primary/88 disabled:bg-elevated disabled:text-secondary max-md:size-11"><ArrowUp size={17} /></button>}
         </div>
       </form>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 px-1 text-xs text-secondary">
         <p className="min-w-0">{c.profiles[profile].footer}</p>
         {conversation && PROFILE_RULES[profile].sensitive && (
           <p title={saved ? c.privacy.saved : c.privacy.unsaved}>
-            <button type="button" onClick={() => keep(conversation.id, !saved)} className="min-h-6 underline underline-offset-4 hover:text-primary max-md:min-h-10">{saved ? c.privacy.forget : c.privacy.save}</button>
+            <button type="button" onClick={() => { if (saved || !needExtra()) keep(conversation.id, !saved); }} className="min-h-6 underline underline-offset-4 hover:text-primary max-md:min-h-10">{saved ? c.privacy.forget : c.privacy.save}</button>
           </p>
         )}
       </div>
@@ -209,16 +212,9 @@ function Composer({ profile, conversation }: { profile: Conversation["profile"];
 function Welcome({ profile }: { profile: Conversation["profile"] }) {
   const { t } = useI18n();
   const { send, busy, connection } = useChat();
-  const [sheet, setSheet] = useState(false);
+  const setView = useStore((x) => x.setView);
   const p = t.chat.profiles[profile];
   const locked = connection.mode === "server" && connection.needsCode;
-  if (profile === "patient" && sheet)
-    return (
-      <div className="min-h-0 flex-1 overflow-y-auto"><div className="mx-auto max-w-[780px] px-4 py-8 sm:px-6">
-        <div className="flex items-start justify-between gap-4"><div><h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em]">{t.chat.visit.title}</h1><p className="mt-1.5 text-base text-secondary">{t.chat.visit.openHint}</p></div><Button variant="ghost" className="w-10 px-0" aria-label={t.actions.close} onClick={() => setSheet(false)}><X size={16} /></Button></div>
-        <div className="panel mt-6"><Visit sheet={{ reason: "", since: "", details: [], history: [], medicines: [], questions: [...t.chat.visit.defaultQuestions] }} /></div>
-      </div></div>
-    );
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex min-h-full max-w-[780px] flex-col justify-center px-4 py-8 sm:px-6">
@@ -227,10 +223,10 @@ function Welcome({ profile }: { profile: Conversation["profile"] }) {
         <p className="mt-3 max-w-[58ch] text-base leading-relaxed text-secondary">{p.intro}</p>
         <ul className="mt-7 border-t">
           {p.starters.map((s) => (
-            <li key={s} className="border-b"><button type="button" disabled={!!busy || locked} onClick={() => void send(s)} className="group flex min-h-12 w-full items-center justify-between gap-4 py-3 text-left text-[0.9375rem] hover:text-white disabled:opacity-60">{s}<ArrowUp size={15} className="shrink-0 rotate-45 text-secondary group-hover:text-primary" aria-hidden="true" /></button></li>
+            <li key={s} className="border-b"><button type="button" disabled={!!busy || locked} onClick={() => void send(s)} className="group flex min-h-12 w-full items-center justify-between gap-4 py-3 text-left text-[0.9375rem] hover:text-primary disabled:opacity-60">{s}<ArrowUp size={15} className="shrink-0 rotate-45 text-secondary group-hover:text-primary" aria-hidden="true" /></button></li>
           ))}
         </ul>
-        {profile === "patient" && <div className="mt-5"><Button size="md" onClick={() => setSheet(true)}><FileText size={15} aria-hidden="true" />{t.chat.visit.open}</Button></div>}
+        {profile === "patient" && <div className="mt-5"><Button size="md" onClick={() => setView("visit")}><FileText size={15} aria-hidden="true" />{t.chat.visit.open}</Button></div>}
       </div>
     </div>
   );
@@ -238,7 +234,7 @@ function Welcome({ profile }: { profile: Conversation["profile"] }) {
 
 export function ChatView() {
   const { t } = useI18n();
-  const { conversations, active, profile, setProfile, connect } = useChat();
+  const { conversations, active, profile, connect } = useChat();
   const [list, setList] = useState(false);
   const conversation = conversations.find((c) => c.id === active);
   const c = t.chat;
@@ -259,12 +255,9 @@ export function ChatView() {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2">
+        <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2 lg:hidden">
           <Button variant="ghost" className="w-10 px-0 lg:hidden" aria-label={c.openList} onClick={() => setList(true)}><PanelLeft size={16} /></Button>
-          <select value={profile} aria-label={c.profileLabel} onChange={(e) => setProfile(e.target.value as typeof profile)} className="mx-auto h-10 min-w-0 rounded-md border bg-elevated px-3 text-base font-medium sm:hidden">
-            {PROFILES.map((p) => <option key={p} value={p}>{c.profiles[p].name}</option>)}
-          </select>
-          <div className="mx-auto max-sm:hidden"><Segmented label={c.profileLabel} value={profile} onChange={setProfile} options={PROFILES.map((p) => ({ value: p, label: c.profiles[p].name, title: `${c.profiles[p].role}. ${c.profileChange}` }))} /></div>
+          <p className="min-w-0 flex-1 truncate text-center text-sm font-medium">{conversation?.title ?? c.newChat}</p>
           <Button variant="ghost" className="w-10 px-0 lg:hidden" aria-label={c.newChat} onClick={() => useChat.getState().open(null)}><Plus size={16} /></Button>
         </div>
         {conversation ? <Thread key={`thread/${conversation.id}`} c={conversation} /> : <Welcome key={`welcome/${profile}`} profile={profile} />}

@@ -9,7 +9,7 @@ const dial = (n: string) => `tel:${n.replace(/[^\d*+]/g, "")}`;
 
 function Number({ label, number, strong }: { label: string; number: string; strong?: boolean }) {
   return (
-    <a href={dial(number)} className={cx("flex min-h-12 items-center gap-3 rounded-md border px-3 py-2 transition-colors", strong ? "border-transparent bg-primary text-canvas hover:bg-white" : "border-strong bg-elevated hover:border-primary")}>
+    <a href={dial(number)} className={cx("flex min-h-12 items-center gap-3 rounded-md border px-3 py-2 transition-colors", strong ? "border-transparent bg-primary text-canvas hover:bg-primary/88" : "border-strong bg-elevated hover:border-primary")}>
       <Phone size={16} aria-hidden="true" className="shrink-0" />
       <span className="min-w-0"><span className="num block text-base leading-tight font-medium">{number}</span><span className={cx("block text-xs", strong ? "text-canvas/80" : "text-secondary")}>{label}</span></span>
     </a>
@@ -31,7 +31,7 @@ export function SafetyBanner({ flags }: { flags: string[] }) {
   const crisis = list.some((f) => f.urgency === "crisis");
   return (
     <section role="alert" className="rounded-lg border border-amber bg-panel p-4 sm:p-5">
-      <h3 className="flex items-start gap-2.5 text-lg leading-snug font-semibold"><TriangleAlert size={20} className="mt-0.5 shrink-0 text-[#F0A23B]" aria-hidden="true" />{copy.title}</h3>
+      <h3 className="flex items-start gap-2.5 text-lg leading-snug font-semibold"><TriangleAlert size={20} className="mt-0.5 shrink-0 text-warn" aria-hidden="true" />{copy.title}</h3>
       <p className="mt-2 max-w-[60ch] text-[0.9375rem] leading-relaxed">{copy.body}</p>
       {calls && (
         <>
@@ -40,7 +40,7 @@ export function SafetyBanner({ flags }: { flags: string[] }) {
             {country?.ambulance.split(" / ").map((n) => <Number key={n} number={n} label={s.ambulance} strong={!crisis} />)}
             {!country && <p className="self-center text-[0.9375rem] font-medium">{s.otherAmbulance}</p>}
             {crisis && !country && (
-              <a href="https://findahelpline.com" target="_blank" rel="noreferrer noopener" className="flex min-h-12 items-center gap-3 rounded-md bg-primary px-3 py-2 text-sm font-medium text-canvas hover:bg-white"><ExternalLink size={16} aria-hidden="true" />{s.find}</a>
+              <a href="https://findahelpline.com" target="_blank" rel="noreferrer noopener" className="flex min-h-12 items-center gap-3 rounded-md bg-primary px-3 py-2 text-sm font-medium text-canvas hover:bg-primary/88"><ExternalLink size={16} aria-hidden="true" />{s.find}</a>
             )}
           </div>
           <label className="mt-3 flex items-center gap-2 text-xs text-secondary">

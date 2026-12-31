@@ -64,18 +64,20 @@ export function MeshView({ fem, labels = true }: { fem: FemResult; labels?: bool
   );
 }
 
-export function PvPlot({ result, organ }: { result: Pick<BioResult, "pv" | "lung">; organ: "heart" | "lung" }) {
+/** `ghost` draws a starting point behind the current loop. */
+export function PvPlot({ result, organ, ghost }: { result: Pick<BioResult, "pv" | "lung">; organ: "heart" | "lung"; ghost?: Pick<BioResult, "pv" | "lung"> }) {
   const { t, num } = useI18n();
   if (organ === "lung") {
     const l = result.lung;
-    const vMax = Math.max(800, ...l.loop.map((q) => q.v)) * 1.15;
-    const pMax = Math.max(35, l.peak + 4);
+    const vMax = Math.max(800, ...l.loop.map((q) => q.v), ...(ghost?.lung.loop ?? []).map((q) => q.v)) * 1.15;
+    const pMax = Math.max(35, l.peak + 4, (ghost?.lung.peak ?? 0) + 4);
     return (
       <Plot
         className="h-full" mode="xy" alt={`${t.bio.pvLung}: ${t.bio.plateau} ${num(l.plateau, 1)} cmH₂O`} x={[0, pMax]} y={[0, vMax]} xLabel={t.bio.pressureCm} yLabel={t.bio.volume}
         series={[
           { label: t.bio.elastic, points: l.statics.map((q) => ({ x: q.p, y: q.v })), color: "#9CA3AF", width: 1.25, dash: "4 3" },
-          { label: t.bio.pvLung, points: [...l.loop, l.loop[0]].map((q) => ({ x: q.p, y: q.v })), color: "#38B2AC", digits: 0 },
+          ...(ghost ? [{ label: t.spaces.clinician.start, points: [...ghost.lung.loop, ghost.lung.loop[0]].map((q) => ({ x: q.p, y: q.v })), color: "var(--text-secondary)", width: 1.5, hover: false }] : []),
+          { label: t.bio.pvLung, points: [...l.loop, l.loop[0]].map((q) => ({ x: q.p, y: q.v })), color: "var(--accent-teal)", digits: 0 },
         ]}
         legend={false} bands={[{ from: 30, to: Math.max(30, pMax) }]}
       >
@@ -84,14 +86,14 @@ export function PvPlot({ result, organ }: { result: Pick<BioResult, "pv" | "lung
     );
   }
   const { pv } = result;
-  const vMax = Math.max(170, pv.edv * 1.12);
-  const pMax = Math.max(140, ...pv.loop.map((q) => q.p)) * 1.05;
+  const vMax = Math.max(170, pv.edv * 1.12, (ghost?.pv.edv ?? 0) * 1.12);
+  const pMax = Math.max(140, ...pv.loop.map((q) => q.p), ...(ghost?.pv.loop ?? []).map((q) => q.p)) * 1.05;
   const slope = pv.esp / (pv.esv - pv.v0);
   const corner = Math.min(pMax, slope * (pv.esv - pv.v0) * 1.22);
   return (
     <Plot
       className="h-full" mode="xy" legend={false} alt={`${t.bio.pv}: ${t.bio.ef} ${num(pv.ef * 100)} %, ${t.bio.sv} ${num(pv.sv)} mL`} x={[0, vMax]} y={[0, pMax]} xLabel={t.bio.volume} yLabel={t.bio.pressureMmHg}
-      series={[{ label: t.bio.organs.heart, points: [...pv.loop, pv.loop[0]].map((q) => ({ x: q.v, y: q.p })), color: "#38B2AC", digits: 0 }]}
+      series={[...(ghost ? [{ label: t.spaces.clinician.start, points: [...ghost.pv.loop, ghost.pv.loop[0]].map((q) => ({ x: q.v, y: q.p })), color: "var(--text-secondary)", width: 1.5, hover: false }] : []), { label: t.bio.organs.heart, points: [...pv.loop, pv.loop[0]].map((q) => ({ x: q.v, y: q.p })), color: "var(--accent-teal)", digits: 0 }]}
     >
       {(s) => {
         const end = { x: pv.v0 + corner / slope, y: corner };
@@ -119,7 +121,7 @@ export function StressStrainPlot({ result, viscous = true }: { result: Pick<BioR
     <Plot
       className="h-full" alt={t.bio.curve} x={[0, c.load[c.load.length - 1].x]} y={[floor, y]} xDigits={3} xLabel={t.bio.strainAxis} yLabel={t.bio.stressAxis}
       series={[
-        { label: t.bio.loading, points: c.load, color: "#38B2AC" },
+        { label: t.bio.loading, points: c.load, color: "var(--accent-teal)" },
         ...(viscous ? [{ label: t.bio.unloading, points: c.unload, color: "#D5DAE1", width: 1.5 }, { label: t.bio.elastic, points: c.elastic, color: "#9CA3AF", width: 1, dash: "3 3" }] : []),
       ]}
     />
@@ -138,7 +140,7 @@ export function PinnFit({ pinn }: { pinn: PinnResult }) {
       className="h-full" alt={t.bio.pinnFit} x={[pinn.r[0], pinn.r[pinn.r.length - 1]]} y={[Math.max(0, lo - m), hi + m]} xLabel={t.bio.radius} yLabel={t.bio.displacement}
       series={[
         { label: t.bio.truth, points: pts(pinn.truth), color: "#9CA3AF", width: 1.5, dash: "4 3" },
-        { label: t.bio.network, points: pts(pinn.fit), color: "#38B2AC" },
+        { label: t.bio.network, points: pts(pinn.fit), color: "var(--accent-teal)" },
         { label: t.bio.measured, points: pinn.data, color: "#D5DAE1", dots: true, hover: false },
       ]}
     />
@@ -153,7 +155,7 @@ export function PinnLoss({ pinn }: { pinn: PinnResult }) {
       className="h-full" logY alt={t.bio.pinnLoss} x={[0, pinn.history[pinn.history.length - 1].it]} y={[10 ** Math.floor(Math.log10(Math.min(...v))), 10 ** Math.ceil(Math.log10(Math.max(...v)))]} xDigits={0}
       xLabel={t.bio.iteration} yLabel="L"
       series={[
-        { label: t.bio.dataLoss, points: pinn.history.map((h) => ({ x: h.it, y: h.data })), color: "#38B2AC", digits: 5 },
+        { label: t.bio.dataLoss, points: pinn.history.map((h) => ({ x: h.it, y: h.data })), color: "var(--accent-teal)", digits: 5 },
         { label: t.bio.pdeLoss, points: pinn.history.map((h) => ({ x: h.it, y: h.pde })), color: "#D5DAE1", width: 1.5, digits: 5 },
       ]}
     />

@@ -1,13 +1,24 @@
 import { X } from "lucide-react";
 import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
-import { BottomNav, Header } from "./components/layout/Header";
+import { BottomNav, Header, Rail, viewName } from "./components/layout/Header";
 import { LabView } from "./components/lab/LabView";
 import { Button } from "./components/ui";
 import { BRAND } from "./data/brand";
 import { dictionaries, useI18n } from "./i18n";
+import { canUse, OFFER } from "./data/plans";
+import { OPEN_VIEWS, SPACE_VIEWS } from "./data/spaces";
+import { DEMO, platform } from "./services/demo";
 import { useStore } from "./store";
+import { useAccount } from "./store/account";
+import { useChat } from "./store/chat";
+import type { View } from "./store/types";
 
 const ChatView = lazy(() => import("./components/chat/ChatView").then((m) => ({ default: m.ChatView })));
+const Entry = lazy(() => import("./components/entry/Entry").then((m) => ({ default: m.Entry })));
+const HomeView = lazy(() => import("./components/home/HomeView").then((m) => ({ default: m.HomeView })));
+const GuidesView = lazy(() => import("./components/patient/GuidesView").then((m) => ({ default: m.GuidesView })));
+const VisitView = lazy(() => import("./components/patient/VisitView").then((m) => ({ default: m.VisitView })));
+const AccountView = lazy(() => import("./components/entry/AccountView").then((m) => ({ default: m.AccountView })));
 const LearnView = lazy(() => import("./components/learn/LearnView").then((m) => ({ default: m.LearnView })));
 const ModelsView = lazy(() => import("./components/models/ModelsView").then((m) => ({ default: m.ModelsView })));
 const ApplicationsView = lazy(() => import("./components/applications/ApplicationsView").then((m) => ({ default: m.ApplicationsView })));
@@ -44,7 +55,7 @@ function Toast() {
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4 max-md:bottom-20">
       {toast && (
-        <div key={toast.id} className="toast pointer-events-auto flex max-w-[min(560px,100%)] items-start gap-3 rounded-lg border border-strong bg-elevated py-2.5 pr-2 pl-4 text-sm shadow-[0_12px_32px_rgba(0,0,0,0.5)]">
+        <div key={toast.id} className="toast pointer-events-auto flex max-w-[min(560px,100%)] items-start gap-3 rounded-lg border border-strong bg-elevated py-2.5 pr-2 pl-4 text-sm shadow-[var(--shadow-pop)]">
           <div className="min-w-0 self-center">
             {toast.text}
             {toast.detail && <input readOnly value={toast.detail} aria-label={t.actions.share} onFocus={(e) => e.target.select()} className="num mt-2 block w-full rounded-md border bg-input px-2 py-1.5 text-xs" />}
@@ -56,31 +67,68 @@ function Toast() {
   );
 }
 
+/** Tells the person what opens this view, instead of hiding it. */
+function Gate({ verdict }: { verdict: "account" | "plan" }) {
+  const { t } = useI18n();
+  const profile = useChat((s) => s.profile);
+  const open = useAccount((s) => s.open);
+  const g = t.spaces.gate;
+  return (
+    <div className="grid h-full place-items-center p-6">
+      <div className="max-w-[46ch] space-y-3 text-center">
+        <h1 className="text-2xl font-semibold tracking-[-0.02em]">{verdict === "account" ? g.account : g.plan(t.spaces.space.items[profile].name)}</h1>
+        <p className="text-base text-secondary">{verdict === "account" ? g.accountBody : g.planBody}</p>
+        <Button variant="primary" size="md" onClick={() => open(verdict, { plan: OFFER[profile][0] })}>{verdict === "account" ? g.create : g.see}</Button>
+      </div>
+    </div>
+  );
+}
+
+const THEME = { light: "#F6F7F4", dark: "#11151B" };
+
 export function App() {
   const { t, lang } = useI18n();
-  const view = useStore((s) => s.view);
+  const wanted = useStore((s) => s.view);
   const discipline = useStore((s) => s.discipline);
+  const profile = useChat((s) => s.profile);
+  const { account, flow, visitor } = useAccount();
+  // The patient space has no Lab: anything else lands on its home
+  const view: View = profile === "patient" && wanted !== "account" && !SPACE_VIEWS.patient.includes(wanted) ? "home" : wanted;
+  const verdict = visitor || OPEN_VIEWS.includes(view) ? "ok" : canUse(account, profile);
+  const entry = flow !== null;
   useEffect(() => {
-    document.documentElement.lang = lang;
-    document.title = `${BRAND.name}, ${t.nav[view]}`;
-  }, [lang, view, t]);
+    const root = document.documentElement;
+    root.lang = lang;
+    root.dataset.space = entry ? "entry" : profile;
+    root.dataset.platform = platform();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", !entry && profile === "patient" ? THEME.light : THEME.dark);
+    document.title = entry ? BRAND.name : `${BRAND.name}, ${viewName(t, view)}`;
+    // The device prototype colours the system bars around the app from this
+    if (DEMO && window.parent !== window) window.parent.postMessage({ phasora: "shown", space: entry ? "entry" : profile }, "*");
+  }, [lang, view, t, profile, entry]);
   // The lab solves the active discipline the first time it is shown
   useEffect(() => {
     const s = useStore.getState();
-    if (view === "lab" && !s.results[discipline] && s.run[discipline].status !== "running") s.simulate(true);
-  }, [view, discipline]);
+    if (!entry && verdict === "ok" && view === "lab" && !s.results[discipline] && s.run[discipline].status !== "running") s.simulate(true);
+  }, [view, discipline, entry, verdict]);
+  if (flow) return <><Boundary reset={flow.step}><Suspense fallback={null}><Entry /></Suspense></Boundary><Toast /></>;
   return (
     <div className="flex h-dvh flex-col">
-      <a href="#main" className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-canvas focus:not-sr-only focus:absolute focus:top-2 focus:left-2">{t.nav.skip}</a>
+      <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }} className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-canvas focus:not-sr-only focus:absolute focus:top-2 focus:left-2">{t.nav.skip}</a>
       <Header />
-      <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto focus:outline-none">
-        <Boundary reset={`${view}/${discipline}`}>
-          <Suspense fallback={null}>
-            {view === "chat" ? <ChatView /> : view === "lab" ? <LabView /> : view === "learn" ? <LearnView /> : view === "models" ? <ModelsView /> : <ApplicationsView />}
-          </Suspense>
-        </Boundary>
-      </main>
-      <BottomNav />
+      <div className="flex min-h-0 flex-1">
+        {!visitor && <Rail />}
+        <main id="main" tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto focus:outline-none">
+          <Boundary reset={`${view}/${discipline}/${profile}`}>
+            <Suspense fallback={null}>
+              {verdict !== "ok" ? <Gate verdict={verdict} />
+                : view === "home" ? <HomeView key={profile} /> : view === "guides" ? <GuidesView /> : view === "visit" ? <VisitView /> : view === "account" ? <AccountView />
+                  : view === "chat" ? <ChatView /> : view === "lab" ? <LabView /> : view === "learn" ? <LearnView /> : view === "models" ? <ModelsView /> : <ApplicationsView />}
+            </Suspense>
+          </Boundary>
+        </main>
+      </div>
+      {!visitor && <BottomNav />}
       <Toast />
     </div>
   );

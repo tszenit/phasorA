@@ -26,7 +26,7 @@ export function Button({ variant = "default", size = "sm", className, ...rest }:
       className={cx(
         "inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md border font-medium whitespace-nowrap transition-colors duration-150 active:translate-y-px disabled:opacity-50 disabled:active:translate-y-0",
         size === "sm" ? "h-8 px-2.5 text-sm max-md:h-10" : "h-10 px-4 text-sm",
-        variant === "primary" && "border-transparent bg-primary text-canvas hover:bg-white",
+        variant === "primary" && "border-transparent bg-primary text-canvas hover:bg-primary/88",
         variant === "default" && "border-hairline bg-elevated text-primary hover:border-strong",
         variant === "ghost" && "border-transparent bg-transparent text-secondary hover:bg-elevated hover:text-primary",
         className,
@@ -186,7 +186,7 @@ export function Readout({ label, value, unit, hint, tone }: { label: string; val
   return (
     <div className="flex items-baseline justify-between gap-3 py-1" title={hint}>
       <dt className="text-sm text-secondary">{label}</dt>
-      <dd className={cx("num text-right text-xs", tone === "warn" ? "text-[#F0A23B]" : "text-primary")}>{value}{unit && <span className="text-secondary"> {unit}</span>}</dd>
+      <dd className={cx("num text-right text-xs", tone === "warn" ? "text-warn" : "text-primary")}>{value}{unit && <span className="text-secondary"> {unit}</span>}</dd>
     </div>
   );
 }
@@ -205,14 +205,15 @@ export function useSize<T extends HTMLElement>(): [React.RefObject<T | null>, { 
   return [ref, size];
 }
 
-export function useReducedMotion(): boolean {
-  const query = "(prefers-reduced-motion: reduce)";
+export const useReducedMotion = (): boolean => useMedia("(prefers-reduced-motion: reduce)");
+
+export function useMedia(query: string): boolean {
   const [on, setOn] = useState(() => matchMedia(query).matches);
   useEffect(() => {
     const m = matchMedia(query);
     const f = () => setOn(m.matches);
     m.addEventListener("change", f);
     return () => m.removeEventListener("change", f);
-  }, []);
+  }, [query]);
   return on;
 }

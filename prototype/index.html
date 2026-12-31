@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhasorA en cada dispositivo</title>
+<meta name="claude:search" content="Interactive prototype of the PhasorA medical app on iPhone, Android phone, iPad, Android tablet, web browser and Windows app. A person picks a device and a profile (entry, patient, student, clinician, researcher) and uses the working app inside the frame. Coloured stage with device mockups, followed by a photo gallery. In Spanish.">
+<link rel="icon" href="favicon.svg">
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0e12);--ink:light-dark(#10231f,#f3f4f6);--soft:light-dark(#4a5c57,#a3abb6);--line:light-dark(#d5dcd7,#262c35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.025em;font-weight:650}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.02em;font-weight:650}
+h3{font-size:20px;line-height:1.2;font-weight:600}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid currentColor;outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+.stage{background:var(--field);color:#fff;transition:background-color .35s;padding-block:28px 36px}
+.stage[data-space=entry]{--field:#23282f}.stage[data-space=patient]{--field:#0b6e66}.stage[data-space=student]{--field:#3f4c9e}.stage[data-space=clinician]{--field:#1c6089}.stage[data-space=researcher]{--field:#17403d}
+.head{display:flex;flex-wrap:wrap;gap:12px 40px;align-items:end;justify-content:space-between}
+.head p{max-width:46ch;color:#ffffffd9}
+.picks{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:22px;align-items:center}
+.row{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.row button{flex:none;min-height:44px;padding:0 15px;border:0;border-radius:22px;background:none;color:#fff;font-weight:500;white-space:nowrap}
+.row button:hover{background:#ffffff1f}
+.row button[aria-checked=true]{background:#fff;color:#10231f}
+.tools{display:flex;gap:8px;margin-left:auto}
+.tools button{min-height:44px;padding:0 14px;border:1px solid #ffffff80;border-radius:8px;background:none;color:#fff}
+.tools button:hover{background:#ffffff1f}
+#live{display:grid;place-items:center;margin-top:24px}
+#note{min-height:24px;margin-top:14px;text-align:center;font-size:14px;color:#ffffffd9}
+.fit{position:relative;overflow:visible}
+.dev{position:absolute;left:0;top:0;transform-origin:0 0;--bar:#11151b;--on:#fff;background:#0a0c0f}
+.dev[data-space=entry]{--bar:#090b0e}.dev[data-space=patient]{--bar:#fff;--on:#10231f}
+.dev .scr{position:relative;overflow:hidden;background:var(--bar);display:flex;flex-direction:column}
+.dev .bar{flex:none;position:relative;color:var(--on);background:var(--bar);display:flex;align-items:center;justify-content:space-between;font-weight:600}
+.dev .app{position:relative;flex:1;overflow:hidden;background:var(--bar)}
+.dev .app img,.dev .app iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.dev .app iframe{opacity:0;transition:opacity .3s}.dev .app iframe.on{opacity:1}
+.dev .foot{flex:none;background:var(--bar);display:grid;place-items:center}
+.dev .foot i{height:5px;border-radius:3px;background:var(--on);opacity:.75}
+.phone{padding:12px;border-radius:66px;box-shadow:0 0 0 2px #565d66,0 30px 60px #0006}.phone .scr{border-radius:54px}.phone .bar{padding:0 32px;font-size:17px}
+.phone[data-dev=android]{border-radius:46px;padding:10px}.phone[data-dev=android] .scr{border-radius:36px}.phone[data-dev=android] .bar{padding:0 26px;font-size:15px}
+.isle{position:absolute;left:50%;top:13px;width:122px;height:35px;margin-left:-61px;border-radius:20px;background:#000}
+.hole{position:absolute;left:50%;top:9px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#000}
+.tablet{padding:22px;border-radius:42px;box-shadow:0 0 0 2px #565d66,0 30px 60px #0006}.tablet .scr{border-radius:22px}.tablet .bar{padding:0 24px;font-size:14px}
+.browser,.window{border-radius:12px;box-shadow:0 0 0 1px #ffffff2e,0 30px 60px #0006;overflow:hidden}
+.browser .bar{display:block;background:#dfe3e8;color:#1c2126;font-weight:500;font-size:14px}
+.browser .tab{position:absolute;left:12px;top:8px;height:34px;width:236px;padding:0 14px;display:flex;align-items:center;gap:9px;background:#fff;border-radius:9px 9px 0 0}
+.browser .adr{position:absolute;inset:42px 0 0;padding:0 14px;display:flex;align-items:center;gap:14px;background:#fff}
+.browser .adr b{flex:1;height:30px;border-radius:15px;background:#eef1f4;padding:0 16px;font-weight:400;line-height:30px;color:#4a5560}
+.window .bar{padding-left:14px;font-size:13px;font-weight:500}.window .bar span{display:flex;align-items:center;gap:9px}
+.window .bar svg.w{width:138px;height:36px}
+.bar img{width:16px;height:16px}
+section{padding-block:56px 0}
+.table{overflow-x:auto;margin-top:20px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:13px 18px 13px 0;border-top:1px solid var(--line)}
+thead th{border:0;color:var(--soft);font-weight:500}tbody th{font-weight:600;white-space:nowrap}
+.sub{color:var(--soft);max-width:64ch;margin-top:8px}
+.shots{margin-top:34px}
+.lane{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x proximity;padding:16px max(16px,3vw) 26px;margin-inline:calc(-1*max(16px,3vw))}
+.lane button{flex:none;border:0;background:none;padding:0;scroll-snap-align:center;text-align:left}
+.lane .dev{box-shadow:0 0 0 2px light-dark(#aab4ae,#3b434e)}
+.lane span.cap{display:block;margin-top:12px;font-size:15px;font-weight:500}
+.lane button:hover .cap{text-decoration:underline;text-underline-offset:4px}
+footer{padding-block:44px 64px;color:var(--soft);font-size:15px}footer p{max-width:70ch}
+@media(max-width:700px){.tools{margin-left:0}section{padding-top:40px}.lane{gap:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="stage" id="stage" data-space="patient">
+  <div class="wrap">
+    <div class="head"><h1>PhasorA en cada dispositivo</h1><p>Es la app funcionando, no un dibujo. Elige un aparato y un espacio, y úsala dentro del marco.</p></div>
+    <div class="picks">
+      <div class="row" role="radiogroup" aria-label="Dispositivo" id="devs"></div>
+      <div class="row" role="radiogroup" aria-label="Espacio" id="spaces"></div>
+      <div class="tools"><button type="button" id="turn">Girar</button><button type="button" id="again">Reiniciar</button></div>
+    </div>
+    <div id="live"></div>
+    <p id="note" role="status"></p>
+  </div>
+</header>
+<main class="wrap">
+  <section>
+    <h2>Una sola app que se adapta</h2>
+    <div class="table" tabindex="0" role="region" aria-label="Diferencias por dispositivo"><table>
+      <thead><tr><th scope="col">Dispositivo</th><th scope="col">Navegación</th><th scope="col">Cómo se instala hoy</th><th scope="col">Pago previsto</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">iPhone</th><td>Barra inferior con el color del espacio</td><td>Safari, «Agregar a inicio»</td><td>Compra de App Store</td></tr>
+        <tr><th scope="row">Teléfono Android</th><td>Barra inferior con píldora</td><td>Chrome, «Instalar app»</td><td>Google Play</td></tr>
+        <tr><th scope="row">iPad y tablet Android</th><td>Columna o menú lateral, contenido en dos partes</td><td>Igual que en el teléfono</td><td>La tienda de cada una</td></tr>
+        <tr><th scope="row">Web</th><td>Menú lateral con nombres</td><td>No se instala</td><td>Mercado Pago</td></tr>
+        <tr><th scope="row">App en Windows</th><td>Menú lateral con marca de selección</td><td>Edge o Chrome, «Instalar»</td><td>Mercado Pago</td></tr>
+      </tbody></table></div>
+    <p class="sub">Para instalarla hay que alojarla primero en una dirección propia. Publicarla en App Store y Google Play es una etapa posterior, y las reglas de pago de cada tienda se confirman antes de cobrar.</p>
+  </section>
+  <section><h2>Todas las pantallas</h2><p class="sub">Toca una para abrirla arriba y usarla.</p><div id="gallery"></div></section>
+</main>
+<footer><div class="wrap"><p>Cuentas, planes y pagos son simulados: no pide contraseñas ni tarjetas. Los nombres Elena y Alex son de muestra. Las imágenes médicas salen de simuladores, no de pacientes. En este prototipo el chat responde con guías y simuladores, sin modelo de lenguaje.</p></div></footer>
+<script src="devices.js"></script>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, props) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, props);
+  const signal = `<svg width="66" height="16" viewBox="0 0 66 16" fill="currentColor" aria-hidden="true"><rect x="0" y="10" width="3" height="5" rx="1"/><rect x="5" y="7" width="3" height="8" rx="1"/><rect x="10" y="4" width="3" height="11" rx="1"/><rect x="15" y="1" width="3" height="14" rx="1"/><path d="M24 5.5a10 10 0 0 1 14 0l-1.8 2a7.3 7.3 0 0 0-10.4 0zM27.3 9.2a5.4 5.4 0 0 1 7.4 0L31 13.200z"/><rect x="43.5" y="2.5" width="19" height="11" rx="3" fill="none" stroke="currentColor"/><rect x="45.5" y="4.5" width="13" height="7" rx="1.5"/><rect x="64" y="6" width="2" height="4" rx="1"/></svg>`;
+  const caption = `<svg class="w" viewBox="0 0 138 36" fill="none" stroke="currentColor" aria-hidden="true"><path d="M18 18h10M110 13l10 10m0-10-10 10"/><rect x="64" y="13" width="10" height="10"/></svg>`;
+  const nav = `<svg width="72" height="16" viewBox="0 0 72 16" fill="none" stroke="#4a5560" stroke-width="1.7" aria-hidden="true"><path d="M8 3 3 8l5 5M3 8h11M34 3l5 5-5 5M39 8H28M68 5a6 6 0 1 0 1 5M69 2v4h-4"/></svg>`;
+  const chrome = {
+    phone: (d) => `<div class="bar" style="height:${d.top}px"><span>9:41</span>${signal}<i class="${d.id === "iphone" ? "isle" : "hole"}"></i></div>`,
+    tablet: (d) => `<div class="bar" style="height:${d.top}px"><span>9:41</span>${signal}</div>`,
+    browser: (d) => `<div class="bar" style="height:${d.top}px"><span class="tab"><img src="favicon.svg" alt="">PhasorA</span><span class="adr">${nav}<b>Dirección por definir</b></span></div>`,
+    window: (d) => `<div class="bar" style="height:${d.top}px"><span><img src="favicon.svg" alt="">PhasorA</span>${caption}</div>`,
+  };
+  const pad = { phone: (d) => (d.id === "iphone" ? 12 : 10), tablet: () => 22, browser: () => 0, window: () => 0 };
+  // One frame serves the live stage and every photo
+  const frame = (d, space, turned) => {
+    const w = turned ? d.h : d.w, h = turned ? d.w : d.h, p = pad[d.kind](d);
+    const fit = el("span", "fit"), dev = el("span", `dev ${d.kind}`);
+    fit.style.display = "block"; dev.style.display = "block"; dev.dataset.dev = d.id; dev.dataset.space = space;
+    dev.innerHTML = `<div class="scr" style="width:${w}px;height:${h}px">${chrome[d.kind](d)}<div class="app"></div>${d.bottom ? `<div class="foot" style="height:${d.bottom}px"><i style="width:${d.kind === "tablet" ? 260 : 136}px"></i></div>` : ""}</div>`;
+    fit.append(dev);
+    return { fit, dev, app: dev.querySelector(".app"), w: w + 2 * p, h: h + 2 * p, scale(k) { dev.style.transform = `scale(${k})`; fit.style.width = `${this.w * k}px`; fit.style.height = `${this.h * k}px`; } };
+  };
+  const photo = (d, s) => el("img", "", { src: `shots/${d.id}-${s.id}.webp`, alt: "", loading: "lazy", decoding: "async" });
+  let dev = DEVICES[0], space = SPACES[1], turned = false, live = null, timer = 0;
+
+  const size = () => {
+    if (!live) return;
+    const room = $("live").clientWidth, tall = Math.max(420, innerHeight - (innerWidth < 700 ? 150 : 270));
+    live.scale(Math.min(1, room / live.w, tall / live.h));
+  };
+  const say = (text) => { $("note").textContent = text; };
+  const show = () => {
+    clearTimeout(timer);
+    const tablet = dev.kind === "tablet"; if (!tablet) turned = false;
+    $("turn").hidden = !tablet; $("stage").dataset.space = space.id;
+    live = frame(dev, space.id, turned);
+    if (!turned) { const p = photo(dev, space); p.loading = "eager"; live.app.append(p); }
+    // The name carries the settings, so they survive a host that rewrites addresses
+    const f = el("iframe", "", { name: `phasora:lang=es&platform=${dev.platform}&${space.q}`, title: `PhasorA en ${dev.name}` });
+    f.src = "app.html"; live.app.append(f);
+    $("live").replaceChildren(live.fit); size(); say("Cargando la app…");
+    timer = setTimeout(() => say("La app no cargó aquí. Lo que ves es su foto."), 15000);
+    for (const [box, id] of [["devs", dev.id], ["spaces", space.id]]) for (const b of $(box).children) { const on = b.dataset.id === id; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; if (on) $(box).scrollLeft = b.offsetLeft - $(box).offsetLeft - 60; }
+  };
+  const go = (d, s) => {
+    dev = d; space = s; show();
+    try { history.replaceState(null, "", `#${d.id}-${s.id}`); } catch { /* the host may own the address */ }
+  };
+  const route = () => {
+    const [d, s] = location.hash.slice(1).split("-");
+    dev = DEVICES.find((x) => x.id === d) ?? dev; space = SPACES.find((x) => x.id === s) ?? space; show();
+  };
+  const radios = (box, list, pick) => {
+    for (const x of list) { const b = el("button", "", { type: "button", textContent: x.name }); b.setAttribute("role", "radio"); b.dataset.id = x.id; b.addEventListener("click", () => pick(x)); $(box).append(b); }
+    $(box).addEventListener("keydown", (e) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!step) return;
+      e.preventDefault(); const i = list.findIndex((x) => x.id === e.target.dataset.id); const n = (i + step + list.length) % list.length; pick(list[n]); $(box).children[n].focus();
+    });
+  };
+  radios("devs", DEVICES, (d) => go(d, space)); radios("spaces", SPACES, (s) => go(dev, s));
+  $("turn").addEventListener("click", () => { turned = !turned; show(); });
+  $("again").addEventListener("click", show);
+  addEventListener("message", (e) => {
+    const f = live?.app.querySelector("iframe");
+    if (!f || e.source !== f.contentWindow || e.data?.phasora !== "shown" || !SPACES.some((s) => s.id === e.data.space)) return;
+    clearTimeout(timer); setTimeout(() => f.classList.add("on"), turned ? 0 : 1400); // the photo covers the app while its first view draws
+     live.dev.dataset.space = e.data.space; $("stage").dataset.space = e.data.space;
+    say(dev.kind === "browser" || dev.kind === "window" ? "Haz clic adentro para usarla." : "Tócala como en el aparato real.");
+  });
+
+  for (const d of DEVICES) {
+    const part = el("div", "shots"), lane = el("div", "lane"); part.append(el("h3", "", { textContent: d.name }), lane);
+    const k = d.kind === "phone" ? 0.56 : d.kind === "tablet" ? 0.42 : 0.4;
+    for (const s of SPACES) {
+      const b = el("button", "", { type: "button" }), f = frame(d, s.id, false); f.app.append(photo(d, s)); f.scale(innerWidth < 700 && d.kind !== "phone" ? 0.24 : k);
+      b.append(f.fit, el("span", "cap", { textContent: s.name })); b.setAttribute("aria-label", `Abrir ${s.name} en ${d.name}`);
+      b.addEventListener("click", () => { go(d, s); $("stage").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+      lane.append(b);
+    }
+    $("gallery").append(part);
+  }
+  const ro = new ResizeObserver(size); ro.observe($("live")); addEventListener("resize", size); addEventListener("hashchange", route);
+  route();
+}
+</script>
+</body>
+</html>

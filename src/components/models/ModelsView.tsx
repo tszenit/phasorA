@@ -46,7 +46,7 @@ export function ModelsView() {
   const discipline = useStore((s) => s.discipline);
   const [filter, setFilter] = useState<Discipline | "all">("all");
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(MODELS[0].id);
+  const [open, setOpen] = useState(() => MODELS.find((m) => m.id === useStore.getState().focus)?.id ?? MODELS[0].id);
   const first = useState(discipline)[0];
   useEffect(() => { if (discipline !== first) setFilter(discipline); }, [discipline, first]);
 

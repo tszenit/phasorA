@@ -1,11 +1,13 @@
+import { chatEs } from "./chat/es";
 import { BRAND } from "../data/brand";
 import type { Dictionary } from "./en";
 
 export const es: Dictionary = {
   brand: { tagline: "Laboratorio computacional de ingeniería biomédica" },
+  chat: chatEs,
   nav: {
     skip: "Ir al contenido",
-    views: "Vistas", learn: "Aprender", lab: "Laboratorio", models: "Modelos y stack", modelsShort: "Modelos", applications: "Aplicaciones",
+    views: "Vistas", chat: "Chat", learn: "Aprender", lab: "Laboratorio", models: "Modelos y stack", modelsShort: "Modelos", applications: "Aplicaciones",
     disciplines: "Disciplinas", mri: "Imagen médica", neuro: "Neuroingeniería", bio: "Biomecánica",
     mriShort: "Imagen", neuroShort: "Neuro", bioShort: "Biomec.",
     level: "Nivel", language: "Idioma",

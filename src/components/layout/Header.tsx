@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Boxes, ChevronDown, Download, FileCode, FileJson, FlaskConical, Image, Play, Shapes, Share2, Stethoscope } from "lucide-react";
+import { ArrowRight, BookOpen, Boxes, ChevronDown, Download, FileCode, FileJson, FlaskConical, Image, MessageSquare, Play, Shapes, Share2, Stethoscope } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { APPLICATIONS } from "../../data/applications";
 import { BRAND } from "../../data/brand";
@@ -14,6 +14,7 @@ import { RuntimeInfo } from "../lab/LabView";
 import { Button, cx, Mark, Segmented } from "../ui";
 
 const VIEWS: { id: View; icon: typeof BookOpen }[] = [
+  { id: "chat", icon: MessageSquare },
   { id: "learn", icon: BookOpen },
   { id: "lab", icon: FlaskConical },
   { id: "models", icon: Boxes },
@@ -106,6 +107,8 @@ function Actions() {
     if (await copyText(url)) notify(t.toast.linkCopied);
     else notify(t.toast.linkManual, url);
   };
+  // Sharing and exporting act on the Lab scenario, so the chat does not offer them
+  if (view === "chat") return <Button className="max-md:hidden" onClick={() => setView("lab")}>{t.nav.lab}<ArrowRight size={14} aria-hidden="true" /></Button>;
   return (
     <div className="flex shrink-0 items-center gap-1.5">
       <Button onClick={share} aria-label={t.actions.share} title={t.actions.share} className="max-xl:px-2"><Share2 size={14} aria-hidden="true" /><span className="max-xl:hidden">{t.actions.share}</span></Button>
@@ -135,8 +138,12 @@ function Breadcrumb() {
   );
 }
 
+/** The last A is a capital on purpose: it is read as the English letter. */
+const Wordmark = () => <>{BRAND.name.slice(0, -1)}<span className="text-teal">{BRAND.name.slice(-1)}</span></>;
+
 export function Header() {
   const { t, lang } = useI18n();
+  const chat = useStore((s) => s.view === "chat");
   const { view, setView, discipline, setDiscipline, level, setLevel, setLang } = useStore();
   const langs = <Segmented dense label={t.nav.language} value={lang} onChange={setLang} options={(["en", "es", "de"] as const).map((l) => ({ value: l, label: l.toUpperCase() }))} />;
   const levels = (names: boolean): { value: Level; label: ReactNode; title: string }[] => ([1, 2, 3] as Level[]).map((l) => ({
@@ -146,20 +153,20 @@ export function Header() {
   return (
     <header className="z-40 shrink-0 border-b bg-panel">
       <div className="flex h-12 items-center gap-3 px-3 max-md:h-14">
-        <button type="button" onClick={() => setView("lab")} className="flex shrink-0 items-center gap-2" title={t.brand.tagline}>
-          <Mark size={22} /><span className="text-[0.9375rem] font-semibold tracking-[-0.01em] max-[400px]:sr-only">{BRAND.name}</span>
+        <button type="button" onClick={() => setView("chat")} className="flex shrink-0 items-center gap-2" title={t.brand.tagline}>
+          <Mark size={22} /><span className={cx("text-[0.9375rem] font-semibold tracking-[-0.01em] max-[400px]:sr-only", chat && "max-[400px]:not-sr-only")}><Wordmark /></span>
         </button>
-        <div className="mx-auto hidden md:block">
+        <div className={cx("mx-auto hidden", !chat && "md:block")}>
           <Segmented label={t.nav.disciplines} value={discipline} onChange={setDiscipline} options={(["mri", "neuro", "bio"] as const).map((d) => ({ value: d, label: <><span className="max-lg:hidden">{t.nav[d]}</span><span className="lg:hidden">{t.nav[`${d}Short`]}</span></> }))} />
         </div>
-        <div className="flex items-center gap-2.5 max-md:ml-auto">
-          <RuntimeInfo className="max-2xl:hidden" />
+        <div className={cx("flex items-center gap-2.5", chat ? "ml-auto" : "max-md:ml-auto")}>
+          {!chat && <RuntimeInfo className="max-2xl:hidden" />}
           {langs}
           <Actions />
         </div>
       </div>
-      <div className="grid h-10 grid-cols-[1fr_auto_1fr] items-center gap-3 border-t px-3 max-md:flex max-md:h-12 max-md:justify-between">
-        <div className="max-md:hidden"><Breadcrumb /></div>
+      <div className={cx("grid h-10 grid-cols-[1fr_auto_1fr] items-center gap-3 border-t px-3 max-md:flex max-md:h-12 max-md:justify-between", chat && "max-md:hidden")}>
+        <div className="max-md:hidden">{!chat && <Breadcrumb />}</div>
         <nav aria-label={t.nav.views} className="flex h-full max-md:hidden">
           {VIEWS.map(({ id }) => (
             <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => setView(id)}
@@ -169,7 +176,7 @@ export function Header() {
           ))}
         </nav>
         <Segmented dense className="md:hidden" label={t.nav.disciplines} value={discipline} onChange={setDiscipline} options={(["mri", "neuro", "bio"] as const).map((d) => ({ value: d, label: t.nav[`${d}Short`] }))} />
-        <div className="flex items-center justify-end gap-2">
+        <div className={cx("flex items-center justify-end gap-2", chat && "invisible")}>
           <span className="text-xs text-secondary max-lg:sr-only">{t.nav.level}</span>
           <Segmented dense label={t.nav.level} value={level} onChange={setLevel} options={levels(true)} />
         </div>
@@ -183,7 +190,7 @@ export function BottomNav() {
   const view = useStore((s) => s.view);
   const setView = useStore((s) => s.setView);
   return (
-    <nav aria-label={t.nav.views} className="z-40 grid shrink-0 grid-cols-4 border-t bg-panel pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav aria-label={t.nav.views} className="z-40 grid shrink-0 grid-cols-5 border-t bg-panel pb-[env(safe-area-inset-bottom)] md:hidden">
       {VIEWS.map(({ id, icon: Icon }) => (
         <button key={id} type="button" aria-current={view === id ? "page" : undefined} onClick={() => setView(id)} className={cx("flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-1 text-2xs", view === id ? "text-primary" : "text-secondary")}>
           <Icon size={18} aria-hidden="true" /><span className="max-w-full truncate">{id === "models" ? t.nav.modelsShort : t.nav[id]}</span>

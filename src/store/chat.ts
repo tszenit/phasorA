@@ -1,0 +1,254 @@
+import { create } from "zustand";
+import { COUNTRIES } from "../data/redFlags";
+import { isProfile, PROFILE_RULES, type Profile } from "../data/profiles";
+import { uncheckedReferences } from "../services/chat/audit";
+import { localPlan } from "../services/chat/local";
+import { askPreview, askServer, findPreview, findServer, literature, ProviderError, setAccessCode, type Execute, type Exchange, type Preview } from "../services/chat/providers";
+import { flagById, guessCountry, screen, screenNote } from "../services/chat/safety";
+import { runTool, type ToolContext } from "../services/chat/tools";
+import { textOf, type Block, type Card, type ChatError, type Conversation, type Message, type Source, type Turn } from "../services/chat/types";
+import { useStore } from "./index";
+
+export interface Connection { mode: "checking" | Source; literature: boolean; web: boolean; needsCode: boolean }
+
+interface ChatStore {
+  conversations: Conversation[];
+  active: string | null;
+  profile: Profile;
+  country: string | null;
+  /** Conversations of the patient profile the person chose to keep */
+  kept: string[];
+  connection: Connection;
+  web: boolean;
+  busy: string | null;
+  connect(): Promise<void>;
+  unlock(code: string): Promise<boolean>;
+  setProfile(p: Profile): void;
+  setCountry(id: string): void;
+  setWeb(on: boolean): void;
+  keep(id: string, on: boolean): void;
+  open(id: string | null): void;
+  remove(id: string): void;
+  clear(): void;
+  send(text: string): Promise<void>;
+  retry(): Promise<void>;
+  stop(): void;
+  editVisit(message: string, block: number, card: Card): void;
+}
+
+const KEY = "phasora.chat.1";
+const LIMIT = 40;
+const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+
+interface Saved { conversations: Conversation[]; profile: Profile; country: string | null; kept: string[] }
+function load(): Partial<Saved> {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Saved>;
+    return {
+      conversations: Array.isArray(s.conversations) ? s.conversations.filter((c) => c && typeof c.id === "string" && isProfile(c.profile) && Array.isArray(c.messages)) : [],
+      profile: isProfile(s.profile) ? s.profile : undefined,
+      country: COUNTRIES.some((c) => c.id === s.country) ? s.country : undefined,
+      kept: Array.isArray(s.kept) ? s.kept.filter((k) => typeof k === "string") : [],
+    };
+  } catch {
+    return {};
+  }
+}
+
+/** Patient conversations stay in memory unless the person asked to keep them. */
+export const isSaved = (c: Conversation, kept: string[]): boolean => !PROFILE_RULES[c.profile].sensitive || kept.includes(c.id);
+
+function persist(s: ChatStore): void {
+  let list = s.conversations.filter((c) => isSaved(c, s.kept)).slice(0, LIMIT);
+  for (;;) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ conversations: list, profile: s.profile, country: s.country, kept: s.kept.filter((k) => list.some((c) => c.id === k)) } satisfies Saved));
+      return;
+    } catch {
+      if (!list.length) return; // storage blocked: the chat still works in memory
+      list = list.slice(0, -1);
+    }
+  }
+}
+
+/** The history a model receives. Built from saved messages only, so replaying it gives the same bytes. */
+export function historyOf(messages: Message[]): Turn[] {
+  const out: Turn[] = [];
+  for (const m of messages) {
+    if (m.role === "user") out.push({ role: "user", text: textOf(m) + screenNote((m.flags ?? []).flatMap((id) => flagById(id) ?? [])) });
+    else if (m.turns?.length) out.push(...m.turns);
+    else if (textOf(m)) out.push({ role: "assistant", text: textOf(m), calls: [] });
+  }
+  return out;
+}
+
+let preview: Preview | null = null;
+let control: AbortController | null = null;
+let ready: Promise<void> | null = null;
+const saved = typeof localStorage === "undefined" ? {} : load();
+
+export const useChat = create<ChatStore>()((set, get) => {
+  const change = (id: string, f: (c: Conversation) => Conversation) => set({ conversations: get().conversations.map((c) => (c.id === id ? f(c) : c)) });
+  const patchLast = (id: string, f: (m: Message) => Message) => change(id, (c) => ({ ...c, messages: c.messages.map((m, i) => (i === c.messages.length - 1 ? f(m) : m)) }));
+
+  const answer = async (id: string) => {
+    const conversation = get().conversations.find((c) => c.id === id);
+    const question = conversation?.messages.at(-1);
+    if (!conversation || question?.role !== "user" || get().busy) return;
+    const abort = new AbortController();
+    control = abort;
+    set({ busy: id });
+    change(id, (c) => ({ ...c, messages: [...c.messages, { id: uid(), role: "assistant", blocks: [] }] }));
+    if (get().connection.mode === "checking") await Promise.race([get().connect(), new Promise((r) => setTimeout(r, 6000))]);
+
+    const { mode, literature: papers } = get().connection;
+    const source: Source = mode === "checking" ? "local" : mode;
+    const { profile, lang } = conversation;
+    const context: ToolContext = { profile, lang, ...(source === "server" && papers ? { literature } : {}) };
+    let blocks: Block[] = [];
+    let frame = 0;
+    const show = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => patchLast(id, (m) => ({ ...m, blocks })));
+    };
+    const setText = (text: string) => {
+      if (!text) return;
+      blocks = blocks.at(-1)?.type === "text" ? [...blocks.slice(0, -1), { type: "text", text }] : [...blocks, { type: "text", text }];
+      show();
+    };
+    const execute: Execute = async (call) => {
+      const at = blocks.length;
+      const put = (b: Partial<Extract<Block, { type: "tool" }>>) => {
+        blocks = blocks.map((old, i) => (i === at ? ({ ...old, ...b } as Block) : old));
+        show();
+      };
+      blocks = [...blocks, { type: "tool", id: call.id, name: call.name as never, status: "running" }];
+      show();
+      try {
+        const r = await runTool(call.name, call.input, context);
+        const output = JSON.stringify(r.output);
+        put({ status: "done", output, ...(r.card ? { card: r.card } : {}) });
+        return { output };
+      } catch (e) {
+        const error = e instanceof Error ? e.message : String(e);
+        put({ status: "error", error });
+        return { output: JSON.stringify({ error }), failed: true };
+      }
+    };
+
+    let end: Partial<Message> = { source };
+    try {
+      if (source === "local") {
+        const flags = question.flags ?? [];
+        const top = flags.map((f) => flagById(f)?.urgency).find((u) => u !== "today");
+        for (const step of await localPlan(textOf(question), profile, lang, top === "crisis" || top === "emergency" ? top : null)) {
+          if (abort.signal.aborted) throw new ProviderError("stopped");
+          if (step.text) { blocks = [...blocks, { type: "text", text: step.text }]; show(); }
+          if (step.card) { blocks = [...blocks, { type: "tool", id: uid(), name: step.card.kind === "visit" ? "prepare_visit" : "search_library", status: "done", card: step.card }]; show(); }
+          if (step.tool) await execute({ id: uid(), ...step.tool });
+        }
+      } else {
+        const exchange: Exchange = { profile, lang, turns: historyOf(conversation.messages), execute, onText: setText, signal: abort.signal, web: get().web && get().connection.web && profile !== "patient" };
+        const out = source === "preview" && preview ? await askPreview(preview, exchange) : await askServer(exchange);
+        const answerText = blocks.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
+        const evidence = [
+          ...conversation.messages.flatMap((m) => [...m.blocks.map((b) => (b.type === "text" ? (m.role === "user" ? b.text : "") : b.output ?? "")), ...(m.sources ?? []).map((s) => s.url)]),
+          ...blocks.map((b) => (b.type === "tool" ? b.output ?? "" : "")), ...(out.sources ?? []).map((s) => s.url),
+        ];
+        const unchecked = uncheckedReferences(answerText, evidence);
+        end = { source, turns: out.turns, ...(out.truncated ? { truncated: true } : {}), ...(out.sources ? { sources: out.sources } : {}), ...(unchecked.length ? { unchecked } : {}) };
+        if (!answerText && !blocks.length) end.error = "failed";
+      }
+    } catch (e) {
+      const error: ChatError = e instanceof ProviderError ? e.code : "failed";
+      if (error === "access" && source === "server") set({ connection: { ...get().connection, needsCode: true } });
+      end = { source, error };
+      blocks = blocks.map((b) => (b.type === "tool" && b.status === "running" ? { ...b, status: "error", error: "" } : b));
+    }
+    cancelAnimationFrame(frame);
+    patchLast(id, (m) => ({ ...m, blocks, ...end }));
+    change(id, (c) => ({ ...c, updated: Date.now() }));
+    if (control === abort) control = null;
+    set({ busy: null });
+    persist(get());
+  };
+
+  return {
+    conversations: saved.conversations ?? [],
+    active: null,
+    profile: saved.profile ?? "patient",
+    country: saved.country ?? guessCountry(),
+    kept: saved.kept ?? [],
+    connection: { mode: "checking", literature: false, web: false, needsCode: false },
+    web: false,
+    busy: null,
+
+    connect: () => (ready ??= (async () => {
+      preview = await findPreview();
+      if (preview) return set({ connection: { mode: "preview", literature: false, web: preview.web, needsCode: false } });
+      try { setAccessCode(sessionStorage.getItem("phasora.code") ?? ""); } catch { /* storage blocked */ }
+      const server = await findServer();
+      set({ connection: server?.model ? { mode: "server", literature: server.literature, web: false, needsCode: server.code } : { mode: "local", literature: false, web: false, needsCode: false } });
+    })()),
+    unlock: async (code) => {
+      setAccessCode(code.trim());
+      const server = await findServer();
+      const ok = !!server?.model && !server.code;
+      if (ok) {
+        try { sessionStorage.setItem("phasora.code", code.trim()); } catch { /* storage blocked */ }
+        set({ connection: { ...get().connection, needsCode: false, literature: server.literature } });
+      }
+      return ok;
+    },
+
+    setProfile: (profile) => {
+      set({ profile, active: null, web: false });
+      persist(get());
+    },
+    setCountry: (country) => { set({ country }); persist(get()); },
+    setWeb: (web) => set({ web }),
+    keep: (id, on) => { set({ kept: on ? [...get().kept, id] : get().kept.filter((k) => k !== id) }); persist(get()); },
+    open: (id) => {
+      const c = get().conversations.find((x) => x.id === id);
+      set({ active: c?.id ?? null, ...(c ? { profile: c.profile } : {}) });
+    },
+    remove: (id) => {
+      if (get().busy === id) get().stop();
+      set({ conversations: get().conversations.filter((c) => c.id !== id), active: get().active === id ? null : get().active, kept: get().kept.filter((k) => k !== id) });
+      persist(get());
+    },
+    clear: () => {
+      get().stop();
+      set({ conversations: [], active: null, kept: [] });
+      persist(get());
+    },
+
+    send: async (raw) => {
+      const text = raw.trim().slice(0, 20_000);
+      if (!text || get().busy) return;
+      const now = Date.now();
+      let c = get().conversations.find((x) => x.id === get().active);
+      if (!c) {
+        c = { id: uid(), title: text.replace(/\s+/g, " ").slice(0, 70), profile: get().profile, lang: useStore.getState().lang, created: now, updated: now, messages: [] };
+        set({ conversations: [c, ...get().conversations], active: c.id });
+      }
+      const flags = screen(text, c.profile, c.messages.filter((m) => m.role === "user").map(textOf)).map((f) => f.id);
+      const message: Message = { id: uid(), role: "user", blocks: [{ type: "text", text }], ...(flags.length ? { flags } : {}) };
+      change(c.id, (x) => ({ ...x, updated: now, messages: [...x.messages, message] }));
+      await answer(c.id);
+    },
+    retry: async () => {
+      const c = get().conversations.find((x) => x.id === get().active);
+      if (!c || get().busy || c.messages.at(-1)?.role !== "assistant") return;
+      change(c.id, (x) => ({ ...x, messages: x.messages.slice(0, -1) }));
+      await answer(c.id);
+    },
+    stop: () => control?.abort(),
+    editVisit: (message, block, card) => {
+      const id = get().active;
+      if (!id) return;
+      change(id, (c) => ({ ...c, messages: c.messages.map((m) => (m.id === message ? { ...m, blocks: m.blocks.map((b, i) => (i === block && b.type === "tool" ? { ...b, card } : b)) } : m)) }));
+      persist(get());
+    },
+  };
+});

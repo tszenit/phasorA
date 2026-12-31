@@ -25,6 +25,9 @@ export interface Store extends AppState {
   /** Bumped by Run so animated views restart */
   epoch: number;
   codeTab: CodeTab;
+  /** Entry another view asked to show */
+  focus: string | null;
+  openItem(view: View, id: string): void;
   setCodeTab(t: CodeTab): void;
   setView(v: View): void;
   setDiscipline(d: Discipline): void;
@@ -85,7 +88,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 
 export const useStore = create<Store>()(
   subscribeWithSelector((set, get) => ({
-    view: "lab",
+    view: "chat",
     discipline: "mri",
     level: 2,
     lang: "en",
@@ -102,9 +105,11 @@ export const useStore = create<Store>()(
     toast: null,
     epoch: 0,
     codeTab: 0,
+    focus: null,
+    openItem: (view, id) => set(view === "learn" ? { view, lesson: id } : { view, focus: id }),
     setCodeTab: (codeTab) => set({ codeTab }),
 
-    setView: (view) => set({ view }),
+    setView: (view) => set({ view, focus: null }),
     setDiscipline: (discipline) => {
       if (discipline === get().discipline) return;
       set({ discipline, viewMode: "primary", scenario: null, applied: null, lesson: null });

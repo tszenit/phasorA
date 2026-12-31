@@ -1,11 +1,13 @@
+import { chatDe } from "./chat/de";
 import { BRAND } from "../data/brand";
 import type { Dictionary } from "./en";
 
 export const de: Dictionary = {
   brand: { tagline: "Rechenlabor für Biomedizintechnik" },
+  chat: chatDe,
   nav: {
     skip: "Zum Inhalt springen",
-    views: "Ansichten", learn: "Lernen", lab: "Labor", models: "Modelle & Stack", modelsShort: "Modelle", applications: "Anwendungen",
+    views: "Ansichten", chat: "Chat", learn: "Lernen", lab: "Labor", models: "Modelle & Stack", modelsShort: "Modelle", applications: "Anwendungen",
     disciplines: "Fachgebiete", mri: "Medizinische Bildgebung", neuro: "Neuroengineering", bio: "Biomechanik",
     mriShort: "Bildgebung", neuroShort: "Neuro", bioShort: "Biomech.",
     level: "Stufe", language: "Sprache",

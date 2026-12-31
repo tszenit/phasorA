@@ -1,4 +1,4 @@
-# Phasora
+# PhasorA
 
 Computational lab for biomedical engineering, in the browser: MRI physics and reconstruction, EEG decoding, and cardiac and lung mechanics. English, Spanish and German.
 

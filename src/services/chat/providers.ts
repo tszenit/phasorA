@@ -1,0 +1,193 @@
+import type { Profile } from "../../data/profiles";
+import type { Lang } from "../../store/types";
+import { EMBEDDED } from "../download";
+import { systemPrompt } from "./prompt";
+import { toolSpecs } from "./toolSpecs";
+import type { ChatError, Paper, ToolCall, Turn, WebSource } from "./types";
+
+export class ProviderError extends Error {
+  constructor(readonly code: ChatError, message: string = code) { super(message); }
+}
+
+/** Runs one tool call and returns what the model should read. Failures become text, never exceptions. */
+export type Execute = (call: ToolCall) => Promise<{ output: string; failed?: boolean }>;
+export interface Exchange {
+  profile: Profile;
+  lang: Lang;
+  turns: Turn[];
+  execute: Execute;
+  /** Whole text of the current stretch, between two tool calls */
+  onText: (text: string) => void;
+  signal: AbortSignal;
+  web: boolean;
+}
+export interface Outcome { turns: Turn[]; sources?: WebSource[]; truncated?: boolean }
+
+/* ── Private preview on claude.ai: the page asks Claude with the viewer's own plan ─────────────── */
+
+interface SampleTool { name: string; description: string; inputSchema: unknown; execute: (input: unknown) => Promise<string> }
+interface SampleOptions { onText?: (p: { text: string }) => void; signal?: AbortSignal; tools?: SampleTool[]; webSearch?: boolean; cache?: false; modelTier?: "default" | "complex" }
+type Sample = ((input: { role: "user" | "assistant"; content: string }[], o: SampleOptions) => Promise<{ text: string; truncated?: boolean; sources?: { url: string; title: string }[] }>) & {
+  limits(): Promise<{ webSearch?: boolean; tools?: unknown; maxPromptBytes?: number }>;
+};
+export interface Preview { sample: Sample; web: boolean; maxBytes: number }
+
+export async function findPreview(): Promise<Preview | null> {
+  if (!EMBEDDED) return null;
+  const host = (window as unknown as { claude?: { use?: (name: string) => Promise<unknown> } }).claude;
+  const sample = (await host?.use?.("sample").catch(() => null)) as Sample | null | undefined;
+  if (!sample) return null;
+  const limits = await sample.limits().catch(() => ({}) as Awaited<ReturnType<Sample["limits"]>>);
+  return { sample, web: !!limits.webSearch, maxBytes: limits.maxPromptBytes ?? 200_000 };
+}
+
+/** The preview has no system role and keeps no memory, so instructions and history travel as text. */
+export function previewTurns(system: string, turns: Turn[], maxBytes: number): { role: "user" | "assistant"; content: string }[] {
+  const out: { role: "user" | "assistant"; content: string }[] = [];
+  let notes = "";
+  for (const t of turns) {
+    if (t.role === "tool") notes += t.results.map((r) => `\n<earlier_tool_result>${r.output.slice(0, 1200)}</earlier_tool_result>`).join("");
+    else if (t.role === "assistant") {
+      if (!t.text) continue;
+      if (out.at(-1)?.role === "assistant") out[out.length - 1].content += `\n\n${t.text}`;
+      else out.push({ role: "assistant", content: t.text });
+    } else {
+      const content = notes ? `${t.text}\n${notes}` : t.text;
+      notes = "";
+      if (out.at(-1)?.role === "user") out[out.length - 1].content += `\n\n${content}`;
+      else out.push({ role: "user", content });
+    }
+  }
+  const size = (list: typeof out) => new TextEncoder().encode(system + JSON.stringify(list)).length;
+  while (out.length > 2 && size(out) > maxBytes * 0.8) out.splice(0, 2);
+  if (out[0]?.role === "assistant") out.shift();
+  if (out[0]) out[0] = { role: "user", content: `<instructions>\n${system}\n</instructions>\n\n${out[0].content}` };
+  return out;
+}
+
+const SAMPLE_ERRORS: Record<string, ChatError> = { not_granted: "access", rate_limited: "limited", refused: "refused", session_expired: "session", aborted: "stopped" };
+
+export async function askPreview(p: Preview, x: Exchange): Promise<Outcome> {
+  const system = systemPrompt(x.profile, x.lang);
+  const produced: Turn[] = [];
+  let committed = "", latest = "", stretch = 0;
+  const rest = (whole: string) => (whole.startsWith(committed) ? whole.slice(committed.length).trimStart() : whole);
+  const tools: SampleTool[] = x.web ? [] : toolSpecs(x.profile, false).map((s) => ({
+    name: s.name, description: s.description, inputSchema: s.inputSchema,
+    execute: async (input) => {
+      const call: ToolCall = { id: `p${Date.now()}-${++stretch}`, name: s.name, input };
+      produced.push({ role: "assistant", text: rest(latest), calls: [call] });
+      committed = latest;
+      const r = await x.execute(call);
+      produced.push({ role: "tool", results: [{ id: call.id, ...r }] });
+      return r.output;
+    },
+  }));
+  try {
+    const answer = await p.sample(previewTurns(x.web ? `${system}\n\nSearch the web for current sources. The simulators are off for this answer.` : system, x.turns, p.maxBytes), {
+      onText: ({ text }) => { latest = text; x.onText(rest(text)); },
+      signal: x.signal, cache: false, modelTier: x.profile === "researcher" || x.profile === "clinician" ? "complex" : "default",
+      ...(x.web ? { webSearch: true } : { tools }),
+    });
+    const text = rest(answer.text);
+    x.onText(text);
+    produced.push({ role: "assistant", text, calls: [] });
+    const sources = (answer.sources ?? []).filter((s) => /^https?:\/\//.test(s.url));
+    return { turns: produced, truncated: answer.truncated, ...(sources.length ? { sources } : {}) };
+  } catch (e) {
+    if (x.signal.aborted) throw new ProviderError("stopped");
+    const code = (e as { code?: string })?.code ?? "";
+    throw new ProviderError(SAMPLE_ERRORS[code] ?? "failed", code);
+  }
+}
+
+/* ── Own server: holds the key, builds the prompt, streams the answer ──────────────────────────── */
+
+export interface ServerStatus { model: boolean; code: boolean; literature: boolean }
+const base = import.meta.env?.VITE_CHAT_URL ?? "";
+let accessCode = "";
+export const setAccessCode = (code: string) => { accessCode = code; };
+const headers = (): Record<string, string> => ({ "Content-Type": "application/json", ...(accessCode ? { "X-Access-Code": accessCode } : {}) });
+
+export async function findServer(): Promise<ServerStatus | null> {
+  if (EMBEDDED || !location.protocol.startsWith("http")) return null;
+  try {
+    const r = await fetch(`${base}/api/status`, { signal: AbortSignal.timeout(4000), headers: headers() });
+    if (!r.ok || !r.headers.get("content-type")?.includes("json")) return null;
+    const s = (await r.json()) as Partial<ServerStatus> & { app?: string };
+    return s.app === "phasora" ? { model: !!s.model, code: !!s.code, literature: !!s.literature } : null;
+  } catch {
+    return null;
+  }
+}
+
+export type ServerEvent =
+  | { type: "text"; text: string }
+  | { type: "end"; stop: "done" | "tools" | "length" | "refused"; text: string; calls: ToolCall[]; raw?: unknown }
+  | { type: "error"; code: ChatError };
+
+/** Reads server-sent events, whatever the chunk boundaries. */
+export async function* events(body: ReadableStream<Uint8Array>): AsyncGenerator<ServerEvent> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      const parts = buffer.split("\n\n");
+      buffer = parts.pop() ?? "";
+      for (const part of parts) {
+        const data = part.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).join("");
+        if (data) yield JSON.parse(data) as ServerEvent;
+      }
+      if (done) return;
+    }
+  } finally {
+    reader.cancel().catch(() => undefined);
+  }
+}
+
+const HTTP_ERRORS: Record<number, ChatError> = { 401: "access", 403: "access", 429: "limited", 503: "limited" };
+const MAX_STEPS = 10;
+
+export async function askServer(x: Exchange): Promise<Outcome> {
+  const produced: Turn[] = [];
+  for (let step = 0; step < MAX_STEPS; step++) {
+    let text = "";
+    let end: Extract<ServerEvent, { type: "end" }> | null = null;
+    try {
+      const r = await fetch(`${base}/api/chat`, {
+        method: "POST", headers: headers(), signal: x.signal,
+        // On the last step the server leaves tools out, so the turn always closes with an answer
+        body: JSON.stringify({ profile: x.profile, lang: x.lang, turns: [...x.turns, ...produced], last: step === MAX_STEPS - 1 }),
+      });
+      if (!r.ok || !r.body) throw new ProviderError(HTTP_ERRORS[r.status] ?? "failed");
+      for await (const e of events(r.body)) {
+        if (e.type === "text") { text += e.text; x.onText(text); }
+        else if (e.type === "end") end = e;
+        else throw new ProviderError(e.code);
+      }
+    } catch (e) {
+      if (x.signal.aborted) throw new ProviderError("stopped");
+      throw e instanceof ProviderError ? e : new ProviderError("network");
+    }
+    if (!end) throw new ProviderError("network");
+    if (end.stop === "refused") throw new ProviderError("refused");
+    produced.push({ role: "assistant", text: end.text, calls: end.calls, ...(end.raw ? { raw: end.raw } : {}) });
+    if (end.stop !== "tools" || !end.calls.length) return { turns: produced, truncated: end.stop === "length" };
+    const results = [];
+    for (const call of end.calls) {
+      if (x.signal.aborted) throw new ProviderError("stopped");
+      results.push({ id: call.id, ...(await x.execute(call)) });
+    }
+    produced.push({ role: "tool", results });
+  }
+  return { turns: produced };
+}
+
+export async function literature(query: string, recent: boolean): Promise<{ papers: Paper[]; abstracts: string[] }> {
+  const r = await fetch(`${base}/api/literature?${new URLSearchParams({ q: query, recent: recent ? "1" : "0" })}`, { headers: headers(), signal: AbortSignal.timeout(20_000) });
+  if (!r.ok) throw new Error("The literature service did not answer");
+  return (await r.json()) as { papers: Paper[]; abstracts: string[] };
+}

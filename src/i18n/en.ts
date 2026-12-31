@@ -1,11 +1,13 @@
+import { chatEn } from "./chat/en";
 import { BRAND } from "../data/brand";
 
 /** English is the reference: the other dictionaries must match its shape exactly. */
 export const en = {
   brand: { tagline: "Computational lab for biomedical engineering" },
+  chat: chatEn,
   nav: {
     skip: "Skip to content",
-    views: "Views", learn: "Learn", lab: "Lab", models: "Models & Stack", modelsShort: "Models", applications: "Applications",
+    views: "Views", chat: "Chat", learn: "Learn", lab: "Lab", models: "Models & Stack", modelsShort: "Models", applications: "Applications",
     disciplines: "Disciplines", mri: "Medical Imaging", neuro: "Neuroengineering", bio: "Biomechanics",
     mriShort: "Imaging", neuroShort: "Neuro", bioShort: "Biomech",
     level: "Level", language: "Language",

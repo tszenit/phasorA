@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { APPLICATIONS, type Application } from "../../data/applications";
 import { DEFAULT_BIO, DEFAULT_MRI, DEFAULT_NEURO, normalizeBio, normalizeMri, normalizeNeuro } from "../../data/parameters";
 import type { Job } from "../../engines/execute";
@@ -83,6 +83,7 @@ export function ApplicationsView() {
   const list = useMemo(() => [...APPLICATIONS].sort((a, b) => Number(b.discipline === discipline) - Number(a.discipline === discipline)), [discipline]);
   const fixed = useMemo(() => APPLICATIONS.map(jobOf), []);
   const { parts } = useSweep(fixed);
+  useEffect(() => { const id = useStore.getState().focus; if (id) document.getElementById(id)?.scrollIntoView(); }, []);
   return (
     <div className="mx-auto max-w-[1240px] p-4 max-lg:pb-28 lg:p-6">
       <h1 className="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em]">{t.apps.title}</h1>

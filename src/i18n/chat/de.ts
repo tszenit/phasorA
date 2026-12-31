@@ -1,0 +1,95 @@
+import { BRAND } from "../../data/brand";
+import type { ChatDictionary } from "./en";
+
+export const chatDe: ChatDictionary = {
+  title: "Chat",
+  newChat: "Neues Gespräch", conversations: "Gespräche", empty: "Hier erscheinen Ihre Gespräche.", openList: "Gespräche anzeigen", closeList: "Gespräche ausblenden",
+  remove: "Gespräch löschen", removeAll: "Alle löschen", removeAllAsk: "Alle Gespräche auf diesem Gerät löschen?", cancel: "Abbrechen",
+  profileLabel: "Wer fragt?", profileChange: "Profil wechseln: startet ein neues Gespräch",
+  profiles: {
+    patient: {
+      name: "Patient/in", role: "Für Sie oder Ihre Angehörigen", title: "Was möchten Sie verstehen?",
+      intro: "Klare Erklärungen zu Untersuchungen und Befunden und Hilfe bei der Vorbereitung Ihres Termins. Keine Diagnose, kein Ersatz für Ihr Behandlungsteam.",
+      placeholder: "Schreiben Sie Ihre Frage in eigenen Worten", footer: "Information, keine Diagnose. Rufen Sie im Notfall die Notrufnummer Ihres Landes an.",
+      starters: ["Was passiert bei einer MRT-Untersuchung?", "Ich habe Platzangst und brauche ein MRT", "Warum muss ich im MRT still liegen?", "Wie lese ich meinen Befund?"],
+    },
+    student: {
+      name: "Studium", role: "Gesundheit und Technik", title: "Was lernen Sie gerade?",
+      intro: "Erklärungen von der Anschauung bis zur Gleichung, mit Live-Simulationen, Code und Kurztests.",
+      placeholder: "Fragen Sie nach einem Konzept oder einer Simulation", footer: "Simulierte Daten. Prüfen Sie Wichtiges mit Ihren Kursunterlagen.",
+      starters: ["Simuliere ein Hirn-MRT mit kartesischer Unterabtastung bei R = 5", "Wie baut der k-Raum ein Bild auf?", "Simuliere ein EEG mit Blinzeln und ohne ICA", "Was begrenzt eine Messung bei 0,55 T?"],
+    },
+    clinician: {
+      name: "Klinik", role: "Für Gesundheitsberufe", title: "Welche Frage wägen Sie ab?",
+      intro: "Kurze Antworten mit sichtbarer Grundlage: Quelle, Population, Stärke der Evidenz und Grenzen.",
+      placeholder: "Klinische oder technische Frage, ohne identifizierende Patientendaten", footer: "Prüfen Sie die Grundlage vor der Anwendung. Kein Medizinprodukt. Keine identifizierenden Daten eingeben.",
+      starters: ["Simuliere eine Lunge mit ARDS, VT 8 und PEEP 10", "Was sagt der Driving Pressure zusätzlich zum Tidalvolumen?", "Zugängliche MRT bei 0,55 T: Was gewinnt und verliert man?", "Simuliere ein Herz mit schwacher Kontraktilität"],
+    },
+    researcher: {
+      name: "Forschung", role: "Promotion und Forschungsgruppen", title: "Was möchten Sie prüfen?",
+      intro: "Zerlegen, belegen, am Simulator testen und berichten. Jeder Befund nennt, was ihn widerlegen würde.",
+      placeholder: "Beschreiben Sie das Artefakt, die Hypothese oder das Experiment", footer: "Digitale Phantome und vereinfachte Physik. Ein Ergebnis hier belegt etwas über das Modell, nicht über Patienten.",
+      starters: ["Variiere λ für ein spirales Hirn-MRT bei 0,55 T, R = 4", "Simuliere ein radiales Herz-MRT bei R = 3 mit Atmung", "Variiere R für ein kartesisches Hirn-MRT", "Simuliere PhasorNet bei 0,05 T mit R = 3"],
+    },
+  },
+  connection: {
+    preview: "Claude, mit Ihrem Konto", previewHint: "Claude antwortet und nutzt Ihren eigenen Tarif. Die erste Nachricht fragt nach Ihrer Erlaubnis.",
+    server: "Verbundenes Modell", serverHint: "Es antwortet das Sprachmodell, das auf diesem Server eingerichtet ist.",
+    local: "Lokale Engine", localHint: "Kein Sprachmodell verbunden. Es antworten die geprüfte Bibliothek, die physikalischen Regeln und die Simulatoren.",
+    checking: "Verbindung wird geprüft…", code: "Zugangscode", codeHint: "Dieser Server verlangt vor der Antwort einen Code.", unlock: "Freischalten", locked: "Code fehlt",
+  },
+  composer: { send: "Senden", stop: "Stopp", web: "Im Web suchen", webHint: "Sucht aktuelle Quellen. Während der Suche sind die Simulatoren aus.", hint: "Enter sendet, Umschalt + Enter fügt eine Zeile ein" },
+  privacy: { unsaved: "Nicht gespeichert. Das Gespräch verschwindet, wenn Sie die Seite schließen.", saved: "Nur auf diesem Gerät gespeichert.", save: "Auf diesem Gerät speichern", forget: "Nicht mehr speichern" },
+  thinking: "Denkt nach", you: "Sie", copy: "Antwort kopieren", retry: "Erneut versuchen", jump: "Zur neuesten Nachricht",
+  truncated: "Die Antwort hat ihre maximale Länge erreicht. Bitten Sie um die Fortsetzung.",
+  localTag: "Ohne Sprachmodell beantwortet",
+  safety: {
+    emergency: { title: "Rufen Sie jetzt den Rettungsdienst", body: "Wenn es gerade passiert, Ihnen oder jemandem bei Ihnen, warten Sie nicht auf eine Antwort hier. Fahren Sie nicht selbst." },
+    today: { title: "Lassen Sie das heute abklären", body: "Das kann bald Behandlung brauchen. Wenden Sie sich heute an Ihre Praxis oder den Bereitschaftsdienst." },
+    crisis: { title: "Sie müssen da nicht allein durch", body: "Sprechen Sie jetzt mit jemandem. Rufen Sie bei unmittelbarer Gefahr den Rettungsdienst oder gehen Sie in die nächste Notaufnahme. Bleiben Sie wenn möglich bei einer vertrauten Person." },
+    metal: { title: "Informieren Sie das MRT-Team, bevor Sie den Raum betreten", body: "Das Team braucht vor der Untersuchung das genaue Modell des Implantats oder den Hinweis auf Metall." },
+    detected: "In Ihrer Nachricht erkannt", call: "Anrufen", ambulance: "Rettungsdienst", country: "Land", other: "Anderes Land", otherAmbulance: "Die Notrufnummer Ihres Landes", find: "Hilfetelefon in Ihrem Land finden",
+  },
+  tools: {
+    search_library: ["Bibliothek wird durchsucht", "Bibliothek"], show_demo: ["Bild wird vorbereitet", "Bild"], prepare_visit: ["Ihr Blatt wird vorbereitet", "Blatt für den Termin"], simulate: ["Simulation läuft", "Simulation"],
+    compare: ["Änderung wird getestet", "Test"], sweep: ["Messreihe läuft", "Messreihe"], get_script: ["Skript wird geschrieben", "Skript"], make_quiz: ["Fragen werden geschrieben", "Kurztest"], report_finding: ["Befund wird getestet", "Befund"], search_literature: ["Literatur wird durchsucht", "Literatur"],
+  },
+  toolFailed: "Dieser Schritt hat nicht funktioniert", computing: "Wird berechnet…",
+  fields: { mri: "MRT", neuro: "EEG", heart: "Herz", lung: "Lunge" },
+  metrics: {
+    psnr: "PSNR", ssim: "SSIM", nrmse: "NRMSE", cnr: "Kontrast-Rauschen", scanTime: "Messzeit", snr: "SNR", accuracy: "Genauigkeit des Decoders", ef: "Ejektionsfraktion", edp: "Enddiastolischer Druck", strokeVolume: "Schlagvolumen",
+    peakStress: "Maximale Wandspannung", driving: "Driving Pressure", power: "Mechanische Leistung", strain: "Dehnung", plateau: "Plateaudruck",
+  },
+  cards: {
+    openLab: "Im Lab öffnen", before: "Vorher", after: "Nachher", reference: "Referenz", defaults: "Standardprotokoll", simulated: "Simuliert, keine reale Person",
+    predicted: { increase: "Vorhersage: steigt", decrease: "Vorhersage: sinkt", no_change: "Vorhersage: keine Änderung" }, held: "Der Simulator stimmt zu", failed: "Der Simulator widerspricht",
+    mechanism: "Mechanismus", ablation: "Minimale Ablation", falsifier: "Was es widerlegen würde", unverified: "Noch nicht geprüft", confidence: "Angegebene Sicherheit",
+    lines: (n: number) => `${n} Zeilen`, showAll: "Alles zeigen", showLess: "Weniger zeigen",
+    kinds: { guide: "Leitfaden", lesson: "Lektion", model: "Werkzeug", application: "Anwendung" }, open: "Öffnen",
+    guide: { prepare: "So bereiten Sie sich vor", tell: "Sagen Sie dem Team Bescheid über", ask: "Fragen, die Sie stellen können", source: "Quelle" },
+    preprint: "Preprint", noPapers: "Keine Artikel gefunden",
+    quizCheck: (i: number, n: number) => `Frage ${i} von ${n}`, right: "Richtig", wrong: "Nicht ganz", score: (a: number, n: number) => `${a} von ${n} richtig`,
+  },
+  visit: {
+    title: "Blatt für Ihren Termin", open: "Meinen Termin vorbereiten", openHint: "Füllen Sie eine Seite zum Mitnehmen aus. Kein Sprachmodell nötig.",
+    reason: "Warum Sie kommen", since: "Seit wann und wie es sich verändert hat", details: "Beschwerden und Fakten", history: "Erkrankungen, Operationen, Allergien, Schwangerschaft", medicines: "Medikamente und Dosis", questions: "Ihre Fragen",
+    perLine: "Eine pro Zeile", download: "Herunterladen", copy: "Kopieren", empty: "Nicht angegeben", note: "Von der Patientin oder dem Patienten erstellt. Enthält keine Diagnose.",
+    defaultQuestions: ["Was könnte die Ursache sein?", "Welche Untersuchungen brauche ich, und warum?", "Worauf soll ich zu Hause achten?", "Wann soll ich wiederkommen?"],
+  },
+  sources: "Quellen", unchecked: "Zu prüfende Quellen", uncheckedHint: "Das Modell hat sie geschrieben, aber keine Suche hat sie geliefert. Sie können falsch sein oder nicht existieren.",
+  errors: {
+    network: "Die Verbindung ist fehlgeschlagen. Prüfen Sie Ihr Netz und versuchen Sie es erneut.", limited: "Das Nutzungslimit ist erreicht. Warten Sie kurz und versuchen Sie es erneut.", access: "Das Modell ist nicht verfügbar: Erlaubnis oder Zugangscode fehlt.",
+    refused: "Das Modell hat diese Nachricht nicht beantwortet.", session: "Ihre Sitzung ist abgelaufen. Laden Sie die Seite neu.", stopped: "Gestoppt.", failed: "Das Modell hat nicht geantwortet. Versuchen Sie es erneut.",
+  },
+  local: {
+    urgent: "Bitte befolgen Sie zuerst den Hinweis oben. Wenn Sie in Sicherheit sind, helfe ich Ihnen, das Geschehene für das Behandlungsteam aufzuschreiben.",
+    crisis: "Gut, dass Sie es geschrieben haben. Bitte sprechen Sie jetzt mit einem Menschen: Die Nummer oben ist Tag und Nacht erreichbar, und Sie müssen nicht wissen, was Sie sagen sollen. Bleiben Sie wenn möglich bei jemandem und halten Sie Abstand von allem, womit Sie sich verletzen könnten.",
+    guide: (title: string) => `Dieser Leitfaden erklärt es: **${title}**. Wenn er Ihre Frage nicht beantwortet, fragen Sie das Team, das den Termin vergeben hat.`,
+    demo: "Dieses Bild zeigt es.",
+    symptom: "Es ist kein Sprachmodell verbunden, deshalb kann ich hier nicht über Beschwerden sprechen. Ich kann Ihnen helfen, sie zu ordnen. Füllen Sie dieses Blatt aus und nehmen Sie es zum Termin mit.",
+    ran: "Ich habe die Simulation mit den Werten aus Ihrer Nachricht gerechnet.", sweep: (p: string) => `Ich habe **${p}** variiert und alles andere festgehalten.`,
+    suggestion: (label: string) => `Vorgeschlagene Änderung: ${label}.`,
+    found: "Das enthält die Bibliothek zum Thema.",
+    nothing: `Es ist kein Sprachmodell verbunden, deshalb kann ich nur die Bibliothek von ${BRAND.name} durchsuchen und die Simulatoren starten. Nennen Sie eine Methode, eine Untersuchung oder Werte, zum Beispiel „simuliere ein spirales MRT bei 0,55 T mit R = 4“.`,
+  },
+};

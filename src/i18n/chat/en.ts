@@ -1,0 +1,95 @@
+import { BRAND } from "../../data/brand";
+
+export const chatEn = {
+  title: "Chat",
+  newChat: "New conversation", conversations: "Conversations", empty: "Your conversations will appear here.", openList: "Show conversations", closeList: "Hide conversations",
+  remove: "Delete conversation", removeAll: "Delete all", removeAllAsk: "Delete every conversation on this device?", cancel: "Cancel",
+  profileLabel: "Who is asking?", profileChange: "Change profile: starts a new conversation",
+  profiles: {
+    patient: {
+      name: "Patient", role: "For you or someone you care for", title: "What would you like to understand?",
+      intro: "Clear explanations about tests and results, and help to prepare your appointment. It does not diagnose and does not replace your care team.",
+      placeholder: "Write your question in your own words", footer: "Information, not a diagnosis. In an emergency, call your local number.",
+      starters: ["What happens during an MRI scan?", "I am afraid of closed spaces and I need an MRI", "Why do I have to stay still in the scanner?", "How do I read my test report?"],
+    },
+    student: {
+      name: "Student", role: "Health sciences and engineering", title: "What are you studying?",
+      intro: "Explanations that go from intuition to the equation, with live simulations, code and quizzes.",
+      placeholder: "Ask about a concept, or ask for a simulation", footer: "Simulated data. Check key facts against your course material.",
+      starters: ["Simulate a brain MRI with cartesian undersampling at R = 5", "How does k-space build an image?", "Simulate an EEG with blinks and without ICA", "What limits a scan at 0.55 T?"],
+    },
+    clinician: {
+      name: "Clinician", role: "For health professionals", title: "Which question are you weighing?",
+      intro: "Short answers with their basis in view: source, population, strength of the evidence and limits.",
+      placeholder: "Ask a clinical or technical question, without patient identifiers", footer: "Review the basis before you use it. Not a medical device. Do not enter identifiable patient data.",
+      starters: ["Simulate a lung with ARDS, VT 8 and PEEP 10", "What does driving pressure add to tidal volume?", "Accessible MRI at 0.55 T: what is gained and lost?", "Simulate a heart with weak contractility"],
+    },
+    researcher: {
+      name: "Researcher", role: "Postgraduate and research groups", title: "What do you want to put to the test?",
+      intro: "Decompose, ground, test on the simulator and report. Every finding states what would prove it wrong.",
+      placeholder: "Describe the artefact, the hypothesis or the experiment", footer: "Digital phantoms and simplified physics. A result here is evidence about the model, not about patients.",
+      starters: ["Sweep λ for a spiral brain scan at 0.55 T, R = 4", "Simulate a cardiac radial MRI at R = 3 while the patient breathes", "Sweep R for a cartesian brain MRI", "Simulate PhasorNet at 0.05 T with R = 3"],
+    },
+  },
+  connection: {
+    preview: "Claude, with your account", previewHint: "Answers come from Claude and use your own plan. The first message asks for your permission.",
+    server: "Connected model", serverHint: "Answers come from the language model configured on this server.",
+    local: "Local engine", localHint: "No language model is connected. Answers come from the reviewed library, the physical rules and the simulators.",
+    checking: "Checking the connection…", code: "Access code", codeHint: "This server asks for a code before it answers.", unlock: "Unlock", locked: "Code needed",
+  },
+  composer: { send: "Send", stop: "Stop", web: "Search the web", webHint: "Looks for current sources. Simulators are off while it searches.", hint: "Enter sends, Shift + Enter adds a line" },
+  privacy: { unsaved: "Not saved. This conversation disappears when you close the page.", saved: "Saved on this device only.", save: "Save on this device", forget: "Stop saving" },
+  thinking: "Thinking", you: "You", copy: "Copy answer", retry: "Try again", jump: "Go to the latest message",
+  truncated: "The answer reached its length limit. Ask to continue.",
+  localTag: "Answered without a language model",
+  safety: {
+    emergency: { title: "Call an ambulance now", body: "If this is happening now, to you or to someone with you, do not wait for an answer here. Do not drive yourself." },
+    today: { title: "Get this checked today", body: "This may need attention soon. Contact your health centre or an urgent care service today." },
+    crisis: { title: "You do not have to go through this alone", body: "Talk to someone now. If you are in immediate danger, call an ambulance or go to the nearest emergency department. If you can, stay with someone you trust." },
+    metal: { title: "Tell the MRI team before you enter the room", body: "They need the exact model of the implant, or to know about any metal, before the scan." },
+    detected: "Detected in your message", call: "Call", ambulance: "Ambulance", country: "Country", other: "Another country", otherAmbulance: "Your local emergency number", find: "Find a helpline in your country",
+  },
+  tools: {
+    search_library: ["Searching the library", "Library"], show_demo: ["Preparing the picture", "Picture"], prepare_visit: ["Preparing your sheet", "Appointment sheet"], simulate: ["Running the simulation", "Simulation"],
+    compare: ["Testing the change", "Test"], sweep: ["Running the sweep", "Sweep"], get_script: ["Writing the script", "Script"], make_quiz: ["Writing the quiz", "Quiz"], report_finding: ["Testing the finding", "Finding"], search_literature: ["Searching the literature", "Literature"],
+  } as Record<string, [string, string]>,
+  toolFailed: "This step did not work", computing: "Computing…",
+  fields: { mri: "MRI", neuro: "EEG", heart: "Heart", lung: "Lung" },
+  metrics: {
+    psnr: "PSNR", ssim: "SSIM", nrmse: "NRMSE", cnr: "Contrast to noise", scanTime: "Scan time", snr: "SNR", accuracy: "Decoder accuracy", ef: "Ejection fraction", edp: "End-diastolic pressure", strokeVolume: "Stroke volume",
+    peakStress: "Peak wall stress", driving: "Driving pressure", power: "Mechanical power", strain: "Strain", plateau: "Plateau pressure",
+  },
+  cards: {
+    openLab: "Open in Lab", before: "Before", after: "After", reference: "Reference", defaults: "Default protocol", simulated: "Simulated, not a real person",
+    predicted: { increase: "Predicted: rises", decrease: "Predicted: falls", no_change: "Predicted: no change" }, held: "The simulator agrees", failed: "The simulator disagrees",
+    mechanism: "Mechanism", ablation: "Minimal ablation", falsifier: "What would prove it wrong", unverified: "Still unverified", confidence: "Stated confidence",
+    lines: (n: number) => `${n} lines`, showAll: "Show all", showLess: "Show less",
+    kinds: { guide: "Guide", lesson: "Lesson", model: "Tool", application: "Application" }, open: "Open",
+    guide: { prepare: "How to prepare", tell: "Tell the team about", ask: "Questions you can ask", source: "Source" },
+    preprint: "Preprint", noPapers: "No papers found",
+    quizCheck: (i: number, n: number) => `Question ${i} of ${n}`, right: "Correct", wrong: "Not quite", score: (a: number, n: number) => `${a} of ${n} correct`,
+  },
+  visit: {
+    title: "Sheet for your appointment", open: "Prepare my appointment", openHint: "Fill in one page to take with you. No language model needed.",
+    reason: "What brings you", since: "Since when, and how it changed", details: "Symptoms and facts", history: "Conditions, operations, allergies, pregnancy", medicines: "Medicines and doses", questions: "Questions to ask",
+    perLine: "One per line", download: "Download", copy: "Copy", empty: "Not stated", note: "Prepared by the patient. Contains no diagnosis.",
+    defaultQuestions: ["What could be causing this?", "Which tests do I need, and why?", "What should I watch for at home?", "When should I come back?"],
+  },
+  sources: "Sources", unchecked: "References to check", uncheckedHint: "The model wrote these, but no search returned them. They may be wrong or may not exist.",
+  errors: {
+    network: "The connection failed. Check your network and try again.", limited: "The usage limit was reached. Wait a moment and try again.", access: "The model is not available: permission or access code missing.",
+    refused: "The model declined to answer this message.", session: "Your session expired. Reload the page.", stopped: "Stopped.", failed: "The model did not answer. Try again.",
+  },
+  local: {
+    urgent: "Please follow the advice above first. When you are safe, I can help you write down what happened for the health team.",
+    crisis: "I am glad you wrote it down. Please talk to a person now: the line above answers day and night, and you do not need to know what to say. If you can, stay with someone and move away from anything you could use to hurt yourself.",
+    guide: (title: string) => `This guide covers it: **${title}**. If it does not answer your question, ask the team that booked your test.`,
+    demo: "This picture shows it.",
+    symptom: "No language model is connected, so I cannot discuss symptoms here. I can help you organise them. Fill in this sheet and take it to your appointment.",
+    ran: "I ran the simulation with the values I found in your message.", sweep: (p: string) => `I varied **${p}** and kept everything else fixed.`,
+    suggestion: (label: string) => `Suggested change: ${label}.`,
+    found: "This is what the library has on the topic.",
+    nothing: `No language model is connected, so I can only search ${BRAND.name}’s library and run its simulators. Try naming a method, a test or some values, for example “simulate a spiral MRI at 0.55 T with R = 4”.`,
+  },
+};
+export type ChatDictionary = typeof chatEn;

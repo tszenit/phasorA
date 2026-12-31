@@ -1,0 +1,95 @@
+import { BRAND } from "../../data/brand";
+import type { ChatDictionary } from "./en";
+
+export const chatEs: ChatDictionary = {
+  title: "Chat",
+  newChat: "Nueva conversación", conversations: "Conversaciones", empty: "Aquí aparecerán tus conversaciones.", openList: "Mostrar conversaciones", closeList: "Ocultar conversaciones",
+  remove: "Borrar conversación", removeAll: "Borrar todas", removeAllAsk: "¿Borrar todas las conversaciones de este dispositivo?", cancel: "Cancelar",
+  profileLabel: "¿Quién pregunta?", profileChange: "Cambiar de perfil: parte una conversación nueva",
+  profiles: {
+    patient: {
+      name: "Paciente", role: "Para ti o alguien a quien cuidas", title: "¿Qué te gustaría entender?",
+      intro: "Explicaciones claras sobre exámenes y resultados, y ayuda para preparar tu consulta. No diagnostica ni reemplaza a tu equipo de salud.",
+      placeholder: "Escribe tu pregunta con tus propias palabras", footer: "Es información, no un diagnóstico. En una emergencia, llama al número de tu país.",
+      starters: ["¿Qué pasa durante una resonancia magnética?", "Tengo miedo al encierro y me pidieron una resonancia", "¿Por qué tengo que quedarme quieto en el resonador?", "¿Cómo leo el informe de mi examen?"],
+    },
+    student: {
+      name: "Estudiante", role: "Salud e ingeniería", title: "¿Qué estás estudiando?",
+      intro: "Explicaciones que van de la intuición a la ecuación, con simulaciones en vivo, código y pruebas cortas.",
+      placeholder: "Pregunta por un concepto o pide una simulación", footer: "Datos simulados. Contrasta lo importante con el material de tu curso.",
+      starters: ["Simula una resonancia cerebral con submuestreo cartesiano a R = 5", "¿Cómo construye el espacio-k una imagen?", "Simula un EEG con parpadeos y sin ICA", "¿Qué limita un examen a 0,55 T?"],
+    },
+    clinician: {
+      name: "Clínico", role: "Para profesionales de la salud", title: "¿Qué pregunta estás evaluando?",
+      intro: "Respuestas cortas con su fundamento a la vista: fuente, población, fuerza de la evidencia y límites.",
+      placeholder: "Haz una pregunta clínica o técnica, sin datos que identifiquen al paciente", footer: "Revisa el fundamento antes de usarlo. No es un dispositivo médico. No ingreses datos identificables.",
+      starters: ["Simula un pulmón con SDRA, VT 8 y PEEP 10", "¿Qué agrega la presión de distensión al volumen corriente?", "Resonancia accesible a 0,55 T: ¿qué se gana y qué se pierde?", "Simula un corazón con contractilidad débil"],
+    },
+    researcher: {
+      name: "Investigador", role: "Posgrado y grupos de investigación", title: "¿Qué quieres poner a prueba?",
+      intro: "Descomponer, fundamentar, probar en el simulador e informar. Cada hallazgo dice qué lo refutaría.",
+      placeholder: "Describe el artefacto, la hipótesis o el experimento", footer: "Fantomas digitales y física simplificada. Un resultado aquí es evidencia sobre el modelo, no sobre pacientes.",
+      starters: ["Haz un barrido de λ para un cerebro espiral a 0,55 T, R = 4", "Simula una resonancia cardíaca radial a R = 3 mientras el paciente respira", "Haz un barrido de R en una resonancia cerebral cartesiana", "Simula PhasorNet a 0,05 T con R = 3"],
+    },
+  },
+  connection: {
+    preview: "Claude, con tu cuenta", previewHint: "Responde Claude y usa tu propio plan. El primer mensaje te pide permiso.",
+    server: "Modelo conectado", serverHint: "Responde el modelo de lenguaje configurado en este servidor.",
+    local: "Motor local", localHint: "No hay un modelo de lenguaje conectado. Responden la biblioteca revisada, las reglas físicas y los simuladores.",
+    checking: "Revisando la conexión…", code: "Código de acceso", codeHint: "Este servidor pide un código antes de responder.", unlock: "Entrar", locked: "Falta el código",
+  },
+  composer: { send: "Enviar", stop: "Detener", web: "Buscar en la web", webHint: "Busca fuentes actuales. Mientras busca, no usa los simuladores.", hint: "Enter envía, Shift + Enter agrega una línea" },
+  privacy: { unsaved: "Sin guardar. Esta conversación desaparece al cerrar la página.", saved: "Guardada solo en este dispositivo.", save: "Guardar en este dispositivo", forget: "Dejar de guardar" },
+  thinking: "Pensando", you: "Tú", copy: "Copiar respuesta", retry: "Reintentar", jump: "Ir al último mensaje",
+  truncated: "La respuesta llegó a su límite de largo. Pídele que continúe.",
+  localTag: "Respondido sin modelo de lenguaje",
+  safety: {
+    emergency: { title: "Llama a una ambulancia ahora", body: "Si te está pasando ahora, a ti o a alguien contigo, no esperes una respuesta aquí. No manejes tú." },
+    today: { title: "Consúltalo hoy", body: "Esto puede necesitar atención pronto. Contacta hoy a tu centro de salud o a un servicio de urgencia." },
+    crisis: { title: "No tienes que pasar por esto a solas", body: "Habla con alguien ahora. Si estás en peligro inmediato, llama a una ambulancia o ve a la urgencia más cercana. Si puedes, quédate con alguien de confianza." },
+    metal: { title: "Avisa al equipo de resonancia antes de entrar a la sala", body: "Necesitan el modelo exacto del implante, o saber si tienes algún metal, antes del examen." },
+    detected: "Detectado en tu mensaje", call: "Llamar", ambulance: "Ambulancia", country: "País", other: "Otro país", otherAmbulance: "El número de emergencias de tu país", find: "Busca una línea de ayuda en tu país",
+  },
+  tools: {
+    search_library: ["Buscando en la biblioteca", "Biblioteca"], show_demo: ["Preparando la imagen", "Imagen"], prepare_visit: ["Preparando tu ficha", "Ficha para la consulta"], simulate: ["Corriendo la simulación", "Simulación"],
+    compare: ["Probando el cambio", "Prueba"], sweep: ["Corriendo el barrido", "Barrido"], get_script: ["Escribiendo el script", "Script"], make_quiz: ["Escribiendo las preguntas", "Prueba corta"], report_finding: ["Probando el hallazgo", "Hallazgo"], search_literature: ["Buscando en la literatura", "Literatura"],
+  },
+  toolFailed: "Este paso no funcionó", computing: "Calculando…",
+  fields: { mri: "Resonancia", neuro: "EEG", heart: "Corazón", lung: "Pulmón" },
+  metrics: {
+    psnr: "PSNR", ssim: "SSIM", nrmse: "NRMSE", cnr: "Contraste-ruido", scanTime: "Tiempo de examen", snr: "SNR", accuracy: "Precisión del decodificador", ef: "Fracción de eyección", edp: "Presión de fin de diástole", strokeVolume: "Volumen sistólico",
+    peakStress: "Estrés máximo de la pared", driving: "Presión de distensión", power: "Potencia mecánica", strain: "Deformación", plateau: "Presión meseta",
+  },
+  cards: {
+    openLab: "Abrir en el Lab", before: "Antes", after: "Después", reference: "Referencia", defaults: "Protocolo por defecto", simulated: "Simulado, no es una persona real",
+    predicted: { increase: "Predicción: sube", decrease: "Predicción: baja", no_change: "Predicción: sin cambio" }, held: "El simulador coincide", failed: "El simulador la contradice",
+    mechanism: "Mecanismo", ablation: "Ablación mínima", falsifier: "Qué lo refutaría", unverified: "Aún sin verificar", confidence: "Confianza declarada",
+    lines: (n: number) => `${n} líneas`, showAll: "Ver todo", showLess: "Ver menos",
+    kinds: { guide: "Guía", lesson: "Lección", model: "Herramienta", application: "Aplicación" }, open: "Abrir",
+    guide: { prepare: "Cómo prepararte", tell: "Cuéntale al equipo si tienes", ask: "Preguntas que puedes hacer", source: "Fuente" },
+    preprint: "Preprint", noPapers: "No se encontraron artículos",
+    quizCheck: (i: number, n: number) => `Pregunta ${i} de ${n}`, right: "Correcto", wrong: "No exactamente", score: (a: number, n: number) => `${a} de ${n} correctas`,
+  },
+  visit: {
+    title: "Ficha para tu consulta", open: "Preparar mi consulta", openHint: "Completa una página para llevar. No necesita un modelo de lenguaje.",
+    reason: "Por qué consultas", since: "Desde cuándo y cómo ha cambiado", details: "Síntomas y datos", history: "Enfermedades, operaciones, alergias, embarazo", medicines: "Remedios y dosis", questions: "Preguntas para hacer",
+    perLine: "Una por línea", download: "Descargar", copy: "Copiar", empty: "No indicado", note: "Preparada por el paciente. No contiene un diagnóstico.",
+    defaultQuestions: ["¿Qué podría estar causando esto?", "¿Qué exámenes necesito y para qué?", "¿A qué debo estar atento en casa?", "¿Cuándo debo volver?"],
+  },
+  sources: "Fuentes", unchecked: "Referencias por comprobar", uncheckedHint: "Las escribió el modelo, pero ninguna búsqueda las devolvió. Pueden tener errores o no existir.",
+  errors: {
+    network: "Falló la conexión. Revisa tu red y reintenta.", limited: "Se alcanzó el límite de uso. Espera un momento y reintenta.", access: "El modelo no está disponible: falta el permiso o el código de acceso.",
+    refused: "El modelo no quiso responder este mensaje.", session: "Tu sesión expiró. Recarga la página.", stopped: "Detenido.", failed: "El modelo no respondió. Reintenta.",
+  },
+  local: {
+    urgent: "Primero sigue las indicaciones de arriba. Cuando estés a salvo, puedo ayudarte a anotar lo que pasó para el equipo de salud.",
+    crisis: "Qué bueno que lo escribiste. Por favor habla ahora con una persona: la línea de arriba atiende día y noche, y no necesitas saber qué decir. Si puedes, quédate con alguien y aléjate de lo que podrías usar para hacerte daño.",
+    guide: (title: string) => `Esta guía lo explica: **${title}**. Si no responde tu pregunta, consulta al equipo que te citó.`,
+    demo: "Esta imagen lo muestra.",
+    symptom: "No hay un modelo de lenguaje conectado, así que aquí no puedo conversar sobre síntomas. Sí puedo ayudarte a ordenarlos. Completa esta ficha y llévala a tu consulta.",
+    ran: "Corrí la simulación con los valores que encontré en tu mensaje.", sweep: (p: string) => `Varié **${p}** y dejé todo lo demás fijo.`,
+    suggestion: (label: string) => `Cambio sugerido: ${label}.`,
+    found: "Esto tiene la biblioteca sobre el tema.",
+    nothing: `No hay un modelo de lenguaje conectado, así que solo puedo buscar en la biblioteca de ${BRAND.name} y correr sus simuladores. Prueba nombrando un método, un examen o algunos valores, por ejemplo “simula una resonancia espiral a 0,55 T con R = 4”.`,
+  },
+};

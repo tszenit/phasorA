@@ -1,0 +1,43 @@
+/** Everything the server can be told, read once from the environment. Secrets never reach the browser. */
+export interface Config {
+  port: number;
+  host: string;
+  /** "claude" uses the official SDK; "compatible" talks to any /chat/completions server, such as your own model */
+  provider: "claude" | "compatible";
+  model: string;
+  baseUrl: string;
+  apiKey: string;
+  maxTokens: number;
+  /** Lets the API retry a declined request on another Claude model. Turn off for models without it. */
+  fallback: boolean;
+  accessCode: string;
+  perMinute: number;
+  maxParallel: number;
+  trustProxy: boolean;
+  allowedOrigins: string[];
+  literature: boolean;
+  literatureUrl: string;
+  dist: string;
+}
+
+const int = (v: string | undefined, d: number) => (v && /^\d+$/.test(v) ? Number(v) : d);
+const on = (v: string | undefined, d: boolean) => (v === undefined || v === "" ? d : !/^(0|false|off|no)$/i.test(v));
+
+export function readConfig(env: Record<string, string | undefined>, dist: string): Config {
+  const provider = env.PROVIDER === "compatible" ? "compatible" : "claude";
+  return {
+    port: int(env.PORT, 8787), host: env.HOST || "127.0.0.1", provider,
+    model: (env.MODEL ?? "").trim(), baseUrl: (env.MODEL_BASE_URL ?? "").replace(/\/+$/, ""), apiKey: env.MODEL_API_KEY ?? "",
+    maxTokens: int(env.MAX_TOKENS, 32_000), fallback: on(env.MODEL_FALLBACK, true),
+    accessCode: env.ACCESS_CODE ?? "", perMinute: int(env.RATE_LIMIT_PER_MINUTE, 30), maxParallel: int(env.MAX_PARALLEL, 8),
+    trustProxy: on(env.TRUST_PROXY, false), allowedOrigins: (env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+    literature: on(env.LITERATURE, true), literatureUrl: env.LITERATURE_URL || "https://www.ebi.ac.uk/europepmc/webservices/rest/search", dist,
+  };
+}
+
+/** The chat works without a model; this says why the server would report none. */
+export function modelProblem(c: Config): string | null {
+  if (!c.model) return "MODEL is not set, so the chat uses the local engine";
+  if (c.provider === "compatible" && !c.baseUrl) return "PROVIDER=compatible needs MODEL_BASE_URL";
+  return null;
+}

@@ -19,6 +19,8 @@ const BIO_SPEC: Spec = {
 const SPECS = { mri: MRI_SPEC, neuro: NEURO_SPEC, bio: BIO_SPEC } as const;
 const DEFAULTS: Params = { mri: DEFAULT_MRI, neuro: DEFAULT_NEURO, bio: DEFAULT_BIO };
 
+export const isParam = (kind: keyof Params, key: string): boolean => Object.hasOwn(SPECS[kind], key);
+
 const encode = (v: Field) => (typeof v === "number" ? String(Number(v.toFixed(5))) : typeof v === "boolean" ? (v ? "1" : "0") : v);
 
 /** Reads only declared keys with valid values; anything else falls back to the default. */
@@ -62,8 +64,8 @@ export function fromQuery(search: string): Partial<AppState> {
   const read = <K extends keyof Params>(kind: K) =>
     decodeParams(kind, Object.fromEntries(Object.keys(SPECS[kind]).map((k) => [k, q.get(kind === discipline ? k : `${kind}.${k}`)])));
   const out: Partial<AppState> = { discipline, params: { mri: read("mri"), neuro: read("neuro"), bio: read("bio") } };
-  const view = oneOf(q.get("view"), ["learn", "lab", "models", "applications"] as const);
-  if (view) out.view = view;
+  const view = oneOf(q.get("view"), ["chat", "learn", "lab", "models", "applications"] as const);
+  out.view = view ?? "lab"; // links made before the chat existed point at the Lab
   const lang = oneOf(q.get("lang"), ["en", "es", "de"] as const);
   if (lang) out.lang = lang;
   const level = Number(q.get("level"));

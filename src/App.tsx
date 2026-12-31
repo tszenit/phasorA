@@ -7,6 +7,7 @@ import { BRAND } from "./data/brand";
 import { dictionaries, useI18n } from "./i18n";
 import { useStore } from "./store";
 
+const ChatView = lazy(() => import("./components/chat/ChatView").then((m) => ({ default: m.ChatView })));
 const LearnView = lazy(() => import("./components/learn/LearnView").then((m) => ({ default: m.LearnView })));
 const ModelsView = lazy(() => import("./components/models/ModelsView").then((m) => ({ default: m.ModelsView })));
 const ApplicationsView = lazy(() => import("./components/applications/ApplicationsView").then((m) => ({ default: m.ApplicationsView })));
@@ -75,7 +76,7 @@ export function App() {
       <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto focus:outline-none">
         <Boundary reset={`${view}/${discipline}`}>
           <Suspense fallback={null}>
-            {view === "lab" ? <LabView /> : view === "learn" ? <LearnView /> : view === "models" ? <ModelsView /> : <ApplicationsView />}
+            {view === "chat" ? <ChatView /> : view === "lab" ? <LabView /> : view === "learn" ? <LearnView /> : view === "models" ? <ModelsView /> : <ApplicationsView />}
           </Suspense>
         </Boundary>
       </main>

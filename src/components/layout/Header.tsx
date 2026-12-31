@@ -135,7 +135,7 @@ function Actions() {
           <Play size={13} fill="currentColor" aria-hidden="true" /><span className="max-sm:sr-only">{running ? t.actions.running : t.actions.run}</span>
         </Button>
       ) : (
-        <Button variant="primary" onClick={() => go("lab")} className="max-md:px-3">{t.nav.lab}<ArrowRight size={14} aria-hidden="true" /></Button>
+        <Button variant="primary" onClick={() => go("lab")} className="max-md:hidden">{t.nav.lab}<ArrowRight size={14} aria-hidden="true" /></Button>
       )}
     </div>
   );

@@ -51,7 +51,7 @@ export const chatEs: ChatDictionary = {
     detected: "Detectado en tu mensaje", call: "Llamar", ambulance: "Ambulancia", country: "País", other: "Otro país", otherAmbulance: "El número de emergencias de tu país", find: "Busca una línea de ayuda en tu país",
   },
   tools: {
-    search_library: ["Buscando en la biblioteca", "Biblioteca"], show_demo: ["Preparando la imagen", "Imagen"], prepare_visit: ["Preparando tu ficha", "Ficha para la consulta"], simulate: ["Corriendo la simulación", "Simulación"],
+    search_library: ["Buscando en la biblioteca", "Biblioteca"], show_demo: ["Preparando la imagen", "Imagen"], prepare_visit: ["Preparando tu hoja", "Hoja para la consulta"], simulate: ["Corriendo la simulación", "Simulación"],
     compare: ["Probando el cambio", "Prueba"], sweep: ["Corriendo el barrido", "Barrido"], get_script: ["Escribiendo el script", "Script"], make_quiz: ["Escribiendo las preguntas", "Prueba corta"], report_finding: ["Probando el hallazgo", "Hallazgo"], search_literature: ["Buscando en la literatura", "Literatura"],
   },
   toolFailed: "Este paso no funcionó", computing: "Calculando…",
@@ -71,7 +71,7 @@ export const chatEs: ChatDictionary = {
     quizCheck: (i: number, n: number) => `Pregunta ${i} de ${n}`, right: "Correcto", wrong: "No exactamente", score: (a: number, n: number) => `${a} de ${n} correctas`,
   },
   visit: {
-    title: "Ficha para tu consulta", open: "Preparar mi consulta", openHint: "Completa una página para llevar. No necesita un modelo de lenguaje.",
+    title: "Hoja para tu consulta", open: "Preparar mi consulta", openHint: "Completa una página para llevar. No necesita un modelo de lenguaje.",
     reason: "Por qué consultas", since: "Desde cuándo y cómo ha cambiado", details: "Síntomas y datos", history: "Enfermedades, operaciones, alergias, embarazo", medicines: "Remedios y dosis", questions: "Preguntas para hacer",
     perLine: "Una por línea", download: "Descargar", copy: "Copiar", empty: "No indicado", note: "Preparada por el paciente. No contiene un diagnóstico.",
     defaultQuestions: ["¿Qué podría estar causando esto?", "¿Qué exámenes necesito y para qué?", "¿A qué debo estar atento en casa?", "¿Cuándo debo volver?"],
@@ -86,7 +86,7 @@ export const chatEs: ChatDictionary = {
     crisis: "Qué bueno que lo escribiste. Por favor habla ahora con una persona: la línea de arriba atiende día y noche, y no necesitas saber qué decir. Si puedes, quédate con alguien y aléjate de lo que podrías usar para hacerte daño.",
     guide: (title: string) => `Esta guía lo explica: **${title}**. Si no responde tu pregunta, consulta al equipo que te citó.`,
     demo: "Esta imagen lo muestra.",
-    symptom: "No hay un modelo de lenguaje conectado, así que aquí no puedo conversar sobre síntomas. Sí puedo ayudarte a ordenarlos. Completa esta ficha y llévala a tu consulta.",
+    symptom: "No hay un modelo de lenguaje conectado, así que aquí no puedo conversar sobre síntomas. Sí puedo ayudarte a ordenarlos. Completa esta hoja y llévala a tu consulta.",
     ran: "Corrí la simulación con los valores que encontré en tu mensaje.", sweep: (p: string) => `Varié **${p}** y dejé todo lo demás fijo.`,
     suggestion: (label: string) => `Cambio sugerido: ${label}.`,
     found: "Esto tiene la biblioteca sobre el tema.",

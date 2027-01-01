@@ -34,7 +34,7 @@ export const chatEn = {
   connection: {
     preview: "Claude, with your account", previewHint: "Answers come from Claude and use your own plan. The first message asks for your permission.",
     server: "Connected model", serverHint: "Answers come from the language model configured on this server.",
-    local: "Local engine", localHint: "No language model here: answers come from rules and texts with a source. It does not hold a conversation or understand everything.",
+    local: "Local engine", noModel: "Fixed rules answer here, no AI connected.", localHint: "No language model here: answers come from rules and texts with a source. It does not hold a conversation or understand everything.",
     checking: "Checking the connection…", code: "Access code", codeHint: "This server asks for a code before it answers.", unlock: "Unlock", locked: "Code needed",
   },
   composer: { send: "Send", stop: "Stop", web: "Search the web", webHint: "Looks for current sources. Simulators are off while it searches.", hint: "Enter sends, Shift + Enter adds a line" },

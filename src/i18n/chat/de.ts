@@ -35,7 +35,7 @@ export const chatDe: ChatDictionary = {
   connection: {
     preview: "Claude, mit Ihrem Konto", previewHint: "Claude antwortet und nutzt Ihren eigenen Tarif. Die erste Nachricht fragt nach Ihrer Erlaubnis.",
     server: "Verbundenes Modell", serverHint: "Es antwortet das Sprachmodell, das auf diesem Server eingerichtet ist.",
-    local: "Lokale Engine", localHint: "Hier ohne Sprachmodell: Antworten aus Regeln und Texten mit Quelle. Kein echtes Gespräch, und nicht alles wird verstanden.",
+    local: "Lokale Engine", noModel: "Hier antworten feste Regeln, keine KI verbunden.", localHint: "Hier ohne Sprachmodell: Antworten aus Regeln und Texten mit Quelle. Kein echtes Gespräch, und nicht alles wird verstanden.",
     checking: "Verbindung wird geprüft…", code: "Zugangscode", codeHint: "Dieser Server verlangt vor der Antwort einen Code.", unlock: "Freischalten", locked: "Code fehlt",
   },
   composer: { send: "Senden", stop: "Stopp", web: "Im Web suchen", webHint: "Sucht aktuelle Quellen. Während der Suche sind die Simulatoren aus.", hint: "Enter sendet, Umschalt + Enter fügt eine Zeile ein" },

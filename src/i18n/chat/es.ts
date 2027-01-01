@@ -35,7 +35,7 @@ export const chatEs: ChatDictionary = {
   connection: {
     preview: "Claude, con tu cuenta", previewHint: "Responde Claude y usa tu propio plan. El primer mensaje te pide permiso.",
     server: "Modelo conectado", serverHint: "Responde el modelo de lenguaje configurado en este servidor.",
-    local: "Motor local", localHint: "Sin modelo de lenguaje aquí: respondo con reglas y textos con fuente. No converso ni entiendo todo.",
+    local: "Motor local", noModel: "Responden reglas fijas, sin IA conectada.", localHint: "Sin modelo de lenguaje aquí: respondo con reglas y textos con fuente. No converso ni entiendo todo.",
     checking: "Revisando la conexión…", code: "Código de acceso", codeHint: "Este servidor pide un código antes de responder.", unlock: "Entrar", locked: "Falta el código",
   },
   composer: { send: "Enviar", stop: "Detener", web: "Buscar en la web", webHint: "Busca fuentes actuales. Mientras busca, no usa los simuladores.", hint: "Enter envía, Shift + Enter agrega una línea" },

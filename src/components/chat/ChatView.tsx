@@ -214,7 +214,7 @@ function Composer({ profile, conversation }: { profile: Conversation["profile"];
         </div>
       </form>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 px-1 text-xs text-secondary">
-        <p className="min-w-0">{c.profiles[profile].footer}</p>
+        <p className="min-w-0">{connection.mode === "local" && <span className="font-medium text-primary">{c.connection.noModel} </span>}{c.profiles[profile].footer}</p>
         {conversation && isSensitive(conversation) && (
           <p title={saved ? c.privacy.saved : c.privacy.unsaved}>
             <button type="button" onClick={() => { if (saved || profile !== "patient" || !needExtra()) keep(conversation.id, !saved); }} className="min-h-6 underline underline-offset-4 hover:text-primary max-md:min-h-10">{saved ? c.privacy.forget : c.privacy.save}</button>

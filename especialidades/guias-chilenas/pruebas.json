@@ -1,0 +1,11 @@
+{
+  "abre": [
+    {"espacio": "patient", "mensaje": "¿La diabetes está en el GES?"},
+    {"espacio": "clinician", "mensaje": "¿Qué dice la guía clínica del MINSAL sobre hipertensión?"},
+    {"espacio": "patient", "mensaje": "¿Fonasa cubre una resonancia?"}
+  ],
+  "no-abre": [
+    {"espacio": "patient", "mensaje": "hola"},
+    {"espacio": "student", "mensaje": "¿qué es un potencial de acción?"}
+  ]
+}

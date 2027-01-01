@@ -4,7 +4,7 @@ import { useI18n } from "../../i18n";
 import { useKept } from "../../services/kept";
 import { useStore } from "../../store";
 import { up } from "../../store/nav";
-import { useAsk } from "../home/AskBar";
+import { useAsk } from "../chat/useAsk";
 import { Button, cx } from "../ui";
 import { GuideBody } from "./GuideBody";
 

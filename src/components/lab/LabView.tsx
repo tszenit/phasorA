@@ -2,9 +2,11 @@ import { Monitor } from "lucide-react";
 import { useKept } from "../../services/kept";
 import { useI18n } from "../../i18n";
 import { isThreaded, useStore } from "../../store";
+import { useChat } from "../../store/chat";
 import type { Panel as PanelId } from "../../store/types";
 import { cx, Equation, Segmented } from "../ui";
 import { BioViewport } from "./BioViewport";
+import { CaseBench } from "./CaseBench";
 import { CodePanel } from "./CodePanel";
 import { CopilotPanel } from "./CopilotPanel";
 import { MriViewport } from "./MriViewport";
@@ -84,7 +86,19 @@ function Viewport({ className }: { className?: string }) {
   );
 }
 
+/** Clinicians start from a case; everyone else, and any shared setting, from the whole Lab. */
+export function useCases(): [boolean, (on: boolean) => void] {
+  const clinician = useChat((s) => s.profile === "clinician");
+  const [on, set] = useKept("lab.cases", true);
+  return [clinician && on, set];
+}
+
 export function LabView() {
+  const [cases] = useCases();
+  return cases ? <CaseBench /> : <Bench />;
+}
+
+function Bench() {
   const { t } = useI18n();
   const [panel, setPanel] = useKept<PanelId>("lab.panel", "copilot");
   const only = (id: PanelId) => (panel === id ? "" : "max-lg:hidden");

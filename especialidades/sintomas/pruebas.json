@@ -1,0 +1,13 @@
+{
+  "abre": [
+    {"espacio": "patient", "mensaje": "Me siento mal, tengo 38 de fiebre y me duele la cabeza"},
+    {"espacio": "patient", "mensaje": "me duele la guata desde ayer"},
+    {"espacio": "patient", "mensaje": "My throat hurts and I have a cough"},
+    {"espacio": "clinician", "mensaje": "Mujer de 45 años con fiebre y cefalea occipital"}
+  ],
+  "no-abre": [
+    {"espacio": "patient", "mensaje": "hola"},
+    {"espacio": "patient", "mensaje": "escribe un correo para pedir vacaciones"},
+    {"espacio": "student", "mensaje": "explícame la transformada de Fourier"}
+  ]
+}

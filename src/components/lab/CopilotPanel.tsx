@@ -92,7 +92,7 @@ export function CopilotPanel({ className }: { className?: string }) {
   const [first, ...rest] = insights;
   return (
     <Panel title={t.panels.copilot} icon={<Sparkles size={14} />} className={className} bodyClassName="overflow-y-auto"
-      actions={<span className="text-2xs text-secondary">{copilot.name === "local" || failed ? t.copilot.local : t.copilot.remote}</span>}>
+      actions={<span className="text-2xs text-secondary">{copilot.name !== "local" && !failed && t.copilot.remote}</span>}>
       <div className="flex flex-wrap gap-1.5 border-b p-3" role="radiogroup" aria-label={t.panels.copilot}>
         {(["diagnose", "explain", "experiment"] as const).map((i) => (
           <button key={i} type="button" role="radio" aria-checked={intent === i} onClick={() => setIntent(i)}

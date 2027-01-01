@@ -9,7 +9,7 @@ import { useAccount } from "../../store/account";
 import { useChat } from "../../store/chat";
 import { demoHealth, useExams } from "../../store/exams";
 import { Plot } from "../charts/Plot";
-import { useAsk } from "../home/AskBar";
+import { useAsk } from "../chat/useAsk";
 import { Button, cx, Segmented } from "../ui";
 
 const DAY = 86_400_000;

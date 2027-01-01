@@ -40,7 +40,7 @@ export const clinicEs: ClinicDictionary = {
       order: ["Ordenar el caso", "Ordena este caso: resumen, problemas activos, qué falta y qué no puede esperar."], differential: ["Diferencial", "Arma un diagnóstico diferencial priorizado para este caso."], soap: ["Nota clínica", "Escribe una nota SOAP con estos datos."],
       patient: ["Indicaciones al paciente", "Escribe las indicaciones para el paciente en palabras simples."], referral: ["Interconsulta", "Escribe una interconsulta con estos datos."], evidence: ["Evidencia", "¿Qué evidencia y guías aplican a este caso, y qué tan sólidas son?"],
     },
-    scrubbed: (n) => `Datos que identifican, quitados antes de enviar: ${n}`, empty: "Primero escribe el caso o adjunta un examen.", bench: "Banco de fisiología", noModel: "Estas tareas necesitan el modelo de lenguaje. Sin él siguen funcionando las calculadoras y el banco de abajo.",
+    scrubbed: (n) => `Datos que identifican, quitados antes de enviar: ${n}`, empty: "Primero escribe el caso o adjunta un examen.", bench: "Banco de fisiología", noModel: "Estas tareas necesitan la IA conectada. Sin ella siguen funcionando las calculadoras.",
     calculators: "Calculadoras", calculator: "Calculadora", source: "Fuente",
   },
   attach: { pictures: (n) => `${n} imágenes`, add: "Adjuntar examen o imagen", remove: "Quitar", notice: "El modelo recibirá estos archivos. Revisa que no muestren nombres.", gone: "Imagen no guardada", reading: "Leyendo archivos…" },

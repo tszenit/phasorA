@@ -1,0 +1,11 @@
+{
+  "abre": [
+    {"espacio": "student", "mensaje": "¿Cómo elimina el parpadeo la ICA en el EEG?"},
+    {"espacio": "researcher", "mensaje": "Diseña un decodificador para BCI de imaginería motora"},
+    {"espacio": "student", "mensaje": "What is an action potential?"}
+  ],
+  "no-abre": [
+    {"espacio": "student", "mensaje": "¿cuánto falta para navidad?"},
+    {"espacio": "patient", "mensaje": "hola"}
+  ]
+}

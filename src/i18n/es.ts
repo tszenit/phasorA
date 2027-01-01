@@ -16,7 +16,7 @@ export const es: Dictionary = {
     disciplines: "Disciplinas", mri: "Imagen médica", neuro: "Neuroingeniería", bio: "Biomecánica",
     mriShort: "Imagen", neuroShort: "Neuro", bioShort: "Biomec.",
     level: "Nivel", language: "Idioma",
-    levels: { 1: "Explorador", 2: "Ingeniería", 3: "Investigación" },
+    levels: { 1: "Básico", 2: "Intermedio", 3: "Avanzado" },
     levelHints: {
       1: "Pocos controles, lenguaje simple, sin ecuaciones pesadas",
       2: "Ecuaciones, parámetros reales, código editable y métricas",
@@ -54,7 +54,7 @@ export const es: Dictionary = {
     pulse: "Secuencia de pulsos", telemetry: "Telemetría de señal y SNR", membrane: "Potencial de acción cardíaco", airway: "Presión de la vía aérea",
   },
   code: {
-    synced: "Sincronizado con el simulador", edited: "Ediciones locales", readOnly: "Solo lectura en el nivel 1",
+    synced: "Sincronizado con el simulador", edited: "Ediciones locales", readOnly: "Solo lectura en la vista simple",
     hint: "Edita las constantes del inicio: el simulador las sigue.", editor: "Editor del script",
   },
   mri: {

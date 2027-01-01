@@ -40,7 +40,7 @@ export const clinicDe: ClinicDictionary = {
       order: ["Fall ordnen", "Ordnen Sie diesen Fall: Zusammenfassung, aktive Probleme, was fehlt und was nicht warten kann."], differential: ["Differenzialdiagnose", "Erstellen Sie eine priorisierte Differenzialdiagnose zu diesem Fall."], soap: ["Klinische Notiz", "Schreiben Sie eine SOAP-Notiz mit diesen Angaben."],
       patient: ["Hinweise für Patienten", "Schreiben Sie die Hinweise für die Patientin oder den Patienten in einfachen Worten."], referral: ["Überweisung", "Schreiben Sie eine Überweisung mit diesen Angaben."], evidence: ["Evidenz", "Welche Evidenz und Leitlinien gelten für diesen Fall, und wie stark sind sie?"],
     },
-    scrubbed: (n) => `Vor dem Senden entfernte Kennungen: ${n}`, empty: "Schreiben Sie zuerst den Fall oder hängen Sie einen Befund an.", bench: "Physiologie-Prüfstand", noModel: "Diese Aufgaben brauchen das Sprachmodell. Ohne es funktionieren die Rechner und der Prüfstand weiter.",
+    scrubbed: (n) => `Vor dem Senden entfernte Kennungen: ${n}`, empty: "Schreiben Sie zuerst den Fall oder hängen Sie einen Befund an.", bench: "Physiologie-Prüfstand", noModel: "Diese Aufgaben brauchen die verbundene KI. Ohne sie funktionieren die Rechner weiter.",
     calculators: "Rechner", calculator: "Rechner", source: "Quelle",
   },
   attach: { pictures: (n) => `${n} Bilder`, add: "Befund oder Bild anhängen", remove: "Entfernen", notice: "Das Modell erhält diese Dateien. Prüfen Sie, dass keine Namen zu sehen sind.", gone: "Bild nicht gespeichert", reading: "Dateien werden gelesen…" },

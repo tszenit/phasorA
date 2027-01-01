@@ -7,6 +7,7 @@ import { SIGNS, symptomById } from "../../data/symptoms";
 import { runJob } from "../jobs";
 import { searchLibrary, words } from "./library";
 import { plain } from "./safety";
+import { isMedical } from "./skills";
 import { readSymptoms, signsFor } from "./triage";
 import { jobFor, rulesFor, runTool, toSetting } from "./tools";
 import type { Attachment, Card } from "./types";
@@ -121,6 +122,7 @@ export async function localPlan(message: string, profile: Profile, lang: Lang, u
     if (demo) return [{ text: t.demo }, { tool: { name: "show_demo", input: { demo } } }];
     const before = readSymptoms(message, earlier);
     if (before) return ask(before, true);
+    if (!isMedical(message)) return [{ text: t.nothing }];
     return [{ text: t.symptom }, { card: { kind: "visit", sheet: { reason: message.slice(0, 300), since: "", details: [], history: [], medicines: [], questions: [...dictionaries[lang].chat.visit.defaultQuestions] } } }];
   }
   const request = parseRequest(message);

@@ -15,7 +15,6 @@ import { useAccount } from "../../store/account";
 import { fieldOf, paramName } from "../chat/describe";
 import { Plot } from "../charts/Plot";
 import { Button, cx } from "../ui";
-import { AskBar } from "./AskBar";
 
 type System = "mri" | "neuro" | "heart" | "lung";
 const mri = (patch: object): Setting => ({ discipline: "mri", method: "cs", params: normalizeMri({ ...DEFAULT_MRI, ...patch }) });
@@ -45,10 +44,10 @@ const apply = (s: Setting, patch: object): Setting => (s.discipline === "mri" ? 
 
 const select = "h-11 max-w-full rounded-lg border border-strong bg-input px-2.5 pr-8 text-[1.0625rem] font-medium text-primary hover:border-teal";
 
-export default function ResearcherHome() {
+/** A prediction first, then the simulator. */
+export function ExperimentsView() {
   const { t, num, lang } = useI18n();
   const x = t.spaces.researcher;
-  const name = useAccount((s) => s.account?.name ?? "");
   const go = useAccount((s) => s.go);
   const loadScenario = useStore((s) => s.loadScenario);
   const notify = useStore((s) => s.notify);
@@ -101,8 +100,8 @@ export default function ResearcherHome() {
   const rows = (["random", "fixed", "statistical"] as const).map((id, i) => ({ id, name: x.benchRows[i], v: bench.results[id].repaired }));
   return (
     <div className="mx-auto max-w-[1400px] space-y-10 px-4 py-6 sm:px-8 sm:py-8">
-      <div><h1 className="title-lg">{x.hello(name)}</h1><p className="mt-1.5 text-base text-secondary">{x.body}</p></div>
-      <section aria-label={x.hello("")} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-10">
+      <div><h1 className="title-lg">{x.title}</h1><p className="mt-1.5 text-base text-secondary">{x.body}</p></div>
+      <section aria-label={x.title} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-10">
         <div>
           <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-[1.0625rem]">
             <label htmlFor="r-system" className="text-secondary">{x.system}</label>
@@ -145,7 +144,6 @@ export default function ResearcherHome() {
           <Button className="mt-4" onClick={() => go("models")}>{x.benchOpen}<ArrowRight size={14} aria-hidden="true" /></Button>
         </section>
       </div>
-      <AskBar placeholder={x.ask} />
     </div>
   );
 }

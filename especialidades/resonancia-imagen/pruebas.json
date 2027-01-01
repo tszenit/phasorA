@@ -1,0 +1,11 @@
+{
+  "abre": [
+    {"espacio": "student", "mensaje": "¿Por qué aparece aliasing al submuestrear el espacio-k?"},
+    {"espacio": "researcher", "mensaje": "Compare Poisson and radial undersampling in MRI"},
+    {"espacio": "student", "mensaje": "Explica T1 y T2"}
+  ],
+  "no-abre": [
+    {"espacio": "student", "mensaje": "¿quién eres?"},
+    {"espacio": "patient", "mensaje": "me duele la cabeza"}
+  ]
+}

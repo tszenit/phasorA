@@ -16,7 +16,7 @@ export const en = {
     disciplines: "Disciplines", mri: "Medical Imaging", neuro: "Neuroengineering", bio: "Biomechanics",
     mriShort: "Imaging", neuroShort: "Neuro", bioShort: "Biomech",
     level: "Level", language: "Language",
-    levels: { 1: "Explorer", 2: "Engineering", 3: "Research" },
+    levels: { 1: "Basic", 2: "Intermediate", 3: "Advanced" },
     levelHints: {
       1: "Few controls, plain language, no heavy equations",
       2: "Equations, real parameters, editable code and metrics",
@@ -54,7 +54,7 @@ export const en = {
     pulse: "Pulse sequence", telemetry: "Signal telemetry and SNR", membrane: "Cardiac action potential", airway: "Airway pressure",
   },
   code: {
-    synced: "Synced with the simulator", edited: "Local edits", readOnly: "Read only at Level 1",
+    synced: "Synced with the simulator", edited: "Local edits", readOnly: "Read only in the simple view",
     hint: "Edit the constants at the top: the simulator follows.", editor: "Script editor",
   },
   mri: {

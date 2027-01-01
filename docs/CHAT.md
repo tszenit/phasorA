@@ -1,23 +1,54 @@
 # Chat
 
-One chat engine, four spaces. The person picks a space before chatting, and each space has its own home and tools. It changes the tools, the shape of the answer and the safety rules, not only the tone. Each space lists only its own conversations.
+The app opens on the chat. It answers anything, and it is strongest in medicine. The space the person picks changes the tools, the shape of the answer and the safety rules. Each space lists only its own conversations.
+
+## What code does and what the model does
+
+| Step | Who | What |
+|---|---|---|
+| 1. Safety screen | Code | Reads every message first. Shows the emergency number whatever the model says |
+| 2. Exact requests | Code | Time, dates, sums, memory: `src/services/chat/everyday.ts`. No model takes part |
+| 3. Context | Code | Date, time zone and what the person saved: `context.ts` |
+| 4. Speciality | Code, then model | Code opens the clear cases (`skills.ts`). The model can open another with `open_speciality` |
+| 5. Answer | Model | Talks, explains and writes |
+| 6. Tools | Code | Simulators, calculators, library, papers |
+| 7. Check | Code | Marks as unchecked any reference that no tool returned |
+
+A model left to decide for itself invented the time and said it had saved something it had not. That is why steps 2 to 4 are code.
+
+## Specialities
+
+`especialidades/` holds twelve folders in the [Agent Skills](https://agentskills.io/) format, each with its instructions and its own routing test (`pruebas.json`). Each one enters a conversation once. The app shows the exact text of each under "How it works". Two wait for their official source and say so. **No health professional has reviewed them yet.**
+
+## Memory
+
+- Saved only when the person asks, or when they accept what the model proposes.
+- Facts about health ask every time, and are used only in the patient space. The clinician space never keeps them: they could belong to a patient.
+- Passwords, cards and identity numbers are refused.
+- Everything stays on the device, in a screen where it can be read, corrected, deleted or switched off.
+
+## Basic mode
+
+Without a model the app does what code can do: it guides symptoms with warning signs, orders exams, calculates, searches the guides, runs simulations and remembers. For anything else it says that the AI is not connected.
+
+## The spaces
 
 | | Patient | Student | Clinician | Researcher |
 |---|---|---|---|---|
-| Tools | Reviewed guides, before/after demos, visit sheet, exam review | Library, simulators, comparison, sweeps, quizzes, scripts, papers | Exam review, differential, notes, calculators, library, papers, simulators | All simulators, sweeps, findings with a falsifier, scripts, papers |
+| Tools | Guides, before/after demos, visit sheet, exam review | Library, simulators, comparison, sweeps, quizzes, scripts, papers | Exam review, differential, notes, calculators, library, papers, simulators | All simulators, sweeps, findings with a falsifier, scripts, papers |
 | Symptom screen | Full | Crisis only | Crisis only | Crisis only |
 | Saved in the browser | Only if the person asks | Yes, except with an exam attached | Yes, except with an exam attached | Yes, except with an exam attached |
 | Numbers from simulators | Not shown | Shown | Shown | Shown |
 
 ## Who answers
 
-1. **Local engine.** Always available. Guides, lessons, physical rules and simulators, chosen by keywords. When a patient names a symptom it asks about warning signs first (`src/data/symptoms.ts`), and a guide appears only if the person names a test. Marked "Answered without a language model".
+1. **Basic mode.** Always available. Marked "Basic answer, without AI".
 2. **Own server.** `server/` builds the prompt and talks to your own model, or to a hosted one. See [MODELO.md](MODELO.md).
-3. **claude.ai preview.** The published preview can ask Claude with the viewer's own plan, after they allow it.
+3. **claude.ai preview.** The preview can ask Claude with the viewer's own plan, after they allow it. It goes away once the app has its own server.
 
-The published preview takes pictures too. The own server takes up to 12 JPEG pictures per request, whatever model it uses must accept them.
+The own server takes up to 12 JPEG pictures per request; the model it uses must accept them.
 
-With `PROVIDER=claude` the server also lets the model search the web, only on the sites listed as `TRUSTED` in `server/claude.ts` (WHO, PAHO, NIH, MINSAL, NICE, Cochrane and similar). Sources appear under the answer. `WEB_SEARCH=off` turns it off. A person has to switch search on in the chat, and it is not offered in the patient space.
+**Search.** With `PROVIDER=claude` or an OpenRouter address the model can search the web when the person switches it on or asks for something recent. Medical questions stay on the sites in `server/trusted.ts` (WHO, PAHO, NIH, MINSAL, NICE, Cochrane and similar). `WEB_SEARCH=off` turns it off. With OpenRouter, requests go only to hosts that keep nothing.
 
 A model never draws a result. It calls a tool, the simulator computes, and the card on screen comes from the engine. References the model writes without having looked them up are marked as unchecked.
 

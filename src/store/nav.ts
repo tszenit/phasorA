@@ -7,7 +7,7 @@ import { useAccount, type Flow } from "./account";
 import { born, useChat } from "./chat";
 import { useStore, type Store } from "./index";
 import { Trail, type Entry, type Port, type Route, type Saved } from "./trail";
-import type { Discipline, Level, Params, View } from "./types";
+import { VIEWS, type Discipline, type Level, type Params, type View } from "./types";
 
 interface LabState { params: Params[Discipline]; discipline: Discipline; method: Store["method"]; viewMode: Store["viewMode"]; scenario: string | null }
 interface Place extends Route {
@@ -32,8 +32,8 @@ const id = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2
 const main = () => document.getElementById("main");
 const narrow = () => matchMedia("(max-width: 1023px)").matches;
 
-/** The patient space has no Lab: anything else lands on its home. */
-export const shownView = (space: Profile, view: View): View => (space === "patient" && view !== "account" && !SPACE_VIEWS.patient.includes(view) ? "home" : view);
+/** A view that belongs to another space lands on the chat. */
+export const shownView = (space: Profile, view: View): View => (view !== "account" && !SPACE_VIEWS[space].includes(view) && (space === "patient" || view === "assistant" || view === "experiments") ? "chat" : view);
 
 function describe(): Place {
   const s = useStore.getState();
@@ -102,7 +102,7 @@ function remember(): void {
   if (DEMO) return;
   try { sessionStorage.setItem(TRAIL, JSON.stringify(trail.save())); } catch { /* storage blocked: the browser still holds each entry */ }
   // What a patient was reading is not written down, only which part of the app
-  if (p && !p.step && !p.visitor && useAccount.getState().account) store.set(PLACE, p.space === "patient" ? { space: p.space, view: p.view } : { space: p.space, view: p.view, discipline: p.discipline, level: p.level, lesson: p.lesson, focus: p.focus, chat: p.chat });
+  if (p && !p.step && !p.visitor && useAccount.getState().account) store.set(PLACE, p.space === "patient" ? { at: Date.now(), space: p.space, view: p.view } : { at: Date.now(), space: p.space, view: p.view, discipline: p.discipline, level: p.level, lesson: p.lesson, focus: p.focus, chat: p.chat });
 }
 
 function sync(): void {
@@ -166,12 +166,13 @@ function changed(s: Store): void {
   queueMicrotask(sync);
 }
 
-/** Back one place. With nothing behind, the way out of any view is its space's home. */
+/** Back one place. With nothing behind, the way out of any view is a new chat. */
 export function back(): void {
   if (trail && trail.at > 0 && (useNav.getState().from || useAccount.getState().flow)) return step();
   replaceNext = true;
   useNav.setState({ layer: null });
-  useStore.getState().setView("home");
+  useChat.getState().open(null);
+  useStore.getState().setView("chat");
 }
 /** One step back. Where the page may not move its own history, the trail does it alone. */
 function step(): void {
@@ -212,11 +213,12 @@ const browser = {
 const memory = { push: () => undefined, replace: () => undefined, go: (delta: number) => { const to = (trail?.at ?? 0) + delta; queueMicrotask(() => { if (to >= 0) arrive(to, null); }); } };
 let port: Port<Place> = DEMO ? memory : browser;
 
-const VIEWS: readonly View[] = ["home", "guides", "visit", "exams", "account", "chat", "learn", "lab", "models", "applications"];
+/** Coming back within this time continues where the person was. Later, the app opens on a new chat. */
+const RECENT = 30 * 60_000;
 /** The last place of an earlier visit, when it belongs to the account now open. */
 function lastPlace(): Partial<Place> | null {
-  const p = store.get<Partial<Place> | null>(PLACE, null);
-  if (!p || !isProfile(p.space) || !VIEWS.includes(p.view as View) || p.space !== useChat.getState().profile) return null;
+  const p = store.get<(Partial<Place> & { at?: number }) | null>(PLACE, null);
+  if (!p || !(Date.now() - (p.at ?? 0) < RECENT) || !isProfile(p.space) || !VIEWS.includes(p.view as View) || p.space !== useChat.getState().profile) return null;
   const text = (v: unknown) => (typeof v === "string" ? v : null);
   return { space: p.space, view: p.view, lesson: text(p.lesson), focus: text(p.focus), chat: text(p.chat), ...(p.discipline && ["mri", "neuro", "bio"].includes(p.discipline) ? { discipline: p.discipline } : {}), ...(p.level && [1, 2, 3].includes(p.level) ? { level: p.level } : {}) };
 }
@@ -242,12 +244,11 @@ export function startNavigation(): void {
     if (last) show({ ...describe(), ...last } as Place);
     const here = describe();
     trail.start(here);
-    // The browser skips steps added before any touch, so home goes underneath at the first one
-    if (last && here.view !== "home") {
+    // The browser skips steps added before any touch, so a new chat goes underneath at the first one
+    if (last && (here.view !== "chat" || here.chat)) {
       seed = () => {
         if (!trail || trail.at !== 0 || trail.current?.route.key !== here.key) return;
-        const home: Place = { ...here, view: "home", lesson: null, focus: null, chat: null, layer: null, key: [here.space, "home", "", ""].join("/") };
-        trail.put(home);
+        trail.put({ ...here, view: "chat", lesson: null, focus: null, chat: null, layer: null, key: [here.space, "chat", "", ""].join("/") });
         trail.sync(describe());
         remember();
       };

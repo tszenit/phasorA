@@ -4,14 +4,16 @@
 
 ## Cuatro espacios
 
-| Espacio | Al entrar | Herramientas | Tono |
-|---|---|---|---|
-| Paciente | Ensayar una resonancia sin moverse, escuchar el ruido | Guías, Exámenes, Mi consulta, chat | Claro, letra grande, palabras simples |
-| Estudiante | Encontrar la falla de una imagen | 12 lecciones, Laboratorio, chat | Oscuro, acento lila |
-| Clínico | Escribir un caso y pedir ayuda al asistente | Exámenes, Casos, Laboratorio, chat | Oscuro, acento celeste |
-| Investigador | Predecir un resultado y comprobarlo | Laboratorio, Modelos, Casos, cuaderno con CSV, chat | Oscuro, acento turquesa |
+La app abre siempre en el chat. El espacio decide cómo responde y qué herramientas ofrece.
 
-La persona elige su espacio antes del chat. El aviso de emergencia y las guías no se cobran nunca.
+| Espacio | Para qué | Herramientas | Tono |
+|---|---|---|---|
+| Paciente | Entender y preparar consultas | Exámenes, Mi consulta, Guías, Especialidades, Memoria | Claro, letra grande, palabras simples |
+| Estudiante | Entender y practicar | 12 lecciones, ejercicio de fallas, Laboratorio, Especialidades, Memoria | Oscuro, acento lila |
+| Clínico | Ordenar un caso y redactar | Asistente, calculadoras, Exámenes, Laboratorio, Especialidades, Memoria | Oscuro, acento celeste |
+| Investigador | Probar hipótesis | Experimentos, Laboratorio, Modelos, Especialidades, Memoria | Oscuro, acento turquesa |
+
+Cualquiera puede mirar el chat de un espacio. Para escribir en Estudiante, Clínico o Investigador hace falta su plan. El aviso de emergencia y las guías no se cobran nunca.
 
 ## Planes
 

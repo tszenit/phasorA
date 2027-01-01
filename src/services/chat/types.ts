@@ -43,7 +43,11 @@ export type Card =
   | { kind: "differential"; differential: Differential }
   | { kind: "note"; note: Note }
   | { kind: "calc"; id: string; values: CalcInput }
-  | { kind: "triage"; triage: Triage };
+  | { kind: "triage"; triage: Triage }
+  /** Something to remember: saved only when the person says so */
+  | { kind: "memory"; text: string; state: "ask" | "saved" | "no" | "secret" | "patient"; id?: string }
+  /** The list of what is saved, always as it is now */
+  | { kind: "memories" };
 
 export type Block =
   | { type: "text"; text: string }
@@ -59,11 +63,20 @@ export interface Message {
   attachments?: Attachment[];
   /** Raised by the screen that runs before the model */
   flags?: string[];
+  /** When and where it was written: the model is told both */
+  at?: number;
+  zone?: string;
+  /** Specialities this message opened */
+  opened?: string[];
+  /** It needs recent facts, and whether the search was there for it */
+  fresh?: "on" | "off";
   source?: Source;
   sources?: WebSource[];
   /** References in the answer that no tool returned */
   unchecked?: string[];
   error?: ChatError;
+  /** Answered by code alone: the time, a date, a sum or the memory */
+  exact?: boolean;
   /** The model failed and the fixed rules answered instead */
   rules?: boolean;
   /** The answer hit the length limit */

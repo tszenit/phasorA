@@ -16,7 +16,7 @@ export const de: Dictionary = {
     disciplines: "Fachgebiete", mri: "Medizinische Bildgebung", neuro: "Neuroengineering", bio: "Biomechanik",
     mriShort: "Bildgebung", neuroShort: "Neuro", bioShort: "Biomech.",
     level: "Stufe", language: "Sprache",
-    levels: { 1: "Einstieg", 2: "Engineering", 3: "Forschung" },
+    levels: { 1: "Grundlagen", 2: "Mittel", 3: "Fortgeschritten" },
     levelHints: {
       1: "Wenige Regler, einfache Sprache, keine schweren Gleichungen",
       2: "Gleichungen, echte Parameter, editierbarer Code und Metriken",
@@ -54,7 +54,7 @@ export const de: Dictionary = {
     pulse: "Pulssequenz", telemetry: "Signaltelemetrie und SNR", membrane: "Kardiales Aktionspotenzial", airway: "Atemwegsdruck",
   },
   code: {
-    synced: "Mit dem Simulator synchronisiert", edited: "Lokale Änderungen", readOnly: "Auf Stufe 1 nur lesbar",
+    synced: "Mit dem Simulator synchronisiert", edited: "Lokale Änderungen", readOnly: "In der einfachen Ansicht nur lesbar",
     hint: "Ändern Sie die Konstanten am Anfang: Der Simulator folgt.", editor: "Skript-Editor",
   },
   mri: {

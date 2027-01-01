@@ -1,5 +1,5 @@
 import { isProfile, type Profile } from "../data/profiles";
-import type { Lang, View } from "../store/types";
+import { VIEWS, type Lang, type View } from "../store/types";
 
 export type Platform = "ios" | "ipados" | "android" | "windows" | "web";
 export type EntryStep = "welcome" | "account" | "space" | "plan" | "pay" | "ready";
@@ -18,7 +18,7 @@ function read(): Demo | null {
   const space = q.get("space");
   return {
     space: isProfile(space) ? space : undefined,
-    view: one("view", ["home", "guides", "visit", "exams", "chat", "learn", "lab", "models", "applications", "account"] as const),
+    view: one("view", VIEWS),
     step: one("step", ["welcome", "account", "space", "plan", "pay", "ready"] as const),
     platform: one("platform", ["ios", "ipados", "android", "windows", "web"] as const),
     lang: one("lang", ["en", "es", "de"] as const),

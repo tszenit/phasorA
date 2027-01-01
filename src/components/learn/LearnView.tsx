@@ -8,10 +8,13 @@ import { store } from "../../services/demo";
 import { useStore } from "../../store";
 import type { Discipline, Level, Params } from "../../store/types";
 import { Button, cx, Equation } from "../ui";
+import { Challenge } from "./Challenge";
 import { Experiment } from "./experiments";
 
 const KEY = "phasora.lessons";
-export const readDone = (): string[] => {
+/** Stands among the lessons, so the way back treats it as one of them */
+const PRACTICE = "practice";
+const readDone = (): string[] => {
   const v = store.get<unknown>(KEY, []);
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 };
@@ -52,7 +55,6 @@ function Question({ lesson, done, onDone }: { lesson: Lesson; done: boolean; onD
 export function LearnView() {
   const { t, pick } = useI18n();
   const discipline = useStore((s) => s.discipline);
-  const level = useStore((s) => s.level);
   const chosen = useStore((s) => s.lesson);
   const setLesson = useStore((s) => s.setLesson);
   const loadScenario = useStore((s) => s.loadScenario);
@@ -60,7 +62,8 @@ export function LearnView() {
   const [patches, setPatches] = useKept<Record<string, Partial<Params[Discipline]>>>("learn.patches", {});
 
   const list = LESSONS.filter((l) => l.discipline === discipline);
-  const lesson = list.find((l) => l.id === chosen) ?? list.find((l) => l.level === level) ?? list[0];
+  const lesson = list.find((l) => l.id === chosen) ?? list[0];
+  const practising = chosen === PRACTICE && discipline === "mri";
   const index = list.indexOf(lesson);
   const patch = patches[lesson.id];
   const p = useMemo(() => resolve(lesson.discipline, { ...lesson.scenario.patch, ...patch }), [lesson, patch]);
@@ -87,12 +90,12 @@ export function LearnView() {
         <ol className="mt-4 space-y-4 max-lg:flex max-lg:gap-2 max-lg:space-y-0 max-lg:overflow-x-auto max-lg:pb-1">
           {([1, 2, 3] as Level[]).map((n) => (
             <li key={n} className="max-lg:contents">
-              <h3 className={cx("mb-1 text-xs max-lg:hidden", n === level ? "text-primary" : "text-secondary")}>{t.nav.level} {n} · {t.nav.levels[n]}</h3>
+              <h3 className={cx("mb-1 text-xs max-lg:hidden", "text-secondary")}>{t.nav.levels[n]}</h3>
               <ol className="space-y-0.5 max-lg:contents">
                 {list.filter((l) => l.level === n).map((l) => (
                   <li key={l.id} className="max-lg:shrink-0">
-                    <button type="button" aria-current={l === lesson ? "page" : undefined} onClick={() => go(l.id)}
-                      className={cx("flex w-full items-start gap-2 rounded-md px-2.5 py-2 text-left text-sm leading-snug transition-colors max-lg:h-full max-lg:w-48 max-lg:border", l === lesson ? "bg-elevated text-primary" : "text-secondary hover:bg-panel hover:text-primary")}>
+                    <button type="button" aria-current={l === lesson && !practising ? "page" : undefined} onClick={() => go(l.id)}
+                      className={cx("flex w-full items-start gap-2 rounded-md px-2.5 py-2 text-left text-sm leading-snug transition-colors max-lg:h-full max-lg:w-48 max-lg:border", l === lesson && !practising ? "bg-elevated text-primary" : "text-secondary hover:bg-panel hover:text-primary")}>
                       <span className="min-w-0 flex-1">{pick(l.title)}</span>
                       {done.includes(l.id) && <CircleCheck size={14} className="mt-0.5 shrink-0 text-teal" aria-label={t.learn.completed} />}
                     </button>
@@ -101,9 +104,16 @@ export function LearnView() {
               </ol>
             </li>
           ))}
+          {discipline === "mri" && (
+            <li className="max-lg:order-first max-lg:shrink-0">
+              <h3 className="mb-1 text-xs text-secondary max-lg:hidden">{t.spaces.nav.practise}</h3>
+              <button type="button" aria-current={practising ? "page" : undefined} onClick={() => go(PRACTICE)} className={cx("flex w-full items-start gap-2 rounded-md px-2.5 py-2 text-left text-sm leading-snug transition-colors max-lg:h-full max-lg:w-48 max-lg:border", practising ? "bg-elevated text-primary" : "text-secondary hover:bg-panel hover:text-primary")}>{t.spaces.student.challenge}</button>
+            </li>
+          )}
         </ol>
       </nav>
 
+      {practising ? <div className="min-w-0 xl:col-span-2"><Challenge /></div> : <>
       <article className="min-w-0 max-w-[62ch]" key={lesson.id}>
         <p className="text-xs text-secondary">{t.learn.lesson(index + 1, list.length)} · {t.nav.levels[lesson.level]} · {t.learn.minutes(lesson.minutes)}</p>
         <h1 className="mt-2 text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.02em]">{pick(lesson.title)}</h1>
@@ -111,7 +121,7 @@ export function LearnView() {
         <div className="mt-4 space-y-3.5 text-[0.9375rem] leading-[1.65] text-[#C3C9D2]">
           {pick(lesson.body).map((b, i) => <p key={i}><Rich text={b} /></p>)}
         </div>
-        {lesson.equation && level > 1 && <Equation tex={lesson.equation} className="mt-4 border bg-panel text-sm" />}
+        {lesson.equation && <Equation tex={lesson.equation} className="mt-4 border bg-panel text-sm" />}
         <div className="mt-6"><Question key={lesson.id} lesson={lesson} done={done.includes(lesson.id)} onDone={() => complete(lesson.id)} /></div>
         <div className="mt-4 flex justify-between gap-2 border-t pt-4 max-xl:hidden">
           <Button variant="ghost" disabled={index === 0} onClick={() => go(list[index - 1].id)}><ArrowLeft size={14} />{t.actions.back}</Button>
@@ -138,6 +148,7 @@ export function LearnView() {
           <Button disabled={index === list.length - 1} onClick={() => go(list[index + 1].id)}>{t.actions.next}<ArrowRight size={14} /></Button>
         </div>
       </aside>
+      </>}
     </div>
   );
 }

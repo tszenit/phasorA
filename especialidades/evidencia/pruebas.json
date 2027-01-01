@@ -1,0 +1,11 @@
+{
+  "abre": [
+    {"espacio": "researcher", "mensaje": "Busca estudios sobre reconstrucción de MRI con deep learning"},
+    {"espacio": "clinician", "mensaje": "¿Qué evidencia hay para SGLT2 en insuficiencia cardíaca?"},
+    {"espacio": "student", "mensaje": "Find a meta-analysis on sleep and memory"}
+  ],
+  "no-abre": [
+    {"espacio": "patient", "mensaje": "hola"},
+    {"espacio": "researcher", "mensaje": "¿qué hora es en Tokio?"}
+  ]
+}

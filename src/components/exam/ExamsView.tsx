@@ -8,7 +8,7 @@ import { useKept } from "../../services/kept";
 import { useStore } from "../../store";
 import { useChat } from "../../store/chat";
 import { useExams } from "../../store/exams";
-import { useAsk } from "../home/AskBar";
+import { useAsk } from "../chat/useAsk";
 import { Button, cx, Segmented } from "../ui";
 import { ACCEPT, namesOf, problemText } from "./attach";
 import { FlagTag } from "./FlagTag";

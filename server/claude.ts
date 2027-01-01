@@ -4,19 +4,15 @@ import { systemPrompt } from "../src/services/chat/prompt";
 import { toolSpecs } from "../src/services/chat/toolSpecs";
 import type { ToolCall, Turn, WebSource } from "../src/services/chat/types";
 import type { Config } from "./config";
+import { staysMedical } from "./compatible";
 import type { Provider } from "./protocol";
+import { TRUSTED } from "./trusted";
 
 type Param = Anthropic.Beta.Messages.BetaMessageParam;
 type Block = Anthropic.Beta.Messages.BetaContentBlockParam;
 
 /** Only blocks this app can have received; anything else a browser sends is dropped. */
 const REPLAY = new Set(["text", "thinking", "redacted_thinking", "tool_use", "fallback", "server_tool_use", "web_search_tool_result"]);
-
-/** Where a medical answer may look things up. Hospitals, public agencies, societies and databases; no shops, no forums. */
-export const TRUSTED = [
-  "who.int", "paho.org", "ncbi.nlm.nih.gov", "medlineplus.gov", "nih.gov", "cdc.gov", "fda.gov", "ema.europa.eu", "ecdc.europa.eu", "cochranelibrary.com", "cochrane.org", "nice.org.uk", "sign.ac.uk",
-  "minsal.cl", "ispch.cl", "supersalud.gob.cl", "awmf.org", "escardio.org", "acc.org", "heart.org", "rsna.org", "radiologyinfo.org", "acr.org", "esr.org", "radiopaedia.org", "idsociety.org", "diabetesjournals.org", "kdigo.org", "goldcopd.org", "ginasthma.org",
-];
 
 /** Pages the search returned, for the list of sources under the answer. */
 export function sourcesOf(content: Anthropic.Beta.Messages.BetaContentBlock[]): WebSource[] {
@@ -54,7 +50,7 @@ export function claude(config: Config, client = new Anthropic({ maxRetries: 2 })
         system: systemPrompt(ask.profile, ask.lang),
         tools: [
           ...toolSpecs(ask.profile, config.literature).map((s) => ({ name: s.name, description: s.description, input_schema: s.inputSchema, eager_input_streaming: true })),
-          ...(ask.web && config.web ? [{ type: "web_search_20260318" as const, name: "web_search" as const, max_uses: 5, allowed_domains: TRUSTED, allowed_callers: ["direct" as const] }] : []),
+          ...(ask.web && config.web ? [{ type: "web_search_20260318" as const, name: "web_search" as const, max_uses: 5, ...(staysMedical(ask.turns) ? { allowed_domains: TRUSTED } : {}), allowed_callers: ["direct" as const] }] : []),
         ],
         ...(ask.last ? { tool_choice: { type: "none" as const } } : {}),
         messages: content.length ? [...messages, { role: "assistant", content: content as Block[] }] : messages,

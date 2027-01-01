@@ -1,6 +1,5 @@
 import { ArrowRight, Check, Flame, FlaskConical, X } from "lucide-react";
-import { useMemo, useState } from "react";
-import { LESSONS } from "../../data/lessons";
+import { useMemo } from "react";
 import type { Diagnosis } from "../../engines/mri/bench";
 import type { MriParams } from "../../engines/mri/types";
 import { useI18n } from "../../i18n";
@@ -11,16 +10,15 @@ import { useSweep } from "../../services/sandbox";
 import { useStore } from "../../store";
 import { useAccount } from "../../store/account";
 import { displayMax, ImageCanvas } from "../lab/ImageCanvas";
-import { readDone } from "../learn/LearnView";
 import { Button, cx } from "../ui";
-import { AskBar } from "./AskBar";
 
 const KEY = "phasora.challenge";
 interface Score { day: number; turn: number; right: number; total: number; streak: number }
 
 const job = (params: MriParams) => ({ kind: "mri" as const, params, methods: ["cs" as const], fast: false });
 
-function Challenge() {
+/** An exam with one fault: the student names it and the simulator repairs it. */
+export function Challenge() {
   const { t } = useI18n();
   const x = t.spaces.student;
   const loadScenario = useStore((s) => s.loadScenario);
@@ -62,7 +60,7 @@ function Challenge() {
         {answered && after && <div className="step-in">{show(after, item.repaired, x.repaired)}</div>}
       </div>
       <div>
-        <h2 id="challenge" className="title-xl text-balance">{x.challenge}</h2>
+        <h1 id="challenge" className="title-lg text-balance">{x.challenge}</h1>
         <p className="mt-3 text-base text-secondary">{x.body}</p>
         <div role="group" aria-label={x.question} className="mt-5 grid gap-2">
           {options.map((d) => {
@@ -90,54 +88,5 @@ function Challenge() {
         {score.total > 0 && <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-secondary"><span>{x.score(score.right, score.total)}</span>{score.streak > 1 && <span className="flex items-center gap-1.5 font-medium text-teal"><Flame size={15} aria-hidden="true" />{x.streak(score.streak)}</span>}</p>}
       </div>
     </section>
-  );
-}
-
-export default function StudentHome() {
-  const { t, pick } = useI18n();
-  const x = t.spaces.student;
-  const go = useAccount((s) => s.go);
-  const openItem = useStore((s) => s.openItem);
-  const setDiscipline = useStore((s) => s.setDiscipline);
-  const [done] = useState(() => (DEMO ? ["k-space", "speed", "rhythm"] : readDone()));
-  const open = (id: string) => {
-    const lesson = LESSONS.find((l) => l.id === id);
-    if (lesson) go("learn", () => { setDiscipline(lesson.discipline); openItem("learn", id); });
-  };
-  return (
-    <div className="mx-auto max-w-[1280px] space-y-12 px-4 py-6 sm:px-8 sm:py-9">
-      <h1 className="sr-only">{t.spaces.nav.home}</h1>
-      <Challenge />
-      <section aria-labelledby="path">
-        <h2 id="path" className="title-lg">{x.path}</h2>
-        <p className="mt-1.5 text-base text-secondary">{x.pathBody}</p>
-        <div className="mt-5 grid gap-x-10 gap-y-8 md:grid-cols-3">
-          {(["mri", "neuro", "bio"] as const).map((d) => {
-            const list = LESSONS.filter((l) => l.discipline === d);
-            const next = list.find((l) => !done.includes(l.id));
-            return (
-              <div key={d}>
-                <h3 className="font-semibold">{t.nav[d]}</h3>
-                <ol className="relative mt-2">
-                  {list.map((l, i) => {
-                    const ok = done.includes(l.id);
-                    return (
-                      <li key={l.id} className="relative">
-                        {i < list.length - 1 && <span aria-hidden="true" className={cx("absolute top-9 bottom-[-12px] left-[13px] w-0.5", ok ? "bg-teal" : "bg-hairline")} />}
-                        <button type="button" onClick={() => open(l.id)} className="group flex min-h-14 w-full items-center gap-3 rounded-lg py-1.5 pr-2 text-left hover:bg-elevated">
-                          <span className={cx("z-10 grid size-7 shrink-0 place-items-center rounded-full border-2 text-xs font-semibold", ok ? "border-teal bg-teal text-canvas" : l === next ? "border-teal bg-canvas text-teal" : "border-strong bg-canvas text-secondary")}>{ok ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : i + 1}</span>
-                          <span className="min-w-0"><span className={cx("block text-[0.9375rem] leading-snug", l === next && "font-semibold")}>{pick(l.title)}</span><span className="text-xs text-secondary">{ok ? x.done : t.learn.minutes(l.minutes)}</span></span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-      <AskBar placeholder={x.ask} />
-    </div>
   );
 }

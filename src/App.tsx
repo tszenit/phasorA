@@ -1,7 +1,8 @@
 import { X } from "lucide-react";
 import { Component, lazy, Suspense, useEffect, type ReactNode } from "react";
-import { BottomNav, Header, Rail, viewName } from "./components/layout/Header";
-import { LabView } from "./components/lab/LabView";
+import { Header, viewName } from "./components/layout/Header";
+import { Sidebar } from "./components/layout/Sidebar";
+import { LabView, useCases } from "./components/lab/LabView";
 import { Button } from "./components/ui";
 import { BRAND } from "./data/brand";
 import { dictionaries, useI18n } from "./i18n";
@@ -16,7 +17,10 @@ import type { View } from "./store/types";
 
 const ChatView = lazy(() => import("./components/chat/ChatView").then((m) => ({ default: m.ChatView })));
 const Entry = lazy(() => import("./components/entry/Entry").then((m) => ({ default: m.Entry })));
-const HomeView = lazy(() => import("./components/home/HomeView").then((m) => ({ default: m.HomeView })));
+const SkillsView = lazy(() => import("./components/skills/SkillsView").then((m) => ({ default: m.SkillsView })));
+const MemoryView = lazy(() => import("./components/skills/MemoryView").then((m) => ({ default: m.MemoryView })));
+const AssistantView = lazy(() => import("./components/clinic/AssistantView").then((m) => ({ default: m.AssistantView })));
+const ExperimentsView = lazy(() => import("./components/lab/ExperimentsView").then((m) => ({ default: m.ExperimentsView })));
 const GuidesView = lazy(() => import("./components/patient/GuidesView").then((m) => ({ default: m.GuidesView })));
 const VisitView = lazy(() => import("./components/patient/VisitView").then((m) => ({ default: m.VisitView })));
 const ExamsView = lazy(() => import("./components/exam/ExamsView").then((m) => ({ default: m.ExamsView })));
@@ -57,7 +61,7 @@ function Toast() {
     return () => clearTimeout(id);
   }, [toast, dismiss]);
   return (
-    <div role="status" aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4 ${chat ? "top-[72px] max-md:top-[124px]" : "bottom-6 max-md:bottom-20"}`}>
+    <div role="status" aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4 ${chat ? "top-[72px]" : "bottom-6"}`}>
       {toast && (
         <div key={toast.id} className="toast pointer-events-auto flex max-w-[min(560px,100%)] items-start gap-3 rounded-lg border border-strong bg-elevated py-2.5 pr-2 pl-4 text-sm shadow-[var(--shadow-pop)]">
           <div className="min-w-0 self-center">
@@ -100,6 +104,8 @@ export function App() {
   const view: View = shownView(profile, wanted);
   const verdict = visitor || isOpen(view, profile) ? "ok" : canUse(account, profile);
   const entry = flow !== null;
+  const [cases] = useCases();
+  const docked = !visitor && (view !== "lab" || cases);
   useEffect(() => {
     const root = document.documentElement;
     root.lang = lang;
@@ -113,26 +119,25 @@ export function App() {
   // The lab solves the active discipline the first time it is shown
   useEffect(() => {
     const s = useStore.getState();
-    if (!entry && verdict === "ok" && view === "lab" && !s.results[discipline] && s.run[discipline].status !== "running") s.simulate(true);
-  }, [view, discipline, entry, verdict]);
+    if (!entry && verdict === "ok" && view === "lab" && !cases && !s.results[discipline] && s.run[discipline].status !== "running") s.simulate(true);
+  }, [view, discipline, entry, verdict, cases]);
   if (flow) return <><Boundary reset={flow.step}><Suspense fallback={null}><Entry /></Suspense></Boundary><Toast /></>;
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-dvh">
       <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }} className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-canvas focus:not-sr-only focus:absolute focus:top-2 focus:left-2">{t.nav.skip}</a>
-      <Header />
-      <div className="flex min-h-0 flex-1">
-        {!visitor && <Rail />}
+      {!visitor && <Sidebar docked={docked} />}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Header docked={docked} />
         <main id="main" tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto focus:outline-none">
           <Boundary reset={`${view}/${discipline}/${profile}`}>
             <Suspense fallback={null}>
               {verdict !== "ok" ? <Gate verdict={verdict} />
-                : view === "home" ? <HomeView key={profile} /> : view === "guides" ? <GuidesView /> : view === "visit" ? <VisitView /> : view === "exams" ? <ExamsView /> : view === "account" ? <AccountView />
+                : view === "skills" ? <SkillsView /> : view === "memory" ? <MemoryView /> : view === "assistant" ? <AssistantView /> : view === "experiments" ? <ExperimentsView /> : view === "guides" ? <GuidesView /> : view === "visit" ? <VisitView /> : view === "exams" ? <ExamsView /> : view === "account" ? <AccountView />
                   : view === "chat" ? <ChatView /> : view === "lab" ? <LabView /> : view === "learn" ? <LearnView /> : view === "models" ? <ModelsView /> : <ApplicationsView />}
             </Suspense>
           </Boundary>
         </main>
       </div>
-      {!visitor && <BottomNav />}
       <Toast />
     </div>
   );

@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { canExtra, canUse, OFFER, perMonth, pesos, PLAN_IDS, PLANS, planOf, saving, total, TRIAL_DAYS, type Account, type PlanId } from "../src/data/plans";
 import { PROFILES } from "../src/data/profiles";
-import { SPACE_VIEWS } from "../src/data/spaces";
+import { isOpen, SPACE_VIEWS } from "../src/data/spaces";
+import { shownView } from "../src/store/nav";
 import { spacesDe } from "../src/i18n/spaces/de";
 import { spacesEn } from "../src/i18n/spaces/en";
 import { spacesEs } from "../src/i18n/spaces/es";
 import { DIAGNOSES } from "../src/engines/mri/bench";
-import { DEFAULT_MRI } from "../src/data/parameters";
-import { acquire } from "../src/engines/mri/mriEngine";
-import { buildUp } from "../src/services/buildup";
 import { challenge } from "../src/services/challenge";
 import { toCsv } from "../src/services/notebook";
 
@@ -50,9 +48,15 @@ describe("plans", () => {
 });
 
 describe("spaces", () => {
-  it("starts each one at its own home, never at the chat", () => {
-    for (const p of PROFILES) { expect(SPACE_VIEWS[p][0]).toBe("home"); expect(SPACE_VIEWS[p].at(-1)).toBe("chat"); }
+  it("opens every one on the chat, each with its own tools", () => {
+    for (const p of PROFILES) { expect(SPACE_VIEWS[p][0]).toBe("chat"); expect(SPACE_VIEWS[p]).toEqual(expect.arrayContaining(["skills", "memory"])); }
     expect(new Set(PROFILES.map((p) => SPACE_VIEWS[p].join())).size).toBe(4);
+    expect(shownView("patient", "lab")).toBe("chat");
+    expect(shownView("student", "assistant")).toBe("chat");
+    expect(shownView("clinician", "assistant")).toBe("assistant");
+  });
+  it("lets anyone look at the chat, its specialities and its memory", () => {
+    for (const p of PROFILES) { for (const v of ["chat", "skills", "memory"] as const) expect(isOpen(v, p)).toBe(true); expect(isOpen("lab", p)).toBe(false); }
   });
   it("has the same texts in the three languages", () => {
     const shape = (v: unknown, at = ""): string[] => (typeof v === "object" && v !== null ? Object.entries(v).flatMap(([k, x]) => shape(x, `${at}.${k}`)) : [`${at}:${typeof v}`]);
@@ -78,16 +82,6 @@ describe("daily challenge", () => {
     const at = [0, 0, 0, 0];
     for (let t = 0; t < 400; t++) { const c = challenge(20_000 + (t >> 5), t); at[c.options.indexOf(c.item.diagnosis)]++; }
     for (const n of at) expect(n).toBeGreaterThan(60);
-  });
-});
-
-describe("k-space build-up", () => {
-  it("approaches the image as k-space fills and ends on it", () => {
-    const image = acquire({ ...DEFAULT_MRI, r: 1 }, { fast: true }).reference;
-    const frames = buildUp(image, 8);
-    const err = frames.map((f) => Math.sqrt(f.reduce((s, v, i) => s + (v - image[i]) ** 2, 0)));
-    for (let i = 1; i < err.length; i++) expect(err[i]).toBeLessThanOrEqual(err[i - 1] + 1e-9);
-    expect(err.at(-1)! / Math.hypot(...image.slice(0, 1), Math.sqrt(image.reduce((s, v) => s + v * v, 0)))).toBeLessThan(1e-4);
   });
 });
 

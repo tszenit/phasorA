@@ -1,3 +1,4 @@
+import { skillsOf } from "./skills";
 import { CALCULATORS } from "../../data/calculators";
 import { PROFILE_RULES, type Profile, type ToolName } from "../../data/profiles";
 
@@ -119,7 +120,35 @@ const SPECS: Record<ToolName, ToolSpec> = {
     description: `Computes a clinical formula or score in code and shows it with its source. Always use it instead of computing yourself. Pass every input: ask for the ones you do not have, never assume them. Inputs: ${CALCULATORS.map((x) => `${x.id}(${x.fields.map((f) => (f.kind === "number" ? `${f.key}${f.unit ? ` ${f.unit}` : ""}` : f.kind === "check" ? `${f.key} bool` : `${f.key} ${f.options.map((o) => o.value).join("|")}`)).join(", ")})`).join("; ")}.`,
     inputSchema: schema({ calculator: { type: "string", enum: CALCULATORS.map((x) => x.id) }, inputs: { type: "object", additionalProperties: true } }, ["calculator", "inputs"]),
   },
+  open_speciality: {
+    name: "open_speciality",
+    description: "Loads the working instructions of one speciality. Call it before answering a question that belongs to one and whose instructions are not already in the conversation. Not for everyday requests.",
+    inputSchema: schema({ id: text("Speciality") }, ["id"]),
+  },
+  remember: {
+    name: "remember",
+    description: "Proposes to save one lasting fact about the person, such as their name, studies or how they like answers. The app asks them and only they can save it, so never say that it is saved. Use it only for something they said about themselves that will help in later conversations. Never passwords, document numbers or data about another person.",
+    inputSchema: schema({ fact: text("The fact in one short sentence, in the person's language") }, ["fact"]),
+  },
+  work_out: {
+    name: "work_out",
+    description: "Exact arithmetic, dates and times computed by code. Use it for every sum, percentage, date difference or time in another city instead of doing it yourself. Clinical formulas go to calculate.",
+    inputSchema: schema({
+      expression: text("Arithmetic such as (12.5*3)/2, 15%*240 or sqrt(2). Decimal point, no thousands separators, no units"),
+      place: text("City or country whose current time is wanted"),
+      date: text("Starting date as YYYY-MM-DD. Empty means today"),
+      until: text("Date as YYYY-MM-DD: returns the days between both"),
+      add: { type: "integer", description: "Amount to add to the starting date, negative to subtract" },
+      unit: { type: "string", enum: ["day", "week", "month", "year"] },
+    }, []),
+  },
+};
+
+/** Only the specialities of this space, so a patient is never offered the clinical ones. */
+const opener = (profile: Profile): ToolSpec => {
+  const list = skillsOf(profile);
+  return { ...SPECS.open_speciality, description: `${SPECS.open_speciality.description} ${list.map((s) => `${s.id}: ${s.name.en}`).join("; ")}.`, inputSchema: schema({ id: { type: "string", enum: list.map((s) => s.id) } }, ["id"]) };
 };
 
 export const toolSpecs = (profile: Profile, literature: boolean): ToolSpec[] =>
-  PROFILE_RULES[profile].tools.filter((n) => literature || n !== "search_literature").map((n) => SPECS[n]);
+  PROFILE_RULES[profile].tools.filter((n) => literature || n !== "search_literature").map((n) => (n === "open_speciality" ? opener(profile) : SPECS[n]));

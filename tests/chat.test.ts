@@ -5,6 +5,7 @@ import { dictionaries } from "../src/i18n";
 import { references, uncheckedReferences } from "../src/services/chat/audit";
 import { searchLibrary } from "../src/services/chat/library";
 import { demoFor, localPlan, parseRequest } from "../src/services/chat/local";
+import { readIntent } from "../src/services/chat/everyday";
 import { systemPrompt } from "../src/services/chat/prompt";
 import { askPreview, events, previewTurns, type Preview } from "../src/services/chat/providers";
 import { toolSpecs } from "../src/services/chat/toolSpecs";
@@ -118,14 +119,22 @@ describe("answers without a language model", () => {
     expect(parseRequest("¿Cómo construye el espacio-k una imagen?")).toBeNull();
     expect(parseRequest("hello")).toBeNull();
   });
-  it("answers every suggested question of every profile", async () => {
-    for (const lang of LANGS) for (const p of PROFILES) for (const q of dictionaries[lang].chat.profiles[p].starters) {
-      if (/PhasorNet/.test(q)) continue; // covered above, slow without a worker
+  it("offers without a model only what it can answer without one", async () => {
+    const clock = { now: new Date("2027-01-01T15:00:00Z"), zone: "America/Santiago" };
+    for (const lang of LANGS) for (const p of PROFILES) for (const q of dictionaries[lang].chat.profiles[p].offline) {
+      if (readIntent(q, lang, clock)) continue;
       const plan = await localPlan(q, p, lang, null);
-      expect(plan.some((s) => s.card || s.tool), `${lang} ${p}: ${q}`).toBe(true);
+      expect(plan.some((s) => s.card || s.tool || (s.text ?? "").includes("http")), `${lang} ${p}: ${q}`).toBe(true);
       if (p === "patient") expect(plan.some((s) => s.card?.kind === "visit"), q).toBe(false);
     }
   }, 60_000);
+  it("suggests different questions to each person, and not only about scans", () => {
+    for (const lang of LANGS) {
+      const all = PROFILES.flatMap((p) => dictionaries[lang].chat.profiles[p].starters);
+      expect(new Set(all).size).toBe(16);
+      expect(all.filter((q) => /MRI|MRT|resonancia/i.test(q)).length).toBeLessThanOrEqual(2);
+    }
+  });
   it("gives priority to urgent signs", async () => {
     expect((await localPlan("me duele el pecho", "patient", "es", "emergency")).length).toBe(1);
     expect((await localPlan("me duele la rodilla hace un mes", "patient", "es", null))[1].card?.kind).toBe("triage");

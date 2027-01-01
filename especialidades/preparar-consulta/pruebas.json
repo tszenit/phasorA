@@ -1,0 +1,11 @@
+{
+  "abre": [
+    {"espacio": "patient", "mensaje": "Tengo hora con el cardiólogo el martes, ¿qué le pregunto al médico?"},
+    {"espacio": "patient", "mensaje": "¿Cómo me preparo para una colonoscopía?"},
+    {"espacio": "patient", "mensaje": "Help me get ready for my doctor's appointment"}
+  ],
+  "no-abre": [
+    {"espacio": "patient", "mensaje": "cuéntame un chiste"},
+    {"espacio": "student", "mensaje": "hazme un quiz"}
+  ]
+}

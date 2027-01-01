@@ -2,7 +2,7 @@
 
 ## La apuesta
 
-No competir en todo. Ser la IA médica que **comprueba antes de afirmar**: propone, simula, muestra el resultado y dice qué la refutaría. Se parte por resonancia, donde la física permite comprobar.
+Responder cualquier cosa, como un asistente general, y ser la mejor en medicina: **comprobar antes de afirmar**, con el código a cargo de lo que no puede fallar y especialidades escritas y revisadas por profesionales.
 
 ## Etapas
 
@@ -12,6 +12,8 @@ No competir en todo. Ser la IA médica que **comprueba antes de afirmar**: propo
 | 2. Chat y benchmark | Chat con cuatro perfiles y PhasorA-Bench 0.1. Hecho, sin modelo medido | Medir al menos tres modelos en semillas privadas |
 | 2,5. Entrada y espacios | Cuentas y planes simulados, cuatro espacios, prototipo por dispositivo. Hecho | Diez personas de cada espacio la prueban sin ayuda |
 | 2,7. Asistente y exámenes | Asistente clínico, lectura asistida de exámenes, calculadoras, datos del reloj importados. Hecho, sin validar | Profesionales revisan 50 casos y anotan cada error |
+| 2,9. Asistente general | La app abre en el chat. Hora, cálculos y memoria por código, doce especialidades, buscador. Hecho, sin modelo propio encendido | Aprobar los 100 mensajes cotidianos (`npm run bench -- everyday`) con el modelo elegido, y revisión profesional de las especialidades |
+| 2,95. Guías chilenas | Guías MINSAL y GES con cita de página exacta, y una prueba pública | Toda cita lleva a la página correcta |
 | 3. Datos reales | Reconstrucción con fastMRI, casos con imágenes, varias bobinas | Los resultados del simulador se mantienen en datos reales |
 | 4. Investigación | Trabajo con un laboratorio, preimpreso y benchmark abierto | Revisión externa |
 | 5. Modelo propio | Ajustar un modelo abierto con los casos y el verificador. Detalle en [MODELO.md](MODELO.md): servidor, conversaciones borrador y entrenamiento listos; faltan revisores | Supera al modelo general del que parte |

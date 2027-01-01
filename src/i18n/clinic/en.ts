@@ -40,7 +40,7 @@ export const clinicEn = {
       order: ["Order the case", "Order this case: summary, active problems, what is missing and what cannot wait."], differential: ["Differential", "Build a prioritised differential for this case."], soap: ["Clinical note", "Write a SOAP note with these facts."],
       patient: ["Instructions for the patient", "Write the instructions for the patient in plain words."], referral: ["Referral letter", "Write a referral letter with these facts."], evidence: ["Evidence", "Which evidence and guidelines apply to this case, and how strong are they?"],
     } as Record<string, [string, string]>,
-    scrubbed: (n: number) => `Identifying details removed before sending: ${n}`, empty: "Write the case or attach an exam first.", bench: "Physiology bench", noModel: "These tasks need the language model. Without it, calculators and the bench below still work.",
+    scrubbed: (n: number) => `Identifying details removed before sending: ${n}`, empty: "Write the case or attach an exam first.", bench: "Physiology bench", noModel: "These tasks need the AI connected. Without it, the calculators still work.",
     calculators: "Calculators", calculator: "Calculator", source: "Source",
   },
   attach: { pictures: (n: number) => `${n} pictures`, add: "Attach an exam or picture", remove: "Remove", notice: "The model will receive these files. Check that they show no names.", gone: "Picture not kept", reading: "Reading files…" },

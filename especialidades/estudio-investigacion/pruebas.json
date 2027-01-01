@@ -1,0 +1,11 @@
+{
+  "abre": [
+    {"espacio": "student", "mensaje": "Hazme un plan de estudio para el certamen de biofísica"},
+    {"espacio": "student", "mensaje": "Hazme un quiz de contraste"},
+    {"espacio": "researcher", "mensaje": "¿Qué tamaño muestral necesito para mi tesis?"}
+  ],
+  "no-abre": [
+    {"espacio": "student", "mensaje": "gracias"},
+    {"espacio": "patient", "mensaje": "tengo tos"}
+  ]
+}

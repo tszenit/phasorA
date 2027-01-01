@@ -166,36 +166,20 @@
 }
 
 @layer components {
-  .nav-rail { width: 94px; }
-  .nav-item { display: flex; color: var(--text-secondary); transition: color 150ms, background-color 150ms; }
-  .nav-item:hover, .nav-item.is-on { color: var(--text-primary); }
-  .nav-icon { display: grid; place-items: center; flex: none; transition: background-color 180ms var(--ease-out); }
-  .nav-item.is-on .nav-icon { color: var(--accent-teal); }
-  .nav-side { position: relative; flex-direction: column; align-items: center; gap: 4px; min-height: 60px; padding: 9px 4px; justify-content: center; border-radius: 10px; font-size: 0.75rem; line-height: 1.1; text-align: center; font-weight: 500; }
-  .nav-side:hover { background: var(--bg-elevated); }
-  .nav-side.is-on { background: var(--bg-elevated); }
-  .nav-tab { min-width: 0; min-height: 60px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 2px; font-size: 0.75rem; line-height: 1.15; font-weight: 500; }
-  .nav-tab .nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .nav-bar { padding-bottom: env(safe-area-inset-bottom); }
-  @media (min-width: 1280px) {
-    .nav-rail:not(.is-compact) { width: 212px; }
-    .nav-rail:not(.is-compact) .nav-side { flex-direction: row; justify-content: flex-start; min-height: 44px; gap: 12px; padding: 8px 12px; font-size: 0.875rem; text-align: left; }
-  }
-
-  /* Android: the pill sits behind the icon */
-  [data-platform="android"] .nav-icon { width: 60px; height: 32px; border-radius: 16px; }
-  [data-platform="android"] .nav-item.is-on .nav-icon { background: var(--accent-teal-dim); }
-  [data-platform="android"] .nav-tab { min-height: 76px; }
-  [data-platform="android"] .nav-side, [data-platform="android"] .nav-side:hover { background: none; min-height: 68px; }
-  [data-platform="android"] .nav-bar { border-top-color: transparent; }
-  /* Apple: tinted item, no background; the bar floats over the home indicator */
-  [data-platform="ios"] .nav-item.is-on { color: var(--accent-teal); }
-  [data-platform="ios"] .nav-tab { min-height: 54px; }
-  /* Windows: a bar marks the current page, and the header doubles as the title bar */
-  [data-platform="windows"] .nav-side.is-on::before { content: ""; position: absolute; left: 0; top: 50%; height: 18px; width: 3px; margin-top: -9px; border-radius: 2px; background: var(--accent-teal); }
+  .nav-side { position: relative; color: var(--text-secondary); transition: color 150ms, background-color 150ms; }
+  .nav-side:hover, .nav-side.is-on { color: var(--text-primary); background: var(--bg-elevated); }
+  .nav-side.is-on { font-weight: 500; }
+  .nav-side.is-on svg { color: var(--accent-teal); }
+  .drawer { animation: drawer 220ms var(--ease-out); }
+  @keyframes drawer { from { transform: translateX(-24px); opacity: 0; } }
+  /* Android marks the page with a full pill, Windows with a bar on the left */
+  [data-platform="android"] .nav-side { border-radius: 24px; }
+  [data-platform="android"] .nav-side.is-on { background: var(--accent-teal-dim); }
   [data-platform="windows"] .nav-side { border-radius: 6px; }
+  [data-platform="windows"] .nav-side.is-on::before { content: ""; position: absolute; left: 0; top: 50%; height: 18px; width: 3px; margin-top: -9px; border-radius: 2px; background: var(--accent-teal); }
   @media (display-mode: window-controls-overlay) {
-    .app-header { padding-right: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px)); padding-left: env(titlebar-area-x, 0px); -webkit-app-region: drag; app-region: drag; }
+    .app-side { padding-top: min(env(titlebar-area-x, 0px), 28px); }
+    .app-header { padding-right: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px)); -webkit-app-region: drag; app-region: drag; }
     .app-header button, .app-header [role="menu"], .app-header [role="radiogroup"], .app-header input { -webkit-app-region: no-drag; app-region: no-drag; }
   }
 }

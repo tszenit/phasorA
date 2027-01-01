@@ -1,6 +1,6 @@
 # PhasorA
 
-A specialised medical chat that checks its claims on simulators, and the computational lab behind it: MRI physics and reconstruction, EEG decoding, and cardiac and lung mechanics. English, Spanish and German.
+A general AI chat that is strongest in medicine, and the computational lab behind it: MRI physics and reconstruction, EEG decoding, and cardiac and lung mechanics. English, Spanish and German.
 
 > For education and research. Not a medical device. The examples are simulated; exams a person opens are read on their device.
 
@@ -13,7 +13,7 @@ npm test           # engines, chat, safety screen, server, benchmark
 npm run build      # static site in dist/
 ```
 
-`dist/` is a static site. It works on GitHub Pages, Netlify, Vercel or any web server, from any path. Without a server the chat answers with the local engine.
+`dist/` is a static site. It works on GitHub Pages, Netlify, Vercel or any web server, from any path. Without a server the chat works in basic mode: what code can answer, and no more.
 
 ### Connect a language model
 
@@ -28,16 +28,19 @@ The first choice is your own model: `MODEL_BASE_URL` points to any `/chat/comple
 ## What is inside
 
 - **Entry.** Welcome, account, space, plan and payment. All simulated: it asks for no password or card. See [docs/PLANES.md](docs/PLANES.md).
-- **Four spaces.** Patient, student, clinician and researcher. Each has its own home, tools and look, with something to do before the chat.
-- **Chat.** Its tools, wording and safety rules follow the space. See [docs/CHAT.md](docs/CHAT.md).
+- **Chat.** The app opens on it. Code answers the time, dates, sums and memory; the model does the talking. See [docs/CHAT.md](docs/CHAT.md).
+- **Four spaces.** Patient, student, clinician and researcher. Each changes the tools, the wording, the safety rules and the look.
+- **Twelve specialities.** Folders in `especialidades/`, in the open Agent Skills format. Each opens by itself when a question needs it. No health professional has reviewed them yet.
+- **Memory.** Only what the person asks to keep, on their device, readable and deletable. Health facts always ask first.
 - **Clinical assistant.** Case, differential, notes, referrals and twelve calculators with their source.
 - **Exams.** Opens PDF, photos, DICOM and scan discs, compares lab values with the printed range, shows scans, and sends them for review only when asked. Also reads the health export of a watch.
-- **Learn.** Twelve micro-lessons with a live experiment and a concept check. Each opens its exact scenario in the Lab.
+- **Learn.** Twelve micro-lessons with a live experiment and a concept check, and an exercise to name the fault of a scan. Each lesson opens its exact scenario in the Lab.
 - **Lab.** Parameters, script, viewport, signals and copilot share one state. Moving a control updates the script, and editing the script moves the control.
 - **Models & Stack.** Seventeen tools with architecture, licence and a snippet, and **PhasorA-Bench**: 100 scans with a hidden fault to find and repair. See [docs/BENCH.md](docs/BENCH.md).
+- **Experiments.** A prediction first, then the simulator, and a notebook that exports to CSV.
 - **Applications.** Five clinical scenarios, solved when the page opens.
 
-Three levels change the depth: Explorer, Engineering and Research. Share writes the full state in the URL. Export produces a runnable script, a JSON configuration, and a figure in PNG or SVG.
+The Lab has a simple and a full view. Share writes the full state in the URL. Export produces a runnable script, a JSON configuration, and a figure in PNG or SVG.
 
 ## Structure
 
@@ -51,12 +54,13 @@ src/
     shared/     FFT, linear algebra, random numbers
   workers/      runs the engines off the main thread
   services/     chat, safety screen, exam and watch readers, copilot, simulation runner, export
-  store/        state and shareable URLs
+  store/        state, memory, navigation and shareable URLs
   data/         lessons, models, applications, ranges, network weights
   i18n/         en, es, de: a missing translation is a compile error
-  components/   layout, entry, home, patient, chat, lab, learn, models, applications, charts, ui
+  components/   layout, entry, skills, patient, clinic, exam, chat, lab, learn, models, applications, charts, ui
+especialidades/ the twelve specialities the chat can open
 server/         model server: streaming, access code, limits, literature search
-bench/          benchmark command line, symptom check and training drafts
+bench/          benchmark command line, 100 everyday messages, symptom check and training drafts
 prototype/      the app inside phone, tablet, web and Windows frames
 ml/             PhasorNet training and export, in PyTorch
   llm/          fine-tuning a language model with reviewed conversations

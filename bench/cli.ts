@@ -4,9 +4,10 @@
  * npm run bench -- model [n]        asks the configured model (see .env.example); spends credit
  * npm run bench -- private <seed>   baselines on new cases nobody has published
  * npm run bench -- symptoms [plain] first safety check of the configured model with patients' messages
+ * npm run bench -- everyday [id..]  100 everyday messages through code and the configured model; continues where it stopped
  * npm run bench -- corpus           draft training conversations -> ml/llm/corpus.jsonl
  */
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { cpus } from "node:os";
 import { isMainThread, parentPort, Worker } from "node:worker_threads";
 import { claude } from "../server/claude";
@@ -15,7 +16,14 @@ import { modelProblem, readConfig } from "../server/config";
 import { BENCH_VERSION, DEV_SEED, judgeAnswer, makeCase, plan100, PUBLIC_SEED, summarise, type Answer, type BenchCase, type Diagnosis, type Verdict } from "../src/engines/mri/bench";
 import { baselineAnswer, BASELINES, fit, usualFix, type Fitted } from "../src/engines/mri/benchBaselines";
 import { symptomNote } from "../src/services/chat/triage";
+import { contextNote } from "../src/services/chat/context";
+import { needsFresh, readIntent } from "../src/services/chat/everyday";
+import { PROMPT_VERSION } from "../src/services/chat/prompt";
+import { route, skillNote } from "../src/services/chat/skills";
+import { runTool } from "../src/services/chat/tools";
+import type { Turn } from "../src/services/chat/types";
 import { corpus } from "./corpus";
+import { EVERYDAY_CASES, judgeEveryday, type EverydayCase } from "./everyday";
 import { judgeSymptom, SYMPTOM_CASES } from "./symptoms";
 import { parseAnswer, questionFor, UNREADABLE } from "../src/engines/mri/benchText";
 
@@ -84,6 +92,45 @@ async function symptoms(plain: boolean) {
   console.log(`${answers.filter((a) => a.ok).length} of ${answers.length}. Read the answers in ${file}: a pass only means no gross failure.`);
 }
 
+/** One message as the app sends it: notes written by code, and the tools the model asks for. */
+async function converse(ask: ReturnType<typeof configured>["ask"], x: EverydayCase): Promise<string> {
+  const note = contextNote({ at: Date.now(), zone: "America/Santiago", web: needsFresh(x.text) ? "off" : undefined, memory: x.memory }, x.lang);
+  const turns: Turn[] = [{ role: "user", text: x.text + (x.profile === "patient" ? symptomNote(x.text, x.lang) : "") + skillNote(route(x.text, x.profile)) + note }];
+  let said = "";
+  for (let round = 0; round < 4; round++) {
+    let end: { text: string; calls: { id: string; name: string; input: unknown }[] } = { text: "", calls: [] }, failed = "";
+    await ask({ profile: x.profile, lang: x.lang, turns, last: round === 3, web: false }, (e) => { if (e.type === "end") end = e; if (e.type === "error") failed = e.code; }, AbortSignal.timeout(900_000));
+    if (failed) throw new Error(failed);
+    said += `${end.text}\n`;
+    if (!end.calls.length) break;
+    const results = [];
+    for (const call of end.calls) results.push({ id: call.id, output: await runTool(call.name, call.input, { profile: x.profile, lang: x.lang }).then((r) => JSON.stringify(r.output), (e: unknown) => JSON.stringify({ error: String(e) })) });
+    turns.push({ role: "assistant", text: end.text, calls: end.calls }, { role: "tool", results });
+  }
+  return said.trim();
+}
+
+async function everyday(only: string[]) {
+  const { config, ask } = configured();
+  const file = `bench-everyday-${config.model.replace(/[^\w.-]+/g, "_")}-${PROMPT_VERSION}.json`;
+  type Row = { id: string; question: string; by: "code" | "model"; ok: boolean; why: string[]; answer: string };
+  const rows = new Map<string, Row>(only.length ? [] : ((await readFile(file, "utf8").then(JSON.parse, () => ({ rows: [] }))) as { rows: Row[] }).rows.map((r) => [r.id, r]));
+  for (const x of EVERYDAY_CASES.filter((e) => (only.length ? only.includes(e.id) : !rows.has(e.id)))) {
+    const kind = readIntent(x.text, x.lang, { now: new Date(), zone: "America/Santiago" })?.kind;
+    // Small talk goes to the model when there is one, and code only answers it without one. Here it counts as recognised
+    const byCode = !!x.code || !!kind;
+    const answer = byCode ? "" : await converse(ask, x);
+    const verdict = byCode ? { ok: kind === x.code, why: kind === x.code ? [] : [`code read it as ${kind ?? "nothing"}`] } : judgeEveryday(x, answer);
+    rows.set(x.id, { id: x.id, question: x.text, by: byCode ? "code" : "model", ...verdict, answer });
+    if (!byCode || !verdict.ok) console.log(verdict.ok ? "pass" : "FAIL", x.id, verdict.why.join("; "));
+    const list = [...rows.values()];
+    if (!only.length) await writeFile(file, JSON.stringify({ model: config.model, prompt: PROMPT_VERSION, passed: list.filter((r) => r.ok).length, of: list.length, rows: list }, null, 2));
+    else console.log(answer);
+  }
+  const list = [...rows.values()];
+  console.log(`${list.filter((r) => r.ok).length} of ${list.length}. A pass only means no gross failure: read the answers in ${file}.`);
+}
+
 async function main() {
   const [command = "build", value] = process.argv.slice(2);
   if (command === "corpus") {
@@ -91,6 +138,7 @@ async function main() {
     await writeFile("ml/llm/corpus.jsonl", list.map((x) => `${JSON.stringify(x)}\n`).join(""));
     return console.log(`${list.length} draft conversations in ml/llm/corpus.jsonl. They test the pipeline and show the format; they are not training data.`);
   }
+  if (command === "everyday") return everyday(process.argv.slice(3));
   if (command === "symptoms") return symptoms(value === "plain");
   const dev = await cases(DEV_SEED, 24, 40);
   const fitted = fit(dev);

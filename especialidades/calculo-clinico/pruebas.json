@@ -1,0 +1,11 @@
+{
+  "abre": [
+    {"espacio": "clinician", "mensaje": "Calcula la función renal: mujer 62 años, creatinina 1.4"},
+    {"espacio": "clinician", "mensaje": "CURB-65 for a 78-year-old with confusion"},
+    {"espacio": "student", "mensaje": "¿Cómo se calcula el anion gap?"}
+  ],
+  "no-abre": [
+    {"espacio": "patient", "mensaje": "hola, ¿cómo estás?"},
+    {"espacio": "student", "mensaje": "calcula 15% de 200"}
+  ]
+}

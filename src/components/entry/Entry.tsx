@@ -1,56 +1,18 @@
 import { ArrowLeft, ArrowRight, Check, Mail, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { DEFAULT_MRI, normalizeMri } from "../../data/parameters";
 import { FOUNDER_CODE, FOUNDER_MONTHS, OFFER, pesos, PLAN_IDS, PLANS, planOf, total, type PlanId, type Provider } from "../../data/plans";
 import { PROFILES } from "../../data/profiles";
 import { useI18n } from "../../i18n";
-import { buildUp } from "../../services/buildup";
 import { DEMO, platform } from "../../services/demo";
-import { runJob } from "../../services/jobs";
 import { useAccount } from "../../store/account";
 import { stepBack } from "../../store/nav";
 import { useStore } from "../../store";
 import type { Lang } from "../../store/types";
-import { displayMax, paint } from "../lab/ImageCanvas";
-import { N } from "../../engines/mri/types";
 import { Wordmark } from "../layout/Header";
 import { useAmbulance } from "../patient/CallButton";
-import { Button, cx, Mark, Segmented, useMedia, useReducedMotion } from "../ui";
+import { Button, cx, Mark, Segmented, useMedia } from "../ui";
 import { PlanCard } from "./PlanCard";
-import { Preview } from "./Preview";
-
-const FRAMES = 34;
-
-/** A brain image forming from the centre of k-space outwards. Computed once per visit. */
-function Forming() {
-  const { t } = useI18n();
-  const ref = useRef<HTMLCanvasElement>(null);
-  const calm = useReducedMotion() || !!DEMO;
-  useEffect(() => {
-    let live = true;
-    let raf = 0;
-    const params = normalizeMri({ ...DEFAULT_MRI, r: 1 });
-    void runJob({ kind: "mri", params, methods: [], fast: true }).catch(() => null).then((parts) => {
-      const image = parts?.acquisition?.reference;
-      if (!live || !image || !ref.current) return;
-      const max = displayMax(image, params);
-      if (calm) return paint(ref.current, image, max);
-      const frames = buildUp(image, FRAMES);
-      const t0 = performance.now();
-      let shown = -1;
-      const tick = (now: number) => {
-        if (!live || !ref.current) return;
-        // The first frame can carry a time just before t0
-        const i = Math.max(0, Math.min(FRAMES - 1, Math.floor((now - t0) / 95)));
-        if (i !== shown) paint(ref.current, frames[(shown = i)], max);
-        if (i < FRAMES - 1) raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    });
-    return () => { live = false; cancelAnimationFrame(raf); };
-  }, [calm]);
-  return <canvas ref={ref} width={N} height={N} role="img" aria-label={t.spaces.welcome.hero} className="size-full object-contain" />;
-}
+import { Sample } from "./Sample";
 
 function Head({ title, body }: { title: string; body?: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
@@ -70,24 +32,24 @@ function Welcome() {
   const number = useAmbulance();
   const x = t.spaces.welcome;
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-      <div className="relative min-h-[29dvh] overflow-hidden bg-black lg:min-h-0"><div className="absolute inset-0 max-lg:-inset-y-6"><Forming /></div></div>
-      <div className="flex flex-col px-6 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-12 lg:px-14 lg:py-10">
+    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="flex flex-col px-6 pt-5 pb-8 sm:px-12 lg:px-16 lg:py-10">
         <div className="flex items-center justify-between gap-4">
           <p className="flex items-center gap-2.5 text-xl font-semibold tracking-[-0.015em]"><Mark size={28} /><span><Wordmark /></span></p>
           <select aria-label={t.nav.language} value={lang} onChange={(e) => setLang(e.target.value as Lang)} className="h-11 rounded-lg border border-strong bg-input px-2.5 text-base"><option value="es">Español</option><option value="en">English</option><option value="de">Deutsch</option></select>
         </div>
-        <div className="my-auto max-w-[520px] py-5 lg:py-7">
+        <div className="max-w-[540px] pt-10 sm:pt-14 lg:my-auto lg:py-7">
           <h1 className="title-xl text-balance">{x.title}</h1>
           <p className="mt-4 text-[1.0625rem] leading-relaxed text-secondary">{x.body}</p>
-          <div className="mt-5 grid gap-2.5 sm:max-w-[380px] lg:mt-7">
+          <div className="mt-7 grid gap-2.5 sm:max-w-[380px]">
             <button type="button" className={solid} onClick={() => set({ step: "account", returning: false })}>{x.create}<ArrowRight size={18} aria-hidden="true" /></button>
             <button type="button" className={line} onClick={() => set({ step: "account", returning: true })}>{x.signIn}</button>
             <button type="button" className="min-h-11 text-base font-medium text-secondary underline underline-offset-4 hover:text-primary" onClick={() => set({ step: "space", provider: "guest" })}>{x.guest}</button>
           </div>
         </div>
-        {number && <p className="text-base text-secondary">{x.urgent} <a href={`tel:${number}`} className="font-semibold text-primary underline underline-offset-4">{x.call(number)}</a></p>}
+        {number && <p className="mt-6 text-base text-secondary">{x.urgent} <a href={`tel:${number}`} className="font-semibold text-primary underline underline-offset-4">{x.call(number)}</a></p>}
       </div>
+      <div className="grid content-center bg-panel px-6 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-12 lg:border-l lg:px-14"><Sample space="patient" className="mx-auto w-full max-w-[560px]" /></div>
     </div>
   );
 }
@@ -131,11 +93,11 @@ function SpaceStep() {
   const next = () => (guest ? finish("free") : set({ step: "plan", plan: OFFER[space][0] }));
   const detail = (
     <>
-      <figure className="overflow-hidden rounded-xl border bg-black"><div className="h-[200px] lg:h-[min(38dvh,340px)]"><Preview key={space} space={space} /></div></figure>
-      <p className="mt-2 text-sm text-secondary">{item.picture}</p>
-      <ul className="mt-4 space-y-2 text-base">{item.can.map((c) => <li key={c} className="flex gap-2.5"><Check size={18} className="mt-0.5 shrink-0 text-teal" aria-hidden="true" />{c}</li>)}</ul>
+      <p className="title-md">{item.picture}</p>
+      <ul className="mt-3 space-y-2 text-base">{item.can.map((c) => <li key={c} className="flex gap-2.5"><Check size={18} className="mt-0.5 shrink-0 text-teal" aria-hidden="true" />{c}</li>)}</ul>
       {space === "clinician" && <label className="mt-4 flex min-h-11 items-start gap-3 text-[0.9375rem] leading-relaxed"><input type="checkbox" checked={ok} onChange={(e) => set({ attested: e.target.checked })} className="mt-0.5 size-5 shrink-0 accent-[var(--accent-teal)]" />{x.attest}</label>}
       <button type="button" className={cx(solid, "mt-5")} disabled={blocked} onClick={next}>{guest ? x.free : x.choose}<ArrowRight size={18} aria-hidden="true" /></button>
+      <Sample key={space} space={space} className="step-in mt-6" />
     </>
   );
   return (

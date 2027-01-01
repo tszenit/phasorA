@@ -1,8 +1,9 @@
-import { ArrowDown, ArrowUp, Copy, FileText, Globe, PanelLeft, Plus, RotateCw, Square, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Globe, RotateCw, Square } from "lucide-react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PROFILE_RULES } from "../../data/profiles";
 import { BRAND } from "../../data/brand";
 import { useI18n } from "../../i18n";
+import { skillById } from "../../services/chat/skills";
 import { textOf, type Attachment, type Block, type Conversation, type Message } from "../../services/chat/types";
 import { copyText } from "../../services/download";
 import { useKept } from "../../services/kept";
@@ -10,72 +11,12 @@ import { useStore } from "../../store";
 import { useAccount } from "../../store/account";
 import { isSaved, isSensitive, useChat } from "../../store/chat";
 import { AttachButton, AttachList, useAttach } from "../exam/attach";
-import { useLayer } from "../layout/Header";
-import { Button, cx, Mark, useReducedMotion } from "../ui";
+import { useAmbulance } from "../patient/CallButton";
+import { cx, useReducedMotion } from "../ui";
 import { CardView } from "./Cards";
 import { SafetyBanner, SafetyBar } from "./SafetyBanner";
 
 const Markdown = lazy(() => import("./Markdown"));
-
-function ConnectionNote() {
-  const { t } = useI18n();
-  const { connection, unlock } = useChat();
-  const c = t.chat.connection;
-  const [code, setCode] = useState("");
-  const [wrong, setWrong] = useState(false);
-  if (connection.mode === "server" && connection.needsCode)
-    return (
-      <form className="space-y-2" onSubmit={async (e) => { e.preventDefault(); setWrong(!(await unlock(code))); }}>
-        <label className="block text-xs text-secondary">{c.codeHint}
-          <input type="password" autoComplete="off" value={code} onChange={(e) => { setCode(e.target.value); setWrong(false); }} aria-invalid={wrong} aria-label={c.code} placeholder={c.code} className={cx("mt-1.5 block h-9 w-full rounded-md border bg-input px-2.5 text-sm text-primary placeholder:text-secondary max-md:h-10 max-md:text-base", wrong && "border-amber")} />
-        </label>
-        <Button className="w-full" onClick={async () => setWrong(!(await unlock(code)))}>{c.unlock}</Button>
-      </form>
-    );
-  if (connection.mode === "checking") return <p className="text-xs text-secondary">{c.checking}</p>;
-  return (
-    <div>
-      <p className="flex items-center gap-2 text-sm"><span className={cx("size-1.5 rounded-full", connection.mode === "local" ? "bg-secondary" : "bg-ok")} aria-hidden="true" />{c[connection.mode]}</p>
-      <p className="mt-1 text-xs text-secondary">{c[`${connection.mode}Hint`]}</p>
-    </div>
-  );
-}
-
-function Sidebar({ close }: { close: () => void }) {
-  const { t, lang } = useI18n();
-  const { conversations: all, profile, active, open, remove, clear, kept } = useChat();
-  // Each space keeps its own list: a patient question never shows up among clinical work
-  const conversations = all.filter((x) => x.profile === profile);
-  const [ask, setAsk] = useState(false);
-  const notify = useStore((s) => s.notify);
-  const c = t.chat;
-  return (
-    <div className="flex h-full flex-col">
-      <div className="flex gap-2 p-3">
-        <Button className="flex-1" onClick={() => { open(null); close(); }}><Plus size={14} aria-hidden="true" />{c.newChat}</Button>
-        <Button variant="ghost" className="w-10 px-0 lg:hidden" aria-label={c.closeList} onClick={close}><X size={16} /></Button>
-      </div>
-      <nav aria-label={c.conversations} className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-        {!conversations.length && <p className="px-2 py-3 text-sm text-secondary">{c.empty}</p>}
-        <ul className="space-y-px">
-          {conversations.map((x) => (
-            <li key={x.id} className={cx("group flex items-center rounded-md", x.id === active ? "bg-elevated" : "hover:bg-panel")}>
-              <button type="button" aria-current={x.id === active ? "true" : undefined} onClick={() => { open(x.id); close(); }} className="min-w-0 flex-1 px-2.5 py-2 text-left">
-                <span className={cx("block truncate text-sm", x.id !== active && "text-secondary group-hover:text-primary")}>{x.title}</span>
-                <span className="block truncate text-2xs text-secondary">{isSaved(x, kept) ? new Date(x.updated).toLocaleDateString(lang) : c.privacy.unsaved.split(".")[0]}</span>
-              </button>
-              <button type="button" aria-label={`${c.remove}: ${x.title}`} onClick={() => { const undo = remove(x.id); notify(c.removed, x.title, { label: t.spaces.undo, run: undo }); }} className="mr-1 grid size-8 shrink-0 place-items-center rounded-md text-secondary opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:text-primary max-lg:size-10 max-lg:opacity-100"><Trash2 size={14} /></button>
-            </li>
-          ))}
-        </ul>
-        {conversations.length > 1 && (ask ? (
-          <div className="mt-3 space-y-2 px-2.5"><p className="text-xs">{c.removeAllAsk}</p><div className="flex gap-2"><Button onClick={() => { clear(); setAsk(false); }}>{c.removeAll}</Button><Button variant="ghost" onClick={() => setAsk(false)}>{c.cancel}</Button></div></div>
-        ) : <button type="button" onClick={() => setAsk(true)} className="mt-2 min-h-8 px-2.5 text-xs text-secondary hover:text-primary">{c.removeAll}</button>)}
-      </nav>
-      <div className="border-t p-4"><ConnectionNote /></div>
-    </div>
-  );
-}
 
 function Step({ block, onCard }: { block: Extract<Block, { type: "tool" }>; onCard: (b: Extract<Block, { type: "tool" }>["card"]) => void }) {
   const { t } = useI18n();
@@ -87,8 +28,9 @@ function Step({ block, onCard }: { block: Extract<Block, { type: "tool" }>; onCa
   return block.card ? <CardView card={block.card} onChange={onCard} /> : null;
 }
 
-function Answer({ m, live, last, large }: { m: Message; live: boolean; last: boolean; large: boolean }) {
-  const { t } = useI18n();
+function Answer({ m, live, last, large, opened }: { m: Message; live: boolean; last: boolean; large: boolean; opened?: string[] }) {
+  const { t, lang } = useI18n();
+  const go = useAccount((s) => s.go);
   const { retry, editVisit, busy } = useChat();
   const notify = useStore((s) => s.notify);
   const c = t.chat;
@@ -96,6 +38,7 @@ function Answer({ m, live, last, large }: { m: Message; live: boolean; last: boo
   const waiting = live && (!tail || (tail.type === "tool" && tail.status !== "running"));
   return (
     <article aria-label={BRAND.name} aria-busy={live} className="space-y-4">
+      {!!opened?.length && <p className="text-sm text-secondary">{t.chat.skills.used}: {opened.map((id, i) => <button key={id} type="button" onClick={() => go("skills")} className="underline decoration-strong underline-offset-4 hover:text-primary">{i > 0 && ", "}{skillById(id)?.name[lang]}</button>)}</p>}
       {m.blocks.map((b, i) => b.type === "text"
         ? <div key={i} className={large ? "text-[1.0625rem] leading-[1.65]" : "text-[0.9375rem] leading-[1.65]"}><Suspense fallback={<p className="whitespace-pre-wrap">{b.text}</p>}><Markdown text={b.text} /></Suspense></div>
         : <Step key={b.id} block={b} onCard={(card) => card && editVisit(m.id, i, card)} />)}
@@ -116,8 +59,8 @@ function Answer({ m, live, last, large }: { m: Message; live: boolean; last: boo
       {!live && (
         <div className="flex min-h-8 flex-wrap items-center gap-1 text-xs text-secondary">
           {textOf(m) && <button type="button" onClick={async () => (await copyText(textOf(m))) && notify(t.actions.copied)} aria-label={c.copy} title={c.copy} className="grid size-8 place-items-center rounded-md hover:bg-elevated hover:text-primary max-md:size-10"><Copy size={14} /></button>}
-          {last && !busy && m.source !== "local" && <button type="button" onClick={() => void retry()} aria-label={c.retry} title={c.retry} className="grid size-8 place-items-center rounded-md hover:bg-elevated hover:text-primary max-md:size-10"><RotateCw size={14} /></button>}
-          {(m.source === "local" || m.rules) && <span className="pl-1">{c.localTag}</span>}
+          {last && !busy && m.source !== "local" && !m.exact && <button type="button" onClick={() => void retry()} aria-label={c.retry} title={c.retry} className="grid size-8 place-items-center rounded-md hover:bg-elevated hover:text-primary max-md:size-10"><RotateCw size={14} /></button>}
+          {(m.source === "local" || m.rules) && !m.exact && <span className="pl-1">{c.localTag}</span>}
         </div>
       )}
     </article>
@@ -158,7 +101,7 @@ function Thread({ c }: { c: Conversation }) {
                 <div className="flex justify-end"><p className={cx("max-w-[85%] rounded-xl border bg-elevated px-4 py-2.5 whitespace-pre-wrap [overflow-wrap:anywhere]", large ? "text-[1.0625rem] leading-relaxed" : "text-[0.9375rem] leading-relaxed")}><span className="sr-only">{t.chat.you}: </span>{textOf(m)}</p></div>
                 {!!m.flags?.length && <SafetyBanner flags={m.flags} />}
               </div>
-            ) : <div key={m.id} className={cx(i === count - 1 && "min-h-[calc(100cqh-150px)]")}><div ref={i === count - 1 ? end : undefined}><Answer m={m} live={busy && i === count - 1} last={i === count - 1} large={large} /></div></div>)}
+            ) : <div key={m.id} className={cx(i === count - 1 && "min-h-[calc(100cqh-150px)]")}><div ref={i === count - 1 ? end : undefined}><Answer m={m} live={busy && i === count - 1} last={i === count - 1} large={large} opened={c.messages[i - 1]?.opened} /></div></div>)}
           </div>
         </div>
         {away && <button type="button" onClick={() => box.current?.scrollBy({ top: below() + 32, behavior: reduced ? "auto" : "smooth" })} aria-label={t.chat.jump} title={t.chat.jump} className="absolute right-3 bottom-3 grid size-9 place-items-center rounded-full border border-strong bg-elevated max-md:size-11"><ArrowDown size={16} /></button>}
@@ -185,11 +128,14 @@ function Composer({ profile, conversation }: { profile: Conversation["profile"];
   }, [text]);
   const submit = () => {
     if (!ready) return;
-    void send(text.trim() || t.clinic.exams.ask[profile === "patient" ? "patient" : "other"], files);
-    setText("");
-    setFiles(() => []);
+    // Anyone can look at the chat. Where the space needs a plan, the question waits until there is one
+    go("chat", () => {
+      void send(text.trim() || t.clinic.exams.ask[profile === "patient" ? "patient" : "other"], files);
+      setText("");
+      setFiles(() => []);
+    });
   };
-  const needExtra = useAccount((s) => s.needExtra);
+  const { go, needExtra } = useAccount();
   const saved = conversation ? isSaved(conversation, kept) : !PROFILE_RULES[profile].sensitive;
   return (
     <div className="mx-auto w-full max-w-[780px] shrink-0 px-4 pb-3 sm:px-6">
@@ -204,7 +150,7 @@ function Composer({ profile, conversation }: { profile: Conversation["profile"];
         <div className="flex items-center justify-between gap-2 p-2">
           <div className="flex min-w-0 items-center gap-1.5">
           <AttachButton busy={reading} onFiles={(f) => void add(f)} />
-          {connection.web && profile !== "patient" ? (
+          {connection.web ? (
             <button type="button" aria-pressed={web} title={c.composer.webHint} onClick={() => setWeb(!web)} className={cx("flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-sm max-md:h-10", web ? "border-teal bg-teal-dim text-primary" : "border-transparent text-secondary hover:bg-elevated hover:text-primary")}><Globe size={14} aria-hidden="true" />{c.composer.web}</button>
           ) : <span className="text-xs text-secondary max-sm:invisible">{locked ? c.connection.locked : c.composer.hint}</span>}
           </div>
@@ -228,57 +174,34 @@ function Composer({ profile, conversation }: { profile: Conversation["profile"];
 function Welcome({ profile }: { profile: Conversation["profile"] }) {
   const { t } = useI18n();
   const { send, busy, connection } = useChat();
-  const setView = useStore((x) => x.setView);
+  const go = useAccount((s) => s.go);
+  const number = useAmbulance();
   const p = t.chat.profiles[profile];
   const locked = connection.mode === "server" && connection.needsCode;
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex min-h-full max-w-[780px] flex-col justify-center px-4 py-8 sm:px-6">
-        <span className="text-secondary"><Mark size={34} /></span>
-        <h1 className="mt-5 text-[2rem] leading-[1.1] font-semibold tracking-[-0.025em] sm:text-[2.375rem]">{p.title}</h1>
-        <p className="mt-3 max-w-[58ch] text-base leading-relaxed text-secondary">{p.intro}</p>
-        <ul className="mt-7 border-t">
-          {p.starters.map((s) => (
-            <li key={s} className="border-b"><button type="button" disabled={!!busy || locked} onClick={() => void send(s)} className="group flex min-h-12 w-full items-center justify-between gap-4 py-3 text-left text-[0.9375rem] hover:text-primary disabled:opacity-60">{s}<ArrowUp size={15} className="shrink-0 rotate-45 text-secondary group-hover:text-primary" aria-hidden="true" /></button></li>
+      <div className="mx-auto flex min-h-full max-w-[780px] flex-col justify-end px-4 pt-8 pb-5 sm:justify-center sm:px-6">
+        <h1 className="title-lg text-balance">{p.title}</h1>
+        <p className="mt-2.5 max-w-[58ch] text-base leading-relaxed text-secondary">{p.intro}</p>
+        <ul className="mt-6 grid gap-2 sm:grid-cols-2">
+          {(connection.mode === "local" ? p.offline : p.starters).map((s) => (
+            <li key={s}><button type="button" disabled={!!busy || locked} onClick={() => go("chat", () => void send(s))} className="flex size-full min-h-12 items-center rounded-xl border px-4 py-3 text-left text-[0.9375rem] leading-snug transition-colors hover:border-strong hover:bg-elevated disabled:opacity-60">{s}</button></li>
           ))}
         </ul>
-        {profile === "patient" && <div className="mt-5"><Button size="md" onClick={() => setView("visit")}><FileText size={15} aria-hidden="true" />{t.chat.visit.open}</Button></div>}
+        {profile === "patient" && number && <p className="mt-5 text-[0.9375rem] text-secondary">{t.spaces.patient.urgent} {t.spaces.patient.urgentBody} <a href={`tel:${number}`} className="font-semibold text-primary underline underline-offset-4">{t.spaces.welcome.call(number)}</a></p>}
       </div>
     </div>
   );
 }
 
 export function ChatView() {
-  const { t } = useI18n();
   const { conversations, active, profile, connect } = useChat();
-  const [list, setList] = useLayer("chats");
   const conversation = conversations.find((c) => c.id === active);
-  const c = t.chat;
   useEffect(() => { void connect(); }, [connect]);
-  useEffect(() => {
-    if (!list) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setList(false);
-    document.addEventListener("keydown", esc);
-    return () => document.removeEventListener("keydown", esc);
-  }, [list, setList]);
   return (
-    <div className="flex h-full min-h-0">
-      <aside className="w-[264px] shrink-0 border-r max-lg:hidden"><Sidebar close={() => undefined} /></aside>
-      {list && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <button type="button" aria-label={c.closeList} className="absolute inset-0 bg-black/60" onClick={() => setList(false)} />
-          <div role="dialog" aria-modal="true" aria-label={c.conversations} className="absolute inset-y-0 left-0 w-[min(320px,86vw)] border-r bg-canvas"><Sidebar close={() => setList(false)} /></div>
-        </div>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2 lg:hidden">
-          <Button variant="ghost" className="w-10 px-0 lg:hidden" aria-label={c.openList} onClick={() => setList(true)}><PanelLeft size={16} /></Button>
-          <p className="min-w-0 flex-1 truncate text-center text-sm font-medium">{conversation?.title ?? c.newChat}</p>
-          <Button variant="ghost" className="w-10 px-0 lg:hidden" aria-label={c.newChat} onClick={() => useChat.getState().open(null)}><Plus size={16} /></Button>
-        </div>
-        {conversation ? <Thread key={`thread/${conversation.id}`} c={conversation} /> : <Welcome key={`welcome/${profile}`} profile={profile} />}
-        <Composer key={`composer/${conversation?.id ?? profile}`} profile={profile} conversation={conversation} />
-      </div>
+    <div className="flex h-full min-h-0 flex-col">
+      {conversation ? <Thread key={`thread/${conversation.id}`} c={conversation} /> : <Welcome key={`welcome/${profile}`} profile={profile} />}
+      <Composer key={`composer/${conversation?.id ?? profile}`} profile={profile} conversation={conversation} />
     </div>
   );
 }

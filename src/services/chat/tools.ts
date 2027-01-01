@@ -11,7 +11,10 @@ import { flagOf, printed, readLabs } from "../exam/labs";
 import { runJob } from "../jobs";
 import type { Parts } from "../sandbox";
 import { scriptsFor } from "../scripts";
+import { addTo, clockNow, compute, daysBetween, iso, readDay, sayDay, sayTime, today, zoneOf } from "./everyday";
+import { proposeMemory } from "./exact";
 import { searchLibrary } from "./library";
+import { skillById } from "./skills";
 import type { Card, Certainty, Differential, ExamReview, Expectation, MetricId, Note, Paper, Setting, VisitSheet } from "./types";
 
 export interface ToolContext { profile: Profile; lang: Lang; /** Text of the attached documents, and whether there are pictures */ documents?: string; pictures?: boolean; literature?: (query: string, recent: boolean) => Promise<{ papers: Paper[]; abstracts: string[] }> }
@@ -258,6 +261,42 @@ const HANDLERS: Record<ToolName, (input: Dict, c: ToolContext) => Promise<ToolRe
       output: { calculator: calc.name.en, inputs: r.values, results: Object.fromEntries(r.result.lines.map((l) => [l.label.en, `${Number(l.value.toFixed(l.digits))} ${l.unit}`.trim()])), ...(r.result.reading ? { reading: r.result.reading.en } : {}), limits: calc.note.en, source: calc.source },
       card: { kind: "calc", id: calc.id, values: r.values },
     };
+  },
+  async open_speciality(input, c) {
+    const s = skillById(str(input.id, 64));
+    if (!s?.spaces.includes(c.profile)) throw new ToolError("This space has no speciality with that id");
+    return { output: { name: s.name.en, instructions: s.body } };
+  },
+  async remember(input, c) {
+    const fact = str(input.fact, 240);
+    if (!fact) throw new ToolError("fact is required");
+    const card = proposeMemory(fact, c.profile, false);
+    if (!card.text) return { output: { saved: false, note: card.state === "secret" ? "Passwords and document numbers are never saved. Tell the person." : "Data about patients is not saved in this space. Tell the person." } };
+    return { output: { saved: false, note: "The app is asking the person whether to save it. Do not say that it is saved." }, card };
+  },
+  async work_out(input, c) {
+    const clock = clockNow(), out: Dict = {};
+    const expression = str(input.expression, 200), place = str(input.place, 80), until = str(input.until, 40), date = str(input.date, 40);
+    if (expression) {
+      const value = compute(expression);
+      if (value === null) throw new ToolError("That expression cannot be computed. Use numbers, + - * / ^ %, parentheses, sqrt, ln, log, exp, sin, cos, tan");
+      out.expression = expression; out.value = value;
+    }
+    if (place) {
+      const zone = zoneOf(place);
+      if (!zone) throw new ToolError("Unknown place, or a country with several time zones. Ask for the city");
+      out.place = place; out.time = `${sayDay(today({ ...clock, zone }), c.lang)}, ${sayTime({ ...clock, zone }, c.lang)}`;
+    }
+    if (date || until || input.add !== undefined) {
+      const from = date ? readDay(date, today(clock)) : today(clock);
+      if (!from) throw new ToolError("date must be YYYY-MM-DD");
+      out.from = sayDay(from, c.lang);
+      if (until) { const to = readDay(until, today(clock)); if (!to) throw new ToolError("until must be YYYY-MM-DD"); out.until = sayDay(to, c.lang); out.days = daysBetween(from, to); }
+      const add = Number(input.add), unit = (["day", "week", "month", "year"] as const).find((u) => u === input.unit) ?? "day";
+      if (input.add !== undefined && Number.isInteger(add) && Math.abs(add) < 100_000) { const to = addTo(from, add, unit); out.result = `${sayDay(to, c.lang)} (${iso(to)})`; }
+    }
+    if (!Object.keys(out).length) throw new ToolError("Give an expression, a place or a date");
+    return { output: out };
   },
 };
 

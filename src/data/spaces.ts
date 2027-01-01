@@ -1,14 +1,14 @@
 import type { View } from "../store/types";
 import type { Profile } from "./profiles";
 
-/** What each space puts in its navigation, in order. The chat is one tool among others, never the first. */
+/** What each space lists in its menu, in order. The app opens on the chat, and the rest can be opened from it. */
 export const SPACE_VIEWS: Record<Profile, readonly View[]> = {
-  patient: ["home", "guides", "exams", "visit", "chat"],
-  student: ["home", "learn", "lab", "chat"],
-  clinician: ["home", "exams", "applications", "lab", "chat"],
-  researcher: ["home", "lab", "models", "applications", "chat"],
+  patient: ["chat", "exams", "visit", "guides", "skills", "memory"],
+  student: ["chat", "learn", "lab", "skills", "memory"],
+  clinician: ["chat", "assistant", "exams", "lab", "applications", "skills", "memory"],
+  researcher: ["chat", "experiments", "lab", "models", "applications", "skills", "memory"],
 };
 
-/** Free for anyone, without an account. In the patient space that includes reading exams on the device. */
-const OPEN_VIEWS: readonly View[] = ["home", "guides", "visit", "account"];
+/** Free for anyone, without an account. Anyone may look at the chat; outside the patient space, writing in it needs a plan. */
+const OPEN_VIEWS: readonly View[] = ["chat", "guides", "visit", "account", "skills", "memory"];
 export const isOpen = (view: View, space: Profile): boolean => OPEN_VIEWS.includes(view) || (view === "exams" && space === "patient");

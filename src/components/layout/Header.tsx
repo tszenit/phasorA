@@ -1,11 +1,10 @@
-import { ArrowLeft, ArrowRight, BookHeart, BookOpen, Boxes, Check, ChevronDown, ClipboardList, Download, FileCode, FileHeart, FileJson, FlaskConical, House, Image, Lock, MessageSquare, Play, Shapes, Share2, Stethoscope, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Download, FileCode, FileJson, Image, Lock, Menu, Play, Shapes, Share2, SquarePen } from "lucide-react";
 import { useCallback, useEffect, useRef } from "react";
 import { APPLICATIONS } from "../../data/applications";
 import { BRAND } from "../../data/brand";
 import { LESSONS } from "../../data/lessons";
 import { canUse } from "../../data/plans";
 import { PROFILES } from "../../data/profiles";
-import { SPACE_VIEWS } from "../../data/spaces";
 import { useI18n, type Dictionary } from "../../i18n";
 import { copyText, download, EMBEDDED } from "../../services/download";
 import { configJson, figureSvg, svgToPng } from "../../services/figure";
@@ -14,14 +13,10 @@ import { useStore } from "../../store";
 import { useAccount } from "../../store/account";
 import { useChat } from "../../store/chat";
 import { back, shownView, useNav } from "../../store/nav";
-import type { Lang, Level, View } from "../../store/types";
+import type { Lang, View } from "../../store/types";
 import { toQuery } from "../../store/url";
-import { RuntimeInfo } from "../lab/LabView";
+import { RuntimeInfo, useCases } from "../lab/LabView";
 import { Button, cx, Mark, Segmented } from "../ui";
-
-const ICONS: Record<View, typeof BookOpen> = {
-  home: House, guides: BookHeart, visit: ClipboardList, exams: FileHeart, account: UserRound, chat: MessageSquare, learn: BookOpen, lab: FlaskConical, models: Boxes, applications: Stethoscope,
-};
 
 /** A menu that the phone's back button closes before leaving the screen. */
 export function useLayer(id: string): [boolean, (on: boolean) => void] {
@@ -35,7 +30,7 @@ function BackButton() {
   const { t } = useI18n();
   const from = useNav((s) => s.from);
   const profile = useChat((s) => s.profile);
-  const place = from ? viewName(t, from.view) : t.spaces.nav.home;
+  const place = from ? viewName(t, from.view) : t.nav.chat;
   const label = t.spaces.backTo(from && from.space !== profile ? `${place}, ${t.spaces.space.items[from.space].name}` : place);
   return <button type="button" onClick={back} aria-label={label} title={label} className="-ml-1.5 grid size-9 shrink-0 place-items-center rounded-md hover:bg-elevated max-md:size-11"><ArrowLeft size={20} aria-hidden="true" /></button>;
 }
@@ -142,25 +137,19 @@ function Actions() {
 }
 
 function Breadcrumb() {
-  const { t, pick } = useI18n();
-  const discipline = useStore((s) => s.discipline);
+  const { pick } = useI18n();
   const scenario = useStore((s) => s.scenario);
   const [kind, id] = scenario?.split(":") ?? [];
   const name = kind === "app" ? APPLICATIONS.find((a) => a.id === id)?.title : kind === "lesson" ? LESSONS.find((l) => l.id === id)?.title : undefined;
-  return (
-    <p className="flex min-w-0 items-center gap-1.5 text-xs text-secondary">
-      <span className="shrink-0">{t.nav[discipline]}</span>
-      {name && <><span aria-hidden="true">/</span><span className="truncate text-primary">{pick(name)}</span></>}
-    </p>
-  );
+  return name ? <p className="truncate text-sm text-secondary">{pick(name)}</p> : null;
 }
 
 /** The last A is a capital on purpose: it is read as the English letter. */
 export const Wordmark = () => <>{BRAND.name.slice(0, -1)}<span className="text-teal">{BRAND.name.slice(-1)}</span></>;
 
 export function viewName(t: Dictionary, view: View, short = false): string {
-  if (view === "home" || view === "guides" || view === "visit" || view === "account") return t.spaces.nav[view];
   if (view === "exams") return t.clinic.exams.nav;
+  if (view === "guides" || view === "visit" || view === "account" || view === "skills" || view === "memory" || view === "assistant" || view === "experiments") return t.spaces.nav[view];
   if (short && view === "models") return t.nav.modelsShort;
   if (short && view === "applications") return t.nav.applicationsShort;
   return t.nav[view];
@@ -212,79 +201,42 @@ function SpaceMenu() {
 
 const TOOLS: readonly View[] = ["learn", "lab", "models", "applications"];
 
-export function Header() {
+export function Header({ docked }: { docked: boolean }) {
   const { t } = useI18n();
   const { view: wanted, discipline, setDiscipline, level, setLevel, lang, setLang } = useStore();
-  const { account, visitor, go, open } = useAccount();
-  const view = shownView(useChat((s) => s.profile), wanted);
-  const tool = TOOLS.includes(view);
-  const disciplines = (["mri", "neuro", "bio"] as const);
-  const levels = ([1, 2, 3] as Level[]).map((l) => ({ value: l, title: `${t.nav.level} ${l} · ${t.nav.levels[l]}: ${t.nav.levelHints[l]}`, label: <>{l}<span className="max-2xl:sr-only"> · {t.nav.levels[l]}</span></> }));
-  const initial = account?.name.trim().charAt(0).toUpperCase();
+  const { visitor, open } = useAccount();
+  const profile = useChat((s) => s.profile);
+  const active = useChat((s) => s.active);
+  const [, setMenu] = useLayer("menu");
+  const [cases, setCases] = useCases();
+  const view = shownView(profile, wanted);
+  const clinician = view === "lab" && profile === "clinician";
+  const tool = TOOLS.includes(view) && !(view === "lab" && cases);
+  const x = t.spaces.nav;
   return (
     <header className="app-header z-40 shrink-0 border-b bg-panel">
-      <div className="flex h-14 items-center gap-1.5 px-3 md:gap-3 md:px-4">
-        {view !== "home" && !visitor && <BackButton />}
-        <button type="button" onClick={() => go("home")} className={cx("flex shrink-0 items-center gap-2 max-md:min-h-11", view !== "home" && !visitor && "max-sm:hidden")} title={t.spaces.nav.home}>
-          <span className="text-primary"><Mark size={24} /></span><span className={cx("text-base font-semibold tracking-[-0.01em]", tool && "max-sm:sr-only")}><Wordmark /></span>
-        </button>
-        {!visitor && <><span className="h-5 w-px bg-hairline max-sm:hidden" aria-hidden="true" /><SpaceMenu /></>}
+      <div className="flex h-14 items-center gap-1 px-2 md:gap-2 md:px-4">
+        {!visitor && <button type="button" aria-label={t.chat.menu.open} title={t.chat.menu.open} onClick={() => setMenu(true)} className={cx("grid size-10 shrink-0 place-items-center rounded-md hover:bg-elevated max-md:size-11", docked && "lg:hidden")}><Menu size={20} aria-hidden="true" /></button>}
+        {view !== "chat" && !visitor && <BackButton />}
+        {visitor ? <span className="flex items-center gap-2 px-1 text-base font-semibold"><Mark size={24} /><Wordmark /></span> : <SpaceMenu />}
         <div className="ml-auto flex items-center gap-2">
-          {view === "lab" && <RuntimeInfo className="max-2xl:hidden" />}
+          {view === "lab" && tool && <RuntimeInfo className="max-2xl:hidden" />}
           {tool && <Actions />}
           {visitor && <select aria-label={t.nav.language} value={lang} onChange={(e) => setLang(e.target.value as Lang)} className="h-8 rounded-md border bg-input px-1.5 text-sm max-md:h-11"><option value="es">ES</option><option value="en">EN</option><option value="de">DE</option></select>}
-          {account && account.provider !== "guest"
-            ? <button type="button" onClick={() => go("account")} aria-current={view === "account" ? "page" : undefined} aria-label={t.spaces.nav.account} title={t.spaces.nav.account} className="grid size-9 shrink-0 place-items-center rounded-full border border-strong bg-elevated text-sm font-semibold hover:border-primary max-md:size-11">{initial || <UserRound size={16} aria-hidden="true" />}</button>
-            : <Button className={cx(tool && "max-sm:hidden")} onClick={() => open(visitor ? "welcome" : "account")}>{t.spaces.welcome.create}</Button>}
+          {visitor && <Button className={cx(tool && "max-sm:hidden")} onClick={() => open("welcome")}>{t.spaces.welcome.create}</Button>}
+          {view === "chat" && active && <button type="button" aria-label={t.chat.newChat} title={t.chat.newChat} onClick={() => useChat.getState().open(null)} className={cx("grid size-10 shrink-0 place-items-center rounded-md hover:bg-elevated max-md:size-11", docked && "lg:hidden")}><SquarePen size={19} aria-hidden="true" /></button>}
         </div>
       </div>
-      {tool && (
-        <div className="flex h-11 items-center justify-between gap-3 border-t px-3 max-md:h-12 md:px-4">
-          <div className="min-w-0 flex-1 max-lg:hidden"><Breadcrumb /></div>
-          <Segmented dense label={t.nav.disciplines} value={discipline} onChange={setDiscipline} options={disciplines.map((d) => ({ value: d, label: <><span className="max-md:hidden">{t.nav[d]}</span><span className="md:hidden">{t.nav[`${d}Short`]}</span></> }))} />
-          <div className="flex flex-1 items-center justify-end gap-2 max-lg:flex-none">
-            <span className="text-xs text-secondary max-lg:sr-only">{t.nav.level}</span>
-            <Segmented dense label={t.nav.level} value={level} onChange={setLevel} options={levels} />
-          </div>
+      {(tool || clinician) && (
+        <div className="flex h-11 items-center gap-3 overflow-x-auto border-t px-3 max-md:h-12 md:px-4">
+          {clinician && <Segmented dense label={t.nav.lab} value={cases ? "cases" : "lab"} onChange={(v) => setCases(v === "cases")} options={[{ value: "cases", label: t.nav.applicationsShort }, { value: "lab", label: t.nav.lab }]} />}
+          {tool && <>
+            <Segmented dense label={t.nav.disciplines} value={discipline} onChange={setDiscipline} options={(["mri", "neuro", "bio"] as const).map((d) => ({ value: d, label: <><span className="max-lg:hidden">{t.nav[d]}</span><span className="lg:hidden">{t.nav[`${d}Short`]}</span></> }))} />
+            {view === "lab" && <div className="min-w-0 max-xl:hidden"><Breadcrumb /></div>}
+            {view === "lab" && <Segmented dense label={x.detail} value={level === 1 ? "simple" : "full"} onChange={(v) => setLevel(v === "simple" ? 1 : profile === "researcher" ? 3 : 2)} options={[{ value: "simple", label: x.simple }, { value: "full", label: x.full }]} className="ml-auto" />}
+          </>}
         </div>
       )}
     </header>
-  );
-}
-
-function NavItem({ id, side }: { id: View; side: boolean }) {
-  const { t } = useI18n();
-  const wanted = useStore((s) => s.view);
-  const on = shownView(useChat((s) => s.profile), wanted) === id;
-  const go = useAccount((s) => s.go);
-  const Icon = ICONS[id];
-  return (
-    <button type="button" aria-current={on ? "page" : undefined} onClick={() => go(id)} className={cx("nav-item", side ? "nav-side" : "nav-tab", on && "is-on")}>
-      <span className="nav-icon"><Icon size={side ? 20 : 22} aria-hidden="true" strokeWidth={on ? 2.2 : 1.8} /></span>
-      <span className="nav-label">{viewName(t, id, true)}</span>
-    </button>
-  );
-}
-
-/** Tablets and desktop. Compact beside the Lab, which needs the width. */
-export function Rail() {
-  const { t } = useI18n();
-  const profile = useChat((s) => s.profile);
-  const lab = useStore((s) => s.view === "lab");
-  return (
-    <nav aria-label={t.nav.views} className={cx("nav-rail flex shrink-0 flex-col gap-1 border-r bg-panel p-2 max-md:hidden", lab && "is-compact")}>
-      {SPACE_VIEWS[profile].map((id) => <NavItem key={id} id={id} side />)}
-    </nav>
-  );
-}
-
-export function BottomNav() {
-  const { t } = useI18n();
-  const profile = useChat((s) => s.profile);
-  const views = SPACE_VIEWS[profile];
-  return (
-    <nav aria-label={t.nav.views} style={{ gridTemplateColumns: `repeat(${views.length}, minmax(0, 1fr))` }} className="nav-bar z-40 grid shrink-0 border-t bg-panel md:hidden">
-      {views.map((id) => <NavItem key={id} id={id} side={false} />)}
-    </nav>
   );
 }

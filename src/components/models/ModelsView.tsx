@@ -25,7 +25,7 @@ function Detail({ m, className }: { m: ModelEntry; className?: string }) {
         <dl className="mt-4 divide-y divide-hairline border-y">
           <div className={row}><dt className="text-secondary">{t.models.architecture}</dt><dd>{pick(m.architecture)}</dd></div>
           <div className={row}><dt className="text-secondary">{t.models.licence}</dt><dd className="num text-xs leading-5">{m.licence}</dd></div>
-          <div className={row}><dt className="text-secondary">{t.models.level}</dt><dd>{m.level} · {t.nav.levels[m.level]}</dd></div>
+          <div className={row}><dt className="text-secondary">{t.models.level}</dt><dd>{t.nav.levels[m.level]}</dd></div>
         </dl>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
           {m.url && <a className={link} href={m.url} target="_blank" rel="noreferrer">{t.models.docs}<ArrowUpRight size={13} aria-hidden="true" /></a>}

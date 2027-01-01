@@ -1,3 +1,4 @@
+import { keepFor } from "../services/kept";
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import { DEFAULT_BIO, DEFAULT_MRI, DEFAULT_NEURO, normalizeBio, normalizeMri, normalizeNeuro, ORGAN_PATCH } from "../data/parameters";
@@ -88,13 +89,13 @@ export const isThreaded = () => runner.threaded();
 
 /** First visit: the browser's language when the app speaks it. */
 const guessLang = (): Lang => { const l = typeof navigator === "undefined" ? "" : navigator.language?.slice(0, 2); return l === "es" || l === "de" ? l : "en"; };
-const initial: Partial<AppState> = DEMO ? { view: DEMO.view ?? "home", lang: DEMO.lang ?? "es" } : typeof location === "undefined" ? {} : fromQuery(location.search);
+const initial: Partial<AppState> = DEMO ? { view: DEMO.view ?? "chat", lang: DEMO.lang ?? "es" } : typeof location === "undefined" ? {} : fromQuery(location.search);
 const idle: RunState = { status: "idle", ms: 0 };
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 export const useStore = create<Store>()(
   subscribeWithSelector((set, get) => ({
-    view: "home",
+    view: "chat",
     discipline: "mri",
     level: 2,
     lang: store.get<Lang | null>("phasora.lang", null) ?? guessLang(),
@@ -149,6 +150,7 @@ export const useStore = create<Store>()(
     },
 
     loadScenario: (s) => {
+      keepFor("lab.cases", false);
       const base = { mri: DEFAULT_MRI, neuro: DEFAULT_NEURO, bio: DEFAULT_BIO }[s.discipline];
       const merged = NORMALIZE[s.discipline]({ ...base, ...s.patch } as never) as Params[Discipline];
       set({

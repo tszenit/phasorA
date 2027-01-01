@@ -1,0 +1,11 @@
+{
+  "abre": [
+    {"espacio": "clinician", "mensaje": "Diagnóstico diferencial de dolor torácico en hombre de 54 años"},
+    {"espacio": "clinician", "mensaje": "Escribe la derivación a cardiología"},
+    {"espacio": "student", "mensaje": "Resolvamos un caso clínico de disnea"}
+  ],
+  "no-abre": [
+    {"espacio": "clinician", "mensaje": "¿qué fecha es hoy?"},
+    {"espacio": "patient", "mensaje": "quiero una receta de lentejas"}
+  ]
+}

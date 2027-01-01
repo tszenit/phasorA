@@ -1,0 +1,11 @@
+{
+  "abre": [
+    {"espacio": "patient", "mensaje": "Explícame este informe de ecografía"},
+    {"espacio": "patient", "mensaje": "Me hicieron una radiografía y no entiendo los hallazgos"},
+    {"espacio": "clinician", "mensaje": "What does this CT scan report mean?"}
+  ],
+  "no-abre": [
+    {"espacio": "patient", "mensaje": "gracias"},
+    {"espacio": "student", "mensaje": "¿cuánto es 12 por 7?"}
+  ]
+}

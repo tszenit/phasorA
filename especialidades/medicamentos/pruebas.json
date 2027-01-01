@@ -1,0 +1,11 @@
+{
+  "abre": [
+    {"espacio": "patient", "mensaje": "¿Puedo tomar ibuprofeno con losartán?"},
+    {"espacio": "patient", "mensaje": "Se me olvidó una dosis del antibiótico"},
+    {"espacio": "clinician", "mensaje": "Interactions between sertraline and tramadol"}
+  ],
+  "no-abre": [
+    {"espacio": "patient", "mensaje": "¿qué día es hoy?"},
+    {"espacio": "researcher", "mensaje": "compara R=2 con R=4"}
+  ]
+}

@@ -8,6 +8,7 @@ import { forgetKept } from "../services/kept";
 import { useChat } from "./chat";
 import { useExams } from "./exams";
 import { useStore } from "./index";
+import { useMemory } from "./memory";
 import type { View } from "./types";
 
 const DAY = 86_400_000;
@@ -46,7 +47,7 @@ interface AccountStore {
   erase(): void;
 }
 
-const start: Omit<Flow, "id"> = { step: "welcome", space: "patient", plan: "free", billing: "monthly", provider: null, name: "", attested: false, inside: false, next: "home", returning: false };
+const start: Omit<Flow, "id"> = { step: "welcome", space: "patient", plan: "free", billing: "monthly", provider: null, name: "", attested: false, inside: false, next: "chat", returning: false };
 const newId = () => `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 /** What to do once the flow with this id is done. Lost on a reload, and then the person simply arrives. */
 let after: { flow: string; run: () => void } | null = null;
@@ -76,7 +77,8 @@ export const useAccount = create<AccountStore>()((set, get) => {
     forgetKept();
     useChat.getState().reload();
     useExams.getState().reload();
-    useStore.setState({ view: "home", lesson: null, focus: null, scenario: null, applied: null, toast: null });
+    useMemory.getState().reload();
+    useStore.setState({ view: "chat", lesson: null, focus: null, scenario: null, applied: null, toast: null });
     set({ account: null, people: [], visitor: false, session: get().session + 1, flow: { ...start, id: newId() } });
   };
   return {
@@ -97,6 +99,7 @@ export const useAccount = create<AccountStore>()((set, get) => {
       if (store.takeOut(provider)) {
         useChat.getState().reload();
         useExams.getState().reload();
+        useMemory.getState().reload();
         forgetKept();
         set({ account: load(), people: loadPeople(), flow: { ...f, provider, space: useChat.getState().profile } });
         get().resume();
@@ -135,15 +138,18 @@ export const useAccount = create<AccountStore>()((set, get) => {
       if (account && flow?.provider === account.provider) resume();
       else finish("free");
     },
-    enter: (space, view = "home") => {
+    enter: (space, view = "chat") => {
       useChat.getState().setProfile(space);
+      useChat.getState().open(null);
+      useStore.setState({ level: space === "researcher" ? 3 : 2 });
       useStore.getState().setView(view);
       set({ flow: null, visitor: false });
     },
     go: (view, then) => {
       const { account, visitor } = get();
       const space = useChat.getState().profile;
-      const verdict = isOpen(view, space) ? "ok" : canUse(account, space);
+      // Looking at the chat is free; asking in it belongs to the plan of the space
+      const verdict = isOpen(view, space) && !(view === "chat" && then) ? "ok" : canUse(account, space);
       if (visitor && view !== useStore.getState().view) return account ? get().enter(space) : get().open("welcome");
       if (verdict !== "ok") {
         get().open(verdict, { plan: OFFER[space][0], next: view });

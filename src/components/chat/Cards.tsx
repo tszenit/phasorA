@@ -1,3 +1,4 @@
+import { MemoriesCard, MemoryCard } from "./Memory";
 import { ArrowRight, Check, Copy, Download, X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CALCULATORS } from "../../data/calculators";
@@ -375,6 +376,8 @@ export function CardView({ card, onChange }: { card: Card; onChange?: (c: Card) 
     case "note": return <Frame title={t.clinic.cards.note.types[card.note.type]}><NoteCard note={card.note} onChange={(note) => onChange?.({ kind: "note", note })} /></Frame>;
     case "calc": { const calc = CALCULATORS.find((c) => c.id === card.id); return calc ? <Frame title={pick(calc.name)}><CalcCard id={card.id} values={card.values} onChange={(values) => onChange?.({ ...card, values })} /></Frame> : null; }
     case "triage": return <Frame title={t.chat.triage.title}><TriageCard triage={card.triage} onChange={(triage) => onChange?.({ kind: "triage", triage })} /></Frame>;
+    case "memory": return <MemoryCard card={card} onChange={onChange} />;
+    case "memories": return <MemoriesCard />;
     case "visit": return <Frame title={t.chat.visit.title}><Visit sheet={card.sheet} onChange={(sheet) => onChange?.({ kind: "visit", sheet })} /></Frame>;
   }
 }

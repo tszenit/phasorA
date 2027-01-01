@@ -1,10 +1,14 @@
 import { create } from "zustand";
 import { COUNTRIES } from "../data/redFlags";
-import { isProfile, PROFILE_RULES, type Profile } from "../data/profiles";
+import { isProfile, PROFILE_RULES, type Profile, type ToolName } from "../data/profiles";
 import { uncheckedReferences } from "../services/chat/audit";
-import { localPlan } from "../services/chat/local";
+import { contextNote } from "../services/chat/context";
+import { clockNow, needsFresh, readIntent } from "../services/chat/everyday";
+import { exactAnswer, isSmallTalk, visible } from "../services/chat/exact";
+import { localPlan, type LocalStep } from "../services/chat/local";
 import { SERVER_PICTURES, askPreview, askServer, findPreview, findServer, literature, ProviderError, setAccessCode, type Execute, type Exchange, type Preview } from "../services/chat/providers";
 import { flagById, guessCountry, screen, screenNote } from "../services/chat/safety";
+import { route, skillNote } from "../services/chat/skills";
 import { symptomNote } from "../services/chat/triage";
 import { runTool, type ToolContext } from "../services/chat/tools";
 import { textOf, type Attachment, type Block, type Card, type ChatError, type Conversation, type Message, type Source, type Turn } from "../services/chat/types";
@@ -12,6 +16,7 @@ import { describeAttachment, forgetPictures, pictureOf } from "../services/exam/
 import { DEMO, store } from "../services/demo";
 import type { Lang } from "./types";
 import { useStore } from "./index";
+import { useMemory } from "./memory";
 
 export interface Connection { mode: "checking" | Source; literature: boolean; web: boolean; needsCode: boolean; /** How many pictures the model takes at once */ pictures: number }
 
@@ -74,14 +79,19 @@ function persist(s: ChatStore): void {
   }
 }
 
-/** The history a model receives. Built from saved messages only, so replaying it gives the same bytes. */
-export function historyOf(messages: Message[], symptoms?: Lang): Turn[] {
+/**
+ * The history a model receives. Built from saved messages only, so replaying it gives the same bytes.
+ * What the person asked to remember goes with the last message alone: once deleted, no earlier message still holds it.
+ */
+export function historyOf(messages: Message[], symptoms?: Lang, now?: { lang: Lang; memory: string[] }): Turn[] {
   const out: Turn[] = [];
-  for (const m of messages) {
+  const last = messages.findLastIndex((m) => m.role === "user");
+  for (const [i, m] of messages.entries()) {
     if (m.role === "user") {
       const files = m.attachments ?? [];
       const images = files.flatMap((a) => (a.kind === "image" ? pictureOf(a.id) ?? [] : []));
-      const text = [...files.map(describeAttachment), textOf(m) + screenNote((m.flags ?? []).flatMap((id) => flagById(id) ?? [])) + (symptoms ? symptomNote(textOf(m), symptoms) : "")].join("\n\n");
+      const text = [...files.map(describeAttachment), textOf(m) + screenNote((m.flags ?? []).flatMap((id) => flagById(id) ?? [])) + (symptoms ? symptomNote(textOf(m), symptoms) : "")
+        + skillNote(m.opened ?? []) + (now && m.at ? contextNote({ at: m.at, zone: m.zone ?? "UTC", web: m.fresh, memory: i === last ? now.memory : [] }, now.lang) : "")].join("\n\n");
       out.push({ role: "user", text, ...(images.length ? { images } : {}) });
     }
     else if (m.turns?.length) out.push(...m.turns);
@@ -89,6 +99,9 @@ export function historyOf(messages: Message[], symptoms?: Lang): Turn[] {
   }
   return out;
 }
+
+/** The tool each card of the fixed rules stands for */
+const TOOL_OF: Partial<Record<Card["kind"], ToolName>> = { visit: "prepare_visit", triage: "prepare_visit", exam: "review_exam", memory: "remember", memories: "remember" };
 
 /** Conversations that began as the empty chat on screen, not as a place someone went to */
 export const born = new Set<string>();
@@ -150,24 +163,33 @@ export const useChat = create<ChatStore>()((set, get) => {
       }
     };
 
+    const play = async (steps: LocalStep[]) => {
+      for (const step of steps) {
+        if (abort.signal.aborted) throw new ProviderError("stopped");
+        if (step.text) { blocks = [...blocks, { type: "text", text: step.text }]; show(); }
+        if (step.card) { blocks = [...blocks, { type: "tool", id: uid(), name: TOOL_OF[step.card.kind] ?? "search_library", status: "done", card: step.card }]; show(); }
+        if (step.tool) await execute({ id: uid(), ...step.tool });
+      }
+    };
     /** Guides, rules and questions about warning signs, with no model */
     const byRules = async () => {
       const flags = question.flags ?? [];
       const top = flags.map((f) => flagById(f)?.urgency).find((u) => u !== "today");
-      for (const step of await localPlan(textOf(question), profile, lang, top === "crisis" || top === "emergency" ? top : null, question.attachments, conversation.messages.slice(0, -1).filter((m) => m.role === "user").map(textOf))) {
-        if (abort.signal.aborted) throw new ProviderError("stopped");
-        if (step.text) { blocks = [...blocks, { type: "text", text: step.text }]; show(); }
-        if (step.card) { blocks = [...blocks, { type: "tool", id: uid(), name: step.card.kind === "visit" || step.card.kind === "triage" ? "prepare_visit" : step.card.kind === "exam" ? "review_exam" : "search_library", status: "done", card: step.card }]; show(); }
-        if (step.tool) await execute({ id: uid(), ...step.tool });
-      }
+      await play(await localPlan(textOf(question), profile, lang, top === "crisis" || top === "emergency" ? top : null, question.attachments, conversation.messages.slice(0, -1).filter((m) => m.role === "user").map(textOf)));
     };
 
+    const clock = clockNow();
+    // The time, a date, a sum and the memory have one right answer: code gives it, with or without a model
+    const intent = question.flags?.length || question.attachments?.length ? null : readIntent(textOf(question), lang, clock);
     let end: Partial<Message> = { source };
     try {
-      if (source === "local") {
+      if (intent && (source === "local" || !isSmallTalk(intent))) {
+        await play(exactAnswer(intent, profile, lang, clock));
+        end.exact = true;
+      } else if (source === "local") {
         await byRules();
       } else {
-        const exchange: Exchange = { profile, lang, turns: historyOf(conversation.messages, profile === "patient" ? lang : undefined), execute, onText: setText, signal: abort.signal, web: get().web && get().connection.web && profile !== "patient" };
+        const exchange: Exchange = { profile, lang, turns: historyOf(conversation.messages, profile === "patient" ? lang : undefined, { lang, memory: useMemory.getState().on ? visible(useMemory.getState().items, profile).map((m) => m.text) : [] }), execute, onText: setText, signal: abort.signal, web: get().connection.web && (get().web || question.fresh === "on") };
         const out = source === "preview" && preview ? await askPreview(preview, exchange) : await askServer(exchange);
         const answerText = blocks.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
         const evidence = [
@@ -272,7 +294,12 @@ export const useChat = create<ChatStore>()((set, get) => {
         set({ conversations: [c, ...get().conversations], active: c.id });
       }
       const flags = screen(text, c.profile, c.messages.filter((m) => m.role === "user").map(textOf)).map((f) => f.id);
-      const message: Message = { id: uid(), role: "user", blocks: [{ type: "text", text }], ...(attachments.length ? { attachments } : {}), ...(flags.length ? { flags } : {}) };
+      // Each speciality enters the conversation once, with the message that opened it
+      const known = new Set(c.messages.flatMap((m) => m.opened ?? []));
+      const opened = route(text, c.profile, attachments).filter((s) => !known.has(s));
+      const { zone } = clockNow();
+      const fresh = needsFresh(text) ? (get().connection.web ? ("on" as const) : ("off" as const)) : undefined;
+      const message: Message = { id: uid(), role: "user", blocks: [{ type: "text", text }], at: now, zone, ...(opened.length ? { opened } : {}), ...(fresh ? { fresh } : {}), ...(attachments.length ? { attachments } : {}), ...(flags.length ? { flags } : {}) };
       change(c.id, (x) => ({ ...x, updated: now, messages: [...x.messages, message] }));
       await answer(c.id);
     },

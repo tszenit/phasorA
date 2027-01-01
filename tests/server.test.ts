@@ -192,6 +192,26 @@ describe("compatible adapter and literature", () => {
     expect((await collect(await post(base))).at(-1)).toEqual({ type: "end", stop: "tools", text: "Hi", calls: [{ id: "c1", name: "simulate", input: { discipline: "lung" } }] });
     expect((sent.messages as { role: string }[]).map((m) => m.role)).toEqual(["system", "user"]);
   });
+  it("searches through OpenRouter for any model, and only on hosts that keep nothing", async () => {
+    const c = config({ PROVIDER: "compatible", MODEL_BASE_URL: "https://openrouter.ai/api/v1" });
+    expect(c.web).toBe(true);
+    expect(readConfig({ MODEL: "m", MODEL_BASE_URL: "https://openrouter.ai.evil.example/v1" }, dist).web).toBe(false);
+    interface Sent { tools: { type: string; parameters?: { allowed_domains?: string[] } }[]; provider: object }
+    const ask = async (text: string, web: boolean) => {
+      let sent: Sent | null = null;
+      const reply = [{ content: "It rained." }, { annotations: [{ type: "url_citation", url_citation: { url: "https://example.org/a", title: "A" } }, { type: "url_citation", url_citation: { url: "javascript:x", title: "B" } }] }]
+        .map((delta) => `data: ${JSON.stringify({ choices: [{ delta, finish_reason: null }] })}\n\n`).join("") + `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`;
+      const events: ServerEvent[] = [];
+      await compatible(c, (async (_: unknown, init: RequestInit) => { sent = JSON.parse(String(init.body)) as Sent; return new Response(reply); }) as typeof fetch)(parseAsk({ profile: "patient", lang: "es", web, turns: [{ role: "user", text }] }), (e) => events.push(e), new AbortController().signal);
+      return { sent: sent! as Sent, end: events.at(-1), search: (sent! as Sent).tools.find((t) => t.type === "openrouter:web_search") };
+    };
+    const open = await ask("¿Quién ganó el partido de ayer?\n\n<app_context>\nexamen de sangre\n</app_context>", true);
+    expect(open.search?.parameters?.allowed_domains).toBeUndefined();
+    expect(open.end).toMatchObject({ stop: "done", sources: [{ url: "https://example.org/a", title: "A" }] });
+    expect(open.sent.provider).toEqual({ zdr: true, data_collection: "deny" });
+    expect((await ask("últimos estudios sobre ibuprofeno", true)).search?.parameters?.allowed_domains).toContain("who.int");
+    expect((await ask("hola", false)).search).toBeUndefined();
+  });
   it("hides draft reasoning, also when a tag arrives in pieces", () => {
     const read = (pieces: string[]) => { const c = withoutThinking(); return pieces.map(c.push).join("") + c.end(); };
     expect(read(["<th", "ink>maybe flu", "</thi", "nk>\n\nDo you ", "have a stiff neck?"])).toBe("Do you have a stiff neck?");

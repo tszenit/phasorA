@@ -6,7 +6,7 @@ import { useKept } from "../../services/kept";
 import { useStore } from "../../store";
 import { useChat } from "../../store/chat";
 import { AttachButton, AttachList, useAttach } from "../exam/attach";
-import { useAsk } from "../home/AskBar";
+import { useAsk } from "../chat/useAsk";
 import { Button } from "../ui";
 
 const TASKS = ["order", "differential", "soap", "patient", "referral", "evidence"] as const;

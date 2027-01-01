@@ -1,0 +1,12 @@
+{
+  "abre": [
+    {"espacio": "patient", "mensaje": "¿Qué significa la hemoglobina baja?"},
+    {"espacio": "patient", "mensaje": "Me salió el colesterol alto en el examen de sangre"},
+    {"espacio": "clinician", "mensaje": "Creatinine 2.1 in a 70-year-old man"},
+    {"espacio": "patient", "mensaje": "Was bedeutet ein hoher TSH?"}
+  ],
+  "no-abre": [
+    {"espacio": "patient", "mensaje": "¿qué hora es?"},
+    {"espacio": "researcher", "mensaje": "diseña una secuencia spin echo"}
+  ]
+}

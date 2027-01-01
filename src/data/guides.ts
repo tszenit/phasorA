@@ -3,6 +3,8 @@ import type { Localized } from "../i18n";
 /** Patient guides. Plain language, one idea per sentence, and a public source for each. */
 export interface Guide {
   id: string;
+  /** Names of the test. A guide is offered only when one of them appears, never for a body part alone */
+  names: string;
   title: Localized;
   /** Extra search words, all languages together */
   words: string;
@@ -17,7 +19,7 @@ const nhs = (label: string, path: string) => ({ label: `NHS, ${label}`, url: `ht
 
 export const GUIDES: Guide[] = [
   {
-    id: "mri", words: "mri mrt scan scanner resonancia magnetica resonador magnet kernspin tubo tube ruido noise",
+    id: "mri", names: "mri mrt scan scanner resonancia resonador kernspin", words: "mri mrt scan scanner resonancia magnetica resonador magnet kernspin tubo tube ruido noise",
     title: { en: "Having an MRI scan", es: "Hacerse una resonancia magnética", de: "Eine MRT-Untersuchung" },
     what: {
       en: "An MRI scan uses a strong magnet and radio waves to make pictures. It does not use X-rays. You lie on a bed that slides into a short tube, open at both ends. It does not hurt. It is loud, so you get ear protection. Most scans take between 15 minutes and one hour, and some take longer. You need to stay very still, because movement blurs the pictures.",
@@ -42,7 +44,7 @@ export const GUIDES: Guide[] = [
     source: nhs("MRI scan", "tests-and-treatments/mri-scan/"),
   },
   {
-    id: "mri-metal", words: "implant pacemaker metal clip marcapasos implante protesis tornillo placa tatuaje diu tattoo iud screw plate herzschrittmacher implantat metall schraube platte spirale safe seguro sicher",
+    id: "mri-metal", names: "mri mrt resonancia resonador kernspin implant pacemaker marcapasos implante protesis herzschrittmacher implantat metal metall tatuaje tattoo diu iud", words: "implant pacemaker metal clip marcapasos implante protesis tornillo placa tatuaje diu tattoo iud screw plate herzschrittmacher implantat metall schraube platte spirale safe seguro sicher",
     title: { en: "MRI with an implant or metal in the body", es: "Resonancia con un implante o metal en el cuerpo", de: "MRT mit Implantat oder Metall im Körper" },
     what: {
       en: "The scanner is a strong magnet that is always on. It can pull or heat some metals, and it can upset electronic devices. Many modern implants are safe in MRI, some only under certain conditions, and some are not safe. You cannot tell by looking. The team decides with the exact model of your implant.",
@@ -67,7 +69,7 @@ export const GUIDES: Guide[] = [
     source: nhs("Who can have an MRI scan", "tests-and-treatments/mri-scan/who-can-have-it/"),
   },
   {
-    id: "contrast", words: "contrast gadolinium dye injection contraste gadolinio inyeccion kontrastmittel gadolinium spritze kidney rinon niere",
+    id: "contrast", names: "contrast gadolinium contraste gadolinio kontrastmittel", words: "contrast gadolinium dye injection contraste gadolinio inyeccion kontrastmittel gadolinium spritze kidney rinon niere",
     title: { en: "The contrast injection in an MRI", es: "La inyección de contraste en la resonancia", de: "Das Kontrastmittel beim MRT" },
     what: {
       en: "Contrast is a liquid that makes some tissues and blood vessels easier to see. In MRI it usually contains gadolinium. It goes into a vein in your arm. Not everyone needs it. Side effects are usually mild and short, such as a cold feeling or slight nausea. Serious allergic reactions are rare, and the team is ready to treat them.",
@@ -92,7 +94,7 @@ export const GUIDES: Guide[] = [
     source: nhs("What happens during an MRI scan", "tests-and-treatments/mri-scan/what-happens/"),
   },
   {
-    id: "closed-space", words: "claustrophobia anxious anxiety panic fear closed claustrofobia miedo encierro ansiedad nervios panico platzangst angst panik eng child nino kind",
+    id: "closed-space", names: "mri mrt resonancia resonador kernspin claustrophobia claustrofobia encierro platzangst closed cerrado cerrados tubo tube scanner", words: "claustrophobia anxious anxiety panic fear closed claustrofobia miedo encierro ansiedad nervios panico platzangst angst panik eng child nino kind",
     title: { en: "If closed spaces make you anxious", es: "Si te angustian los espacios cerrados", de: "Wenn enge Räume Ihnen Angst machen" },
     what: {
       en: "Feeling anxious in the scanner is common, and the team sees it every day. You are never locked in. You can talk with the team through a speaker, and you get a button to stop. Light and air come in from both ends.",
@@ -117,7 +119,7 @@ export const GUIDES: Guide[] = [
     source: nhs("What happens during an MRI scan", "tests-and-treatments/mri-scan/what-happens/"),
   },
   {
-    id: "eeg", words: "eeg electroencephalogram electroencefalograma electrodos cabeza cerebro epilepsia epilepsy brain waves hirnstrome elektroden epilepsie sueno sleep",
+    id: "eeg", names: "eeg electroencephalogram electroencefalograma electrodos electrodes elektroden hirnstrome", words: "eeg electroencephalogram electroencefalograma electrodos cabeza cerebro epilepsia epilepsy brain waves hirnstrome elektroden epilepsie sueno sleep",
     title: { en: "Having an EEG", es: "Hacerse un electroencefalograma (EEG)", de: "Ein EEG" },
     what: {
       en: "An EEG records the tiny electrical signals of your brain. Small sensors are placed on your scalp with paste or a cap. They only listen: no electricity goes into you. It does not hurt. You may be asked to open and close your eyes, breathe deeply or look at a flashing light. An EEG does not read thoughts.",
@@ -142,7 +144,7 @@ export const GUIDES: Guide[] = [
     source: nhs("Electroencephalogram", "tests-and-treatments/electroencephalogram/"),
   },
   {
-    id: "echo", words: "echocardiogram echo heart ultrasound ecocardiograma eco corazon ecografia ultrasonido echokardiographie herzecho herzultraschall herz ejection fraction fraccion eyeccion",
+    id: "echo", names: "echocardiogram echo ecocardiograma eco ecografia ultrasound ultrasonido echokardiographie herzecho herzultraschall ultraschall eyeccion ejection", words: "echocardiogram echo heart ultrasound ecocardiograma eco corazon ecografia ultrasonido echokardiographie herzecho herzultraschall herz ejection fraction fraccion eyeccion",
     title: { en: "Having a heart ultrasound (echocardiogram)", es: "Hacerse una ecografía del corazón (ecocardiograma)", de: "Ein Herzultraschall (Echokardiografie)" },
     what: {
       en: "An echocardiogram makes a moving picture of your heart with sound waves you cannot hear. Someone slides a small probe with cool gel over your chest. It does not use radiation. You may feel light pressure. It shows how the heart fills and pumps, and how the valves open.",
@@ -167,7 +169,7 @@ export const GUIDES: Guide[] = [
     source: nhs("Echocardiogram", "tests-and-treatments/echocardiogram/"),
   },
   {
-    id: "spirometry", words: "spirometry lung function breathing test espirometria pulmon funcion pulmonar soplar asma epoc spirometrie lungenfunktion lunge asthma copd",
+    id: "spirometry", names: "spirometry espirometria spirometrie lungenfunktion soplar funcion function", words: "spirometry lung function breathing test espirometria pulmon funcion pulmonar soplar asma epoc spirometrie lungenfunktion lunge asthma copd",
     title: { en: "Having a breathing test (spirometry)", es: "Hacerse un examen de respiración (espirometría)", de: "Ein Atemtest (Spirometrie)" },
     what: {
       en: "Spirometry measures how much air you can blow out, and how fast. You breathe in fully and blow hard into a tube, with a clip on your nose. You repeat it several times, sometimes after an inhaler. It does not hurt, but it can leave you tired or a little dizzy for a moment.",
@@ -192,7 +194,7 @@ export const GUIDES: Guide[] = [
     source: nhs("Spirometry", "tests-and-treatments/spirometry/"),
   },
   {
-    id: "report", words: "report result findings radiology informe resultado hallazgo conclusion entender befund ergebnis bericht verstehen abnormal anormal incidental",
+    id: "report", names: "report results result informe resultado resultados befund ergebnis ergebnisse bericht hallazgo finding findings incidental", words: "report result findings radiology informe resultado hallazgo conclusion entender befund ergebnis bericht verstehen abnormal anormal incidental",
     title: { en: "Reading your test report", es: "Leer el informe de tu examen", de: "Ihren Befund lesen" },
     what: {
       en: "A report is written for the clinician who asked for the test. It lists everything seen, including things that are common and harmless. A word that sounds serious may not be. “Unremarkable” is good news: it means nothing unusual was seen. The conclusion or impression at the end sums it up. Only someone who knows your history can say what it means for you.",

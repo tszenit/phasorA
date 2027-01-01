@@ -4,8 +4,23 @@ type FrameHost = { use?: (capability: "downloads") => Promise<FrameSaver | null>
 /** Inside an embedded preview the browser blocks downloads and hides the real address. */
 export const EMBEDDED = typeof window !== "undefined" && window.self !== window.top;
 
+/**
+ * What the page around the app lends it: saving files, asking the model. The device prototype shows the app one frame
+ * further in, so the same-origin parent is asked too.
+ */
+export function hostOf<T>(): T | undefined {
+  if (!EMBEDDED) return undefined;
+  const own = (window as unknown as { claude?: T }).claude;
+  if (own) return own;
+  try {
+    return (window.parent as unknown as { claude?: T }).claude;
+  } catch {
+    return undefined; // another origin
+  }
+}
+
 const hostSaver: Promise<FrameSaver | null> = (async () => {
-  const host = EMBEDDED ? (window as unknown as { claude?: FrameHost }).claude : undefined;
+  const host = hostOf<FrameHost>();
   return (await host?.use?.("downloads").catch(() => null)) ?? null;
 })();
 

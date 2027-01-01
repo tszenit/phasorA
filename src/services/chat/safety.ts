@@ -25,6 +25,9 @@ const hits = (clauses: string[], patterns: RegExp[], firm: boolean): boolean =>
     return !!m && (firm || !negated(c, m.index, m.index + m[0].length));
   }));
 
+/** Whether the text says it, and does not deny it. */
+export const mentions = (text: string, patterns: RegExp[]): boolean => hits(plain(text).split(CLAUSE).map((c) => c.trim()).filter(Boolean), patterns, false);
+
 const CLAUSE = /[.;:!?\n,()]+|\b(?:but|pero|aber|although|aunque|obwohl)\b/;
 const RANK: Record<Urgency, number> = { crisis: 0, emergency: 1, today: 2 };
 

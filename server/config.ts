@@ -26,7 +26,8 @@ const int = (v: string | undefined, d: number) => (v && /^\d+$/.test(v) ? Number
 const on = (v: string | undefined, d: boolean) => (v === undefined || v === "" ? d : !/^(0|false|off|no)$/i.test(v));
 
 export function readConfig(env: Record<string, string | undefined>, dist: string): Config {
-  const provider = env.PROVIDER === "compatible" ? "compatible" : "claude";
+  // An address of your own model is enough to use it
+  const provider = env.PROVIDER === "claude" ? "claude" : env.PROVIDER === "compatible" || env.MODEL_BASE_URL ? "compatible" : "claude";
   return {
     port: int(env.PORT, 8787), host: env.HOST || "127.0.0.1", provider,
     model: (env.MODEL ?? "").trim(), baseUrl: (env.MODEL_BASE_URL ?? "").replace(/\/+$/, ""), apiKey: env.MODEL_API_KEY ?? "",

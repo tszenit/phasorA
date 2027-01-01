@@ -153,10 +153,10 @@ export const useChat = create<ChatStore>()((set, get) => {
       if (source === "local") {
         const flags = question.flags ?? [];
         const top = flags.map((f) => flagById(f)?.urgency).find((u) => u !== "today");
-        for (const step of await localPlan(textOf(question), profile, lang, top === "crisis" || top === "emergency" ? top : null, question.attachments)) {
+        for (const step of await localPlan(textOf(question), profile, lang, top === "crisis" || top === "emergency" ? top : null, question.attachments, conversation.messages.slice(0, -1).filter((m) => m.role === "user").map(textOf))) {
           if (abort.signal.aborted) throw new ProviderError("stopped");
           if (step.text) { blocks = [...blocks, { type: "text", text: step.text }]; show(); }
-          if (step.card) { blocks = [...blocks, { type: "tool", id: uid(), name: step.card.kind === "visit" ? "prepare_visit" : step.card.kind === "exam" ? "review_exam" : "search_library", status: "done", card: step.card }]; show(); }
+          if (step.card) { blocks = [...blocks, { type: "tool", id: uid(), name: step.card.kind === "visit" || step.card.kind === "triage" ? "prepare_visit" : step.card.kind === "exam" ? "review_exam" : "search_library", status: "done", card: step.card }]; show(); }
           if (step.tool) await execute({ id: uid(), ...step.tool });
         }
       } else {
@@ -196,9 +196,9 @@ export const useChat = create<ChatStore>()((set, get) => {
     busy: null,
 
     connect: () => (ready ??= (async () => {
-      if (DEMO) return set({ connection: { mode: "local", literature: false, web: false, needsCode: false, pictures: 0 } });
       preview = await findPreview();
       if (preview) return set({ connection: { mode: "preview", literature: false, web: preview.web, needsCode: false, pictures: preview.pictures } });
+      if (DEMO) return set({ connection: { mode: "local", literature: false, web: false, needsCode: false, pictures: 0 } });
       try { setAccessCode(sessionStorage.getItem("phasora.code") ?? ""); } catch { /* storage blocked */ }
       const server = await findServer();
       set({ connection: server?.model ? { mode: "server", literature: server.literature, web: server.web, needsCode: server.code, pictures: SERVER_PICTURES } : { mode: "local", literature: false, web: false, needsCode: false, pictures: 0 } });

@@ -3,9 +3,11 @@ import type { Profile } from "../../data/profiles";
 import { dictionaries } from "../../i18n";
 import type { Lang } from "../../store/types";
 import { readLabs } from "../exam/labs";
+import { SIGNS, symptomById } from "../../data/symptoms";
 import { runJob } from "../jobs";
 import { searchLibrary, words } from "./library";
 import { plain } from "./safety";
+import { readSymptoms, signsFor } from "./triage";
 import { jobFor, rulesFor, runTool, toSetting } from "./tools";
 import type { Attachment, Card } from "./types";
 
@@ -97,7 +99,7 @@ export interface LocalStep { text?: string; tool?: { name: Parameters<typeof run
  * Answers without a language model: reviewed guides, lessons and real simulations.
  * It never pretends to understand more than its rules do.
  */
-export async function localPlan(message: string, profile: Profile, lang: Lang, urgent: "crisis" | "emergency" | null, files: Attachment[] = []): Promise<LocalStep[]> {
+export async function localPlan(message: string, profile: Profile, lang: Lang, urgent: "crisis" | "emergency" | null, files: Attachment[] = [], earlier: string[] = []): Promise<LocalStep[]> {
   const t = dictionaries[lang].chat.local;
   if (urgent) return [{ text: urgent === "crisis" ? t.crisis : t.urgent }];
   if (files.length) {
@@ -107,12 +109,28 @@ export async function localPlan(message: string, profile: Profile, lang: Lang, u
   }
   const hits = searchLibrary(message, lang, profile, 3);
   if (profile === "patient") {
-    const demo = demoFor(message);
+    const triage = readSymptoms(message);
+    const ask = (x: NonNullable<typeof triage>, again: boolean): LocalStep[] => {
+      const names = new Intl.ListFormat(lang).format(x.symptoms.map((id) => symptomById(id)!.name[lang] + (id === "fever" && x.temperature ? t.degrees(x.temperature) : "")));
+      return [{ text: again ? t.again(names) : t.heard(names) }, { card: { kind: "triage", triage: x } }];
+    };
+    const demo = triage ? null : demoFor(message);
+    if (triage && hits.length && triage.symptoms[0] !== "unwell") return [...ask(triage, false), { text: t.alsoGuide(hits[0].title) }, { card: { kind: "library", hits: hits.slice(0, 1).map(({ kind, id }) => ({ kind, id })) } }];
+    if (triage && !hits.length) return ask(triage, false);
     if (hits.length) return [{ text: t.guide(hits[0].title) }, { card: { kind: "library", hits: hits.slice(0, 1).map(({ kind, id }) => ({ kind, id })) } }, ...(demo ? [{ tool: { name: "show_demo", input: { demo } } }] : [])];
     if (demo) return [{ text: t.demo }, { tool: { name: "show_demo", input: { demo } } }];
+    const before = readSymptoms(message, earlier);
+    if (before) return ask(before, true);
     return [{ text: t.symptom }, { card: { kind: "visit", sheet: { reason: message.slice(0, 300), since: "", details: [], history: [], medicines: [], questions: [...dictionaries[lang].chat.visit.defaultQuestions] } } }];
   }
   const request = parseRequest(message);
+  const seen = profile === "clinician" && !request ? readSymptoms(message) : null;
+  if (seen && seen.symptoms[0] !== "unwell") {
+    const { now, today } = signsFor(seen.symptoms);
+    const list = (ids: typeof now) => ids.map((s) => `- ${SIGNS[s].label[lang]}`).join("\n");
+    const sources = seen.symptoms.map((id) => symptomById(id)!.source).map((s) => `[${s.label}](${s.url})`).join(", ");
+    return [{ text: `${t.clinician}\n\n**${dictionaries[lang].chat.triage.now}**\n\n${list(now)}\n\n**${dictionaries[lang].chat.triage.today}**\n\n${list(today)}\n\n${sources}` }];
+  }
   if (request?.sweep && (profile === "student" || profile === "researcher"))
     return [{ text: t.sweep(SYMBOL[request.sweep.parameter] ?? request.sweep.parameter) }, { tool: { name: "sweep", input: { discipline: request.discipline, base: request.params, method: request.method, ...request.sweep } } }];
   if (request) {

@@ -126,9 +126,9 @@ describe("answers without a language model", () => {
       if (p === "patient") expect(plan.some((s) => s.card?.kind === "visit"), q).toBe(false);
     }
   }, 60_000);
-  it("gives priority to urgent signs and never discusses symptoms", async () => {
+  it("gives priority to urgent signs", async () => {
     expect((await localPlan("me duele el pecho", "patient", "es", "emergency")).length).toBe(1);
-    expect((await localPlan("me duele la rodilla hace un mes", "patient", "es", null))[1].card?.kind).toBe("visit");
+    expect((await localPlan("me duele la rodilla hace un mes", "patient", "es", null))[1].card?.kind).toBe("triage");
     expect(demoFor("¿Por qué tengo que quedarme quieto?")).toBe("stay_still");
   });
 });

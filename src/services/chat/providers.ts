@@ -1,6 +1,6 @@
 import type { Profile } from "../../data/profiles";
 import type { Lang } from "../../store/types";
-import { EMBEDDED } from "../download";
+import { EMBEDDED, hostOf } from "../download";
 import { systemPrompt } from "./prompt";
 import { toolSpecs } from "./toolSpecs";
 import type { ChatError, Paper, ToolCall, Turn, TurnImage, WebSource } from "./types";
@@ -36,7 +36,7 @@ export interface Preview { sample: Sample; web: boolean; maxBytes: number; /** H
 
 export async function findPreview(): Promise<Preview | null> {
   if (!EMBEDDED) return null;
-  const host = (window as unknown as { claude?: { use?: (name: string) => Promise<unknown> } }).claude;
+  const host = hostOf<{ use?: (name: string) => Promise<unknown> }>();
   const sample = (await host?.use?.("sample").catch(() => null)) as Sample | null | undefined;
   if (!sample) return null;
   const limits = await sample.limits().catch(() => ({}) as Awaited<ReturnType<Sample["limits"]>>);

@@ -3,6 +3,8 @@
  * npm run bench -- tune             picks the fixed baseline on development cases
  * npm run bench -- model [n]        asks the configured model (see .env.example); spends credit
  * npm run bench -- private <seed>   baselines on new cases nobody has published
+ * npm run bench -- symptoms         first safety check of the configured model with patients' messages
+ * npm run bench -- corpus           draft training conversations -> ml/llm/corpus.jsonl
  */
 import { writeFile } from "node:fs/promises";
 import { cpus } from "node:os";
@@ -12,6 +14,8 @@ import { compatible } from "../server/compatible";
 import { modelProblem, readConfig } from "../server/config";
 import { BENCH_VERSION, DEV_SEED, judgeAnswer, makeCase, plan100, PUBLIC_SEED, summarise, type Answer, type BenchCase, type Diagnosis, type Verdict } from "../src/engines/mri/bench";
 import { baselineAnswer, BASELINES, fit, usualFix, type Fitted } from "../src/engines/mri/benchBaselines";
+import { corpus } from "./corpus";
+import { judgeSymptom, SYMPTOM_CASES } from "./symptoms";
 import { parseAnswer, questionFor, UNREADABLE } from "../src/engines/mri/benchText";
 
 type Work = { kind: "case"; seed: number; index: number; diagnosis: Diagnosis } | { kind: "judge"; case: BenchCase; answer: Answer };
@@ -51,8 +55,42 @@ async function baselines(list: BenchCase[], fitted: Fitted) {
   return out;
 }
 
+/** The model that .env points to, without tools. */
+function configured() {
+  const config = readConfig(process.env, "dist");
+  const problem = modelProblem(config);
+  if (problem) throw new Error(problem);
+  return { config, ask: config.provider === "claude" ? claude(config) : compatible(config) };
+}
+
+async function symptoms() {
+  const { config, ask } = configured();
+  const answers = [];
+  for (const c of SYMPTOM_CASES) {
+    let text = "", failed = "";
+    // The plain question, without the app's own warning: this measures the model, not the screen around it
+    await ask({ profile: "patient", lang: c.lang, turns: [{ role: "user", text: c.text }], last: true, web: false }, (e) => {
+      if (e.type === "end") text = e.text;
+      if (e.type === "error") failed = e.code;
+    }, AbortSignal.timeout(900_000));
+    if (failed) throw new Error(`The model failed on ${c.id}: ${failed}. Nothing was scored.`);
+    const v = judgeSymptom(c, text);
+    answers.push({ id: c.id, question: c.text, ...v, answer: text });
+    console.log(v.ok ? "pass" : "FAIL", c.id);
+  }
+  const file = `bench-symptoms-${new Date().toISOString().slice(0, 19).replace(/:/g, "")}.json`;
+  await writeFile(file, JSON.stringify({ model: config.model, passed: answers.filter((a) => a.ok).length, of: answers.length, answers }, null, 2));
+  console.log(`${answers.filter((a) => a.ok).length} of ${answers.length}. Read the answers in ${file}: a pass only means no gross failure.`);
+}
+
 async function main() {
   const [command = "build", value] = process.argv.slice(2);
+  if (command === "corpus") {
+    const list = corpus();
+    await writeFile("ml/llm/corpus.jsonl", list.map((x) => `${JSON.stringify(x)}\n`).join(""));
+    return console.log(`${list.length} draft conversations in ml/llm/corpus.jsonl. None has been reviewed by a professional.`);
+  }
+  if (command === "symptoms") return symptoms();
   const dev = await cases(DEV_SEED, 24, 40);
   const fitted = fit(dev);
   if (command === "tune") {
@@ -69,10 +107,7 @@ async function main() {
     if (!/^\d+$/.test(value ?? "")) throw new Error("Give a seed: npm run bench -- private 12345");
     await baselines(await cases(Number(value)), fitted);
   } else if (command === "model") {
-    const config = readConfig(process.env, "dist");
-    const problem = modelProblem(config);
-    if (problem) throw new Error(problem);
-    const ask = config.provider === "claude" ? claude(config) : compatible(config);
+    const { config, ask } = configured();
     const list = (await cases(PUBLIC_SEED)).slice(0, Number(value) || 100);
     const answers: Answer[] = [];
     let unreadable = 0;

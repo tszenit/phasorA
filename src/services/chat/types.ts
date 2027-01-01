@@ -1,6 +1,7 @@
 import type { CalcInput } from "../../data/calculators";
 import type { DemoId } from "../../data/guides";
 import type { Profile, ToolName } from "../../data/profiles";
+import type { SignId } from "../../data/symptoms";
 import type { ReconMethod } from "../../engines/mri/types";
 import type { Discipline, Lang, Params } from "../../store/types";
 
@@ -25,6 +26,9 @@ export interface ExamReview { what: string; quality: string; findings: { text: s
 export interface Differential { summary: string; items: { name: string; likelihood: "high" | "medium" | "low"; mustNotMiss: boolean; favour: string[]; against: string[]; test: string }[]; missing: string[]; redFlags: string[] }
 export interface Note { type: "soap" | "referral" | "discharge" | "patient"; title: string; sections: { heading: string; text: string }[]; missing: string[] }
 
+/** Fixed questions about a symptom, asked when no language model is there to ask them. */
+export interface Triage { symptoms: string[]; temperature?: number; child: boolean; /** The person's own words, for the appointment sheet */ said: string; signs: SignId[]; done: boolean; sheet?: VisitSheet }
+
 /** What the person sees. Plain data, so it can be saved and drawn again from the simulator. */
 export type Card =
   | { kind: "run"; setting: Setting }
@@ -38,7 +42,8 @@ export type Card =
   | { kind: "exam"; review: ExamReview }
   | { kind: "differential"; differential: Differential }
   | { kind: "note"; note: Note }
-  | { kind: "calc"; id: string; values: CalcInput };
+  | { kind: "calc"; id: string; values: CalcInput }
+  | { kind: "triage"; triage: Triage };
 
 export type Block =
   | { type: "text"; text: string }

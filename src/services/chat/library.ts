@@ -17,9 +17,9 @@ export const words = (s: string): string[] => plain(s).replace(/\*\*/g, "").spli
 /** Light stem: plural and gender endings of the three languages rarely change the first letters. */
 const stem = (w: string) => (w.length > 5 ? w.slice(0, Math.max(5, w.length - 2)) : w);
 
-function entries(lang: Lang): (Entry & { weight: Map<string, number>; length: number })[] {
-  const list: (Entry & { extra: string })[] = [
-    ...GUIDES.map((g) => ({ kind: "guide" as const, id: g.id, title: g.title[lang], extra: g.words, sources: [g.source], text: [g.what[lang], ...g.prepare[lang], ...g.tell[lang], ...g.ask[lang]].join(" ") })),
+function entries(lang: Lang): (Entry & { names?: Set<string>; weight: Map<string, number>; length: number })[] {
+  const list: (Entry & { extra: string; names?: Set<string> })[] = [
+    ...GUIDES.map((g) => ({ kind: "guide" as const, id: g.id, title: g.title[lang], extra: g.words, names: new Set(words(g.names).map(stem)), sources: [g.source], text: [g.what[lang], ...g.prepare[lang], ...g.tell[lang], ...g.ask[lang]].join(" ") })),
     ...LESSONS.map((l) => ({ kind: "lesson" as const, id: l.id, discipline: l.discipline, title: l.title[lang], extra: `${l.lead[lang]} ${l.title.en}`, sources: [], text: [...l.body[lang], l.question.why[lang]].join(" ").replace(/\*\*/g, "") })),
     ...MODELS.map((m) => ({ kind: "model" as const, id: m.id, discipline: m.discipline, title: m.name, extra: `${m.tags.join(" ")} ${m.language} ${m.licence}`, sources: m.paper ? [m.paper] : m.url ? [{ label: m.name, url: m.url }] : [], text: `${m.summary[lang]} ${m.architecture[lang]}` })),
     ...APPLICATIONS.map((a) => ({ kind: "application" as const, id: a.id, discipline: a.discipline, title: a.title[lang], extra: a.title.en, sources: a.evidence, text: `${a.problem[lang]} ${a.approach[lang]} ${a.limits[lang]}` })),
@@ -45,9 +45,11 @@ export const entry = (kind: LibraryKind, id: string, lang: Lang): Entry | undefi
 /** BM25 over everything PhasorA ships. Patients get guides first and never the tool catalogue. */
 export function searchLibrary(query: string, lang: Lang, profile: Profile, limit = 4): (Entry & { score: number })[] {
   const terms = [...new Set(words(query).map(stem))];
+  // "My head hurts" is not a question about the brain wave test
   const pool = index(lang).filter((e) => (profile === "patient" ? e.kind === "guide" : e.kind !== "guide"));
   const mean = pool.reduce((a, e) => a + e.length, 0) / pool.length;
   return pool
+    .filter((e) => !e.names || terms.some((q) => e.names!.has(q)))
     .map((e) => {
       let score = 0;
       for (const q of terms) {

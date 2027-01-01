@@ -22,6 +22,7 @@ import { Button, cx, Equation } from "../ui";
 import { Highlighted } from "../ui/highlight";
 import { CalcCard, DifferentialCard, ExamCard, NoteCard } from "./ClinicCards";
 import { describe, fieldOf, paramName } from "./describe";
+import { TriageCard } from "./Triage";
 import { Visit } from "./Visit";
 
 type CardOf<K extends Card["kind"]> = Extract<Card, { kind: K }>;
@@ -373,6 +374,7 @@ export function CardView({ card, onChange }: { card: Card; onChange?: (c: Card) 
     case "differential": return <Frame title={t.chat.tools.build_differential[1]}><DifferentialCard differential={card.differential} /></Frame>;
     case "note": return <Frame title={t.clinic.cards.note.types[card.note.type]}><NoteCard note={card.note} onChange={(note) => onChange?.({ kind: "note", note })} /></Frame>;
     case "calc": { const calc = CALCULATORS.find((c) => c.id === card.id); return calc ? <Frame title={pick(calc.name)}><CalcCard id={card.id} values={card.values} onChange={(values) => onChange?.({ ...card, values })} /></Frame> : null; }
+    case "triage": return <Frame title={t.chat.triage.title}><TriageCard triage={card.triage} onChange={(triage) => onChange?.({ kind: "triage", triage })} /></Frame>;
     case "visit": return <Frame title={t.chat.visit.title}><Visit sheet={card.sheet} onChange={(sheet) => onChange?.({ kind: "visit", sheet })} /></Frame>;
   }
 }

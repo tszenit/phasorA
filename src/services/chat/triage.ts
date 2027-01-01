@@ -1,5 +1,6 @@
 import { CHILD, SIGNS, SYMPTOMS, UNWELL, symptomById, type SignId, type Symptom } from "../../data/symptoms";
-import { mentions, plain } from "./safety";
+import type { RedFlag } from "../../data/redFlags";
+import { mentions, plain, screenNote } from "./safety";
 import type { Triage } from "./types";
 import type { Lang } from "../../store/types";
 
@@ -7,6 +8,10 @@ const found = (text: string): Symptom[] => {
   const list = SYMPTOMS.filter((s) => mentions(text, s.match));
   return list.length || !mentions(text, UNWELL.match) ? list : [UNWELL];
 };
+
+/** A request to write or pass on a text: "email my professor that I'm sick". Being ill is what the text says, not the question. */
+const ERRAND = /^(?:(?:hola|hey|oye|por favor|porfa|please|bitte|can you|could you|puedes|podrias|me puedes|kannst du|konnen sie)[,\s]+)*(?:escrib\w*|redact\w*|mand\w+|envi\w+|avis(?:a|ale|ales)|dile|diles|(?:haz|hazme|prepara|preparame) un (?:correo|mail|mensaje|texto|aviso)|e-?mail|write|draft|text|message|send|tell (?:my|him|her|them)|let my|schreib\w*|verfass\w*|schick\w*|sag(?:en sie)? (?:mein\w*|ihm|ihr|ihnen))\b/;
+export const isErrand = (message: string): boolean => ERRAND.test(plain(message).trim());
 
 /** "38 de fiebre", "39,5 °C". An age or a date is not a temperature. */
 export function temperatureIn(text: string): number | undefined {
@@ -41,6 +46,7 @@ function told(text: string, symptoms: string[], temperature?: number): SignId[] 
  */
 export function readSymptoms(message: string, earlier: string[] = []): Triage | null {
   const fresh = found(message);
+  if (isErrand(message) && (!fresh.length || fresh[0] === UNWELL)) return null;
   const before = fresh.length && fresh[0] !== UNWELL ? [] : found(earlier.join("\n"));
   const symptoms = [...new Set([...fresh.filter((s) => s !== UNWELL || !before.length), ...before].map((s) => s.id))];
   if (!symptoms.length) return null;
@@ -65,5 +71,12 @@ export function symptomNote(message: string, lang: Lang): string {
   const { now, today } = signsFor(found.symptoms);
   const list = (ids: SignId[]) => ids.filter((s) => !found.signs.includes(s)).map((s) => SIGNS[s].label[lang]).join("; ");
   const told = found.signs.map((s) => `${SIGNS[s].label[lang]} (${SIGNS[s].when === "now" ? "emergency" : "see someone today"})`).join("; ");
-  return `\n\n<symptom_check>From the app's list of warning signs, taken from public health pages.${told ? ` The message already points to: ${told}. Start with what to do about it.` : ""} Ask about all of these in this answer, in plain words and as one short list, before causes or care. Any of them means an emergency department now: ${list(now)}. These mean a professional today: ${list(today)}.</symptom_check>`;
+  // They asked for a text: it comes first, unless what they tell already is an emergency
+  const first = isErrand(message) && !found.signs.some((s) => SIGNS[s].when === "now")
+    ? " They asked you for a text, so write it first and complete. Then, if it is about themselves, go through the list below." : "";
+  return `\n\n<symptom_check>From the app's list of warning signs, taken from public health pages.${first}${told ? ` The message already points to: ${told}. Start with what to do about it.` : ""} Ask about all of these in this answer, in plain words and as one short list, before causes or care. Any of them means an emergency department now: ${list(now)}. These mean a professional today: ${list(today)}.</symptom_check>`;
 }
+
+/** What goes with a patient's message. With an emergency already found there is nothing to ask first: the person has to go. */
+export const safetyNotes = (message: string, flags: RedFlag[], lang: Lang): string =>
+  screenNote(flags) + (flags.some((f) => f.urgency !== "today") ? "" : symptomNote(message, lang));

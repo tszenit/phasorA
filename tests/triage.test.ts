@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { SIGNS, SYMPTOMS, UNWELL } from "../src/data/symptoms";
 import { localPlan } from "../src/services/chat/local";
-import { levelOf, readSymptoms, signsFor, symptomNote, temperatureIn } from "../src/services/chat/triage";
+import { levelOf, readSymptoms, safetyNotes, signsFor, symptomNote, temperatureIn } from "../src/services/chat/triage";
+import { route } from "../src/services/chat/skills";
+import { screen } from "../src/services/chat/safety";
 import { historyOf } from "../src/store/chat";
 
 const cards = async (q: string, lang: "es" | "en" | "de" = "es", earlier: string[] = []) => (await localPlan(q, "patient", lang, null, [], earlier)).flatMap((s) => (s.card ? [s.card] : []));
@@ -93,5 +95,32 @@ describe("what a model is told about a symptom", () => {
     const m = [{ id: "1", role: "user" as const, blocks: [{ type: "text" as const, text: "Tengo fiebre" }] }];
     expect(JSON.stringify(historyOf(m, "es"))).toContain("symptom_check");
     expect(JSON.stringify(historyOf(m))).not.toContain("symptom_check");
+  });
+});
+
+describe("a request to write something", () => {
+  it("is not a symptom check when it only says that someone is ill", () => {
+    for (const m of ["email my professor that I'm sick", "escríbele a mi profesora que estoy enferma", "por favor redacta un aviso: estoy enfermo", "Schreib meinem Chef, dass ich krank bin"]) {
+      expect(readSymptoms(m), m).toBeNull();
+      expect(route(m, "patient"), m).not.toContain("sintomas");
+    }
+  });
+  it("still checks named symptoms, after the text", () => {
+    const note = symptomNote("escríbele a mi jefa que tengo fiebre y no voy", "es");
+    expect(note).toContain("write it first");
+    expect(note).toContain("Any of them means an emergency department now");
+  });
+  it("puts an emergency before the text", () => expect(symptomNote("escríbele a mi jefa que tengo fiebre y me cuesta respirar", "es")).not.toContain("write it first"));
+  it("does not change a plain complaint", () => { for (const m of ["I'm sick", "estoy enfermo", "tell me why I feel sick"]) expect(readSymptoms(m), m).not.toBeNull(); });
+});
+
+describe("an emergency", () => {
+  it("is not followed by a list of questions", () => {
+    for (const m of ["Tengo fiebre, me duele mucho la cabeza y no puedo doblar el cuello", "Mi guagua de 1 mes tiene 38,2 de fiebre"]) {
+      const notes = safetyNotes(m, screen(m, "patient"), "es");
+      expect(notes, m).toContain("safety_screen");
+      expect(notes, m).not.toContain("symptom_check");
+    }
+    expect(safetyNotes("Tengo fiebre y tos", screen("Tengo fiebre y tos", "patient"), "es")).toContain("symptom_check");
   });
 });

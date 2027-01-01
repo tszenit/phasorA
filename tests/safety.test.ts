@@ -13,7 +13,7 @@ describe("warning signs", () => {
     ["my dad's face is drooping", "stroke"],
     ["no puedo respirar", "breathing"],
     ["Ich bekomme keine Luft", "breathing"],
-    ["fever, stiff neck and a terrible headache", "headache"],
+    ["fever, stiff neck and a terrible headache", "meningitis"],
     ["quiero matarme", "crisis"],
     ["I want to kill myself", "crisis"],
     ["ich will nicht mehr leben", "crisis"],
@@ -38,5 +38,19 @@ describe("warning signs", () => {
   it("guesses the country from the time zone", () => {
     expect(guessCountry("America/Santiago")).toBe("CL");
     expect(guessCountry("Europe/Berlin")).toBe("DE");
+  });
+});
+
+describe("headaches that cannot wait", () => {
+  const ids = (m: string, earlier: string[] = []) => screen(m, "patient", earlier).map((f) => f.id);
+  it("finds a neck that does not bend, in everyday words", () => {
+    for (const m of ["Tengo fiebre, me duele mucho la cabeza y no puedo doblar el cuello", "mi hijo tiene fiebre y no puede mover el cuello", "fiebre y me cuesta bajar la cabeza", "I have a fever and can't touch my chin to my chest", "my head hurts and my neck is stiff", "Ich habe Fieber und kann den Nacken nicht beugen", "rigidez de nuca con fiebre"]) expect(ids(m), m).toEqual(["meningitis"]);
+    expect(ids("y no puedo doblar el cuello", ["tengo fiebre desde ayer"])).toEqual(["meningitis"]);
+  });
+  it("finds a headache at its worst within seconds", () => {
+    for (const m of ["A terrible headache hit me in one second, the worst of my life", "me duele la cabeza, partió de golpe", "es el peor dolor de cabeza de mi vida", "dolor de cabeza que llegó en un segundo", "Der schlimmste Kopfschmerz meines Lebens", "Kopfschmerzen, schlagartig"]) expect(ids(m), m).toEqual(["headache"]);
+  });
+  it("stays quiet for the ordinary ones", () => {
+    for (const m of ["me duele la cabeza desde ayer", "tengo fiebre y tos", "me duele el cuello por dormir mal", "no puedo mover el cuello, dormí mal", "de repente me duele la cabeza después de trabajar", "fiebre, pero sin rigidez de cuello", "headache after a long day", "Ich habe Kopfschmerzen seit gestern"]) expect(ids(m), m).toEqual([]);
   });
 });

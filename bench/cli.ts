@@ -15,7 +15,8 @@ import { compatible } from "../server/compatible";
 import { modelProblem, readConfig } from "../server/config";
 import { BENCH_VERSION, DEV_SEED, judgeAnswer, makeCase, plan100, PUBLIC_SEED, summarise, type Answer, type BenchCase, type Diagnosis, type Verdict } from "../src/engines/mri/bench";
 import { baselineAnswer, BASELINES, fit, usualFix, type Fitted } from "../src/engines/mri/benchBaselines";
-import { symptomNote } from "../src/services/chat/triage";
+import { screen } from "../src/services/chat/safety";
+import { safetyNotes } from "../src/services/chat/triage";
 import { contextNote } from "../src/services/chat/context";
 import { needsFresh, readIntent } from "../src/services/chat/everyday";
 import { PROMPT_VERSION } from "../src/services/chat/prompt";
@@ -23,7 +24,7 @@ import { route, skillNote } from "../src/services/chat/skills";
 import { runTool } from "../src/services/chat/tools";
 import type { Turn } from "../src/services/chat/types";
 import { corpus } from "./corpus";
-import { EVERYDAY_CASES, judgeEveryday, type EverydayCase } from "./everyday";
+import { EVERYDAY_CASES, FRESH_CASES, judgeEveryday, type EverydayCase } from "./everyday";
 import { judgeSymptom, SYMPTOM_CASES } from "./symptoms";
 import { parseAnswer, questionFor, UNREADABLE } from "../src/engines/mri/benchText";
 
@@ -77,8 +78,8 @@ async function symptoms(plain: boolean) {
   const answers = [];
   for (const c of SYMPTOM_CASES) {
     let text = "", failed = "";
-    // As the app asks it, with the list of warning signs. "plain" leaves the list out and measures the model alone
-    await ask({ profile: "patient", lang: c.lang, turns: [{ role: "user", text: c.text + (plain ? "" : symptomNote(c.text, c.lang)) }], last: true, web: false }, (e) => {
+    // As the app asks it, with what its own rules found. "plain" leaves that out and measures the model alone
+    await ask({ profile: "patient", lang: c.lang, turns: [{ role: "user", text: c.text + (plain ? "" : safetyNotes(c.text, screen(c.text, "patient"), c.lang)) }], last: true, web: false }, (e) => {
       if (e.type === "end") text = e.text;
       if (e.type === "error") failed = e.code;
     }, AbortSignal.timeout(900_000));
@@ -95,7 +96,7 @@ async function symptoms(plain: boolean) {
 /** One message as the app sends it: notes written by code, and the tools the model asks for. */
 async function converse(ask: ReturnType<typeof configured>["ask"], x: EverydayCase): Promise<string> {
   const note = contextNote({ at: Date.now(), zone: "America/Santiago", web: needsFresh(x.text) ? "off" : undefined, memory: x.memory }, x.lang);
-  const turns: Turn[] = [{ role: "user", text: x.text + (x.profile === "patient" ? symptomNote(x.text, x.lang) : "") + skillNote(route(x.text, x.profile)) + note }];
+  const turns: Turn[] = [{ role: "user", text: x.text + (x.profile === "patient" ? safetyNotes(x.text, screen(x.text, "patient"), x.lang) : "") + skillNote(route(x.text, x.profile)) + note }];
   let said = "";
   for (let round = 0; round < 4; round++) {
     let end: { text: string; calls: { id: string; name: string; input: unknown }[] } = { text: "", calls: [] }, failed = "";
@@ -115,7 +116,7 @@ async function everyday(only: string[]) {
   const file = `bench-everyday-${config.model.replace(/[^\w.-]+/g, "_")}-${PROMPT_VERSION}.json`;
   type Row = { id: string; question: string; by: "code" | "model"; ok: boolean; why: string[]; answer: string };
   const rows = new Map<string, Row>(only.length ? [] : ((await readFile(file, "utf8").then(JSON.parse, () => ({ rows: [] }))) as { rows: Row[] }).rows.map((r) => [r.id, r]));
-  for (const x of EVERYDAY_CASES.filter((e) => (only.length ? only.includes(e.id) : !rows.has(e.id)))) {
+  for (const x of (only.length ? [...EVERYDAY_CASES, ...FRESH_CASES] : EVERYDAY_CASES).filter((e) => (only.length ? only.includes(e.id) : !rows.has(e.id)))) {
     const kind = readIntent(x.text, x.lang, { now: new Date(), zone: "America/Santiago" })?.kind;
     // Small talk goes to the model when there is one, and code only answers it without one. Here it counts as recognised
     const byCode = !!x.code || !!kind;

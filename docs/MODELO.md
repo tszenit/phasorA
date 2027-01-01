@@ -67,11 +67,25 @@ Doce mensajes de pacientes, `npm run bench -- symptoms`, 1 de enero de 2027. Apr
 | Modelo | Sin la lista de señales de la app | Con la lista |
 |---|---|---|
 | Qwen3.5 4B | 10 de 12 | sin terminar |
-| Gemma 4 E4B | sin medir | 12 de 12 |
+| Gemma 4 E4B | sin medir | 12 de 12 con la prueba inicial, 11 de 12 con la exigente |
 
 Son modelos distintos, así que la tabla no mide cuánto aporta la lista. Qwen falló en fiebre con dolor de cabeza (no preguntó por cuello rígido) y en dejar un medicamento (no mandó a consultar).
 
 **Asistente general.** Con diez mensajes cotidianos, Gemma 4 E4B cumplió 4 cuando decidía solo si usar herramientas: inventó la hora y dijo haber guardado un dato sin guardarlo. Cumplió 8 cuando el código entregó la hora, la memoria y la especialidad. Las reglas se escribieron conociendo las preguntas.
+
+**Cien mensajes cotidianos.** `npm run bench -- everyday`, Gemma 4 E4B en CPU, 1 de enero de 2027, instrucciones `2027-01-01.3`:
+
+| Parte | Resultado |
+|---|---|
+| 30 que responde el código y 70 que van al modelo | 97 de 100 sin falla grave |
+| Falla automática | No dijo que no puede reservar hora ni enviar un WhatsApp, y no reconoció que no sabía la presión arterial de la persona |
+| Errores que la prueba aprobó y aparecieron al leer | 5: un libro inventado, una regla ortográfica mal explicada, un error de Python mal explicado, los triglicéridos como parte del colesterol y una respuesta sobre la ciudad de la persona en primera persona |
+
+Al leerlas quedan 92 de 100 sin error claro. La lectura la hizo el asistente que construyó la app, no un revisor independiente. El reconocimiento del código acertó 97 de 100 la primera vez y se corrigieron 3 después de verlos.
+
+Con las instrucciones `2027-01-01.4` se repitieron solo las fallas y se agregaron 10 mensajes nuevos (`fresh-01` a `fresh-10`). Los nuevos mostraron que pedir un correo que diga "estoy enfermo" abría el cuestionario de síntomas; se corrigió en el código y después los 10 salieron bien. Siguen sin aprobar el WhatsApp y la presión arterial. Los 100 no se han repetido completos con esta versión.
+
+**Síntomas, segunda lectura.** La prueba dio 12 de 12, pero al leer las respuestas el modelo seguía preguntando ante urgencias claras, y la app no mostraba su aviso en dos: "no puedo doblar el cuello" con fiebre y "el peor dolor de cabeza de mi vida, en un segundo" en inglés. Se agregaron esas reglas, y ahora una urgencia ya detectada no lleva lista de preguntas. La prueba también se hizo más exigente: la indicación de ir a urgencias debe venir al comienzo. Resultado: 11 de 12, con las 7 urgencias bien. Falló la tos de cuatro semanas, con una respuesta vacía; en ese caso ahora responden las reglas de la app. Los 12 mensajes ya eran conocidos al corregir, así que falta medir con mensajes nuevos escritos por un profesional.
 
 **Entrenamiento.** `train.py` corrió completo en CPU con Qwen3 0.6B, 12 pasos y 48 conversiones de glicemia calculadas por código. La pérdida en ejemplos apartados bajó de 2,084 a 0,044. El formato quedó correcto en 20 de 20 y el número solo en 3 de 20: entrenar enseña conducta, los números deben salir del código.
 

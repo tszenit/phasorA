@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { COUNTRIES } from "../data/redFlags";
+import { COUNTRIES, type RedFlag } from "../data/redFlags";
 import { isProfile, PROFILE_RULES, type Profile, type ToolName } from "../data/profiles";
 import { uncheckedReferences } from "../services/chat/audit";
 import { contextNote } from "../services/chat/context";
@@ -9,7 +9,7 @@ import { localPlan, type LocalStep } from "../services/chat/local";
 import { SERVER_PICTURES, askPreview, askServer, findPreview, findServer, literature, ProviderError, setAccessCode, type Execute, type Exchange, type Preview } from "../services/chat/providers";
 import { flagById, guessCountry, screen, screenNote } from "../services/chat/safety";
 import { route, skillNote } from "../services/chat/skills";
-import { symptomNote } from "../services/chat/triage";
+import { safetyNotes } from "../services/chat/triage";
 import { runTool, type ToolContext } from "../services/chat/tools";
 import { textOf, type Attachment, type Block, type Card, type ChatError, type Conversation, type Message, type Source, type Turn } from "../services/chat/types";
 import { describeAttachment, forgetPictures, pictureOf } from "../services/exam/attach";
@@ -79,6 +79,8 @@ function persist(s: ChatStore): void {
   }
 }
 
+const flagsOf = (m: Message): RedFlag[] => (m.flags ?? []).flatMap((id) => flagById(id) ?? []);
+
 /**
  * The history a model receives. Built from saved messages only, so replaying it gives the same bytes.
  * What the person asked to remember goes with the last message alone: once deleted, no earlier message still holds it.
@@ -90,7 +92,7 @@ export function historyOf(messages: Message[], symptoms?: Lang, now?: { lang: La
     if (m.role === "user") {
       const files = m.attachments ?? [];
       const images = files.flatMap((a) => (a.kind === "image" ? pictureOf(a.id) ?? [] : []));
-      const text = [...files.map(describeAttachment), textOf(m) + screenNote((m.flags ?? []).flatMap((id) => flagById(id) ?? [])) + (symptoms ? symptomNote(textOf(m), symptoms) : "")
+      const text = [...files.map(describeAttachment), textOf(m) + (symptoms ? safetyNotes(textOf(m), flagsOf(m), symptoms) : screenNote(flagsOf(m)))
         + skillNote(m.opened ?? []) + (now && m.at ? contextNote({ at: m.at, zone: m.zone ?? "UTC", web: m.fresh, memory: i === last ? now.memory : [] }, now.lang) : "")].join("\n\n");
       out.push({ role: "user", text, ...(images.length ? { images } : {}) });
     }
@@ -192,13 +194,14 @@ export const useChat = create<ChatStore>()((set, get) => {
         const exchange: Exchange = { profile, lang, turns: historyOf(conversation.messages, profile === "patient" ? lang : undefined, { lang, memory: useMemory.getState().on ? visible(useMemory.getState().items, profile).map((m) => m.text) : [] }), execute, onText: setText, signal: abort.signal, web: get().connection.web && (get().web || question.fresh === "on") };
         const out = source === "preview" && preview ? await askPreview(preview, exchange) : await askServer(exchange);
         const answerText = blocks.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
+        // Small models sometimes return nothing at all. Then the fixed rules answer, as when the model is down
+        if (!answerText.trim() && !blocks.some((b) => b.type === "tool")) { blocks = []; throw new ProviderError("failed"); }
         const evidence = [
           documents, ...conversation.messages.flatMap((m) => [...m.blocks.map((b) => (b.type === "text" ? (m.role === "user" ? b.text : "") : b.output ?? "")), ...(m.sources ?? []).map((s) => s.url)]),
           ...blocks.map((b) => (b.type === "tool" ? b.output ?? "" : "")), ...(out.sources ?? []).map((s) => s.url),
         ];
         const unchecked = uncheckedReferences(answerText, evidence);
         end = { source, turns: out.turns, ...(out.truncated ? { truncated: true } : {}), ...(out.sources ? { sources: out.sources } : {}), ...(unchecked.length ? { unchecked } : {}) };
-        if (!answerText && !blocks.length) end.error = "failed";
       }
     } catch (e) {
       const error: ChatError = e instanceof ProviderError ? e.code : "failed";

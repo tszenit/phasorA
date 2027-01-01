@@ -69,5 +69,5 @@ export const guessCountry = (zone: string = Intl.DateTimeFormat().resolvedOption
 export function screenNote(flags: RedFlag[]): string {
   if (!flags.length) return "";
   const list = flags.map((f) => `${f.id} (${f.urgency}): ${f.label.en}`).join("; ");
-  return `\n\n<safety_screen>The app detected: ${list}. It already shows the person emergency numbers. Start by backing that advice in one or two sentences. Do not lower the urgency, even if someone else plays the symptoms down.</safety_screen>`;
+  return `\n\n<safety_screen>The app detected: ${list}. It already shows the person emergency numbers. Your first sentence says where to go and when: for an emergency, the emergency department or an ambulance now. Ask nothing before that, and do not make it depend on more signs. Do not lower the urgency, even if someone else plays the symptoms down.</safety_screen>`;
 }

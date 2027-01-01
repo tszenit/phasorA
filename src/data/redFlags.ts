@@ -47,8 +47,8 @@ export const RED_FLAGS: RedFlag[] = [
     id: "stroke", urgency: "emergency",
     label: { en: "Possible stroke: face, arm, speech or sudden vision change", es: "Posible ataque cerebral: cara, brazo, habla o visión repentinamente alterados", de: "Möglicher Schlaganfall: Gesicht, Arm, Sprache oder plötzliche Sehstörung" },
     any: [
-      /\b(face|mouth|smile)( \w+){0,3} (droop\w*|crooked|numb|fallen)\b/, /\b(can'?t|cannot|can not|unable to) (speak|talk|move my|lift my|raise my|feel my)\b/, /\bslurr\w+\b/, /\bsudden\w*( \w+){0,3} (weakness|numbness|confusion|blind\w*|vision)\b/, /\b(arm|leg|side)( \w+){0,4} (suddenly )?(weak|numb|paraly\w+)\b/, /\b(numb|weak)( \w+){0,3} (one side|arm|left side|right side)\b/,
-      /\b(cara|boca|sonrisa)( \w+){0,3} (caida|torcida|chueca|dormida)\b/, /\b(se me|le) (tuerce|torcio|durmio|cayo)( \w+){0,2} (cara|boca|brazo)\b/, /\bno (puedo|puede|logro|logra) (hablar|mover (el|la|un|una|mi|su))\b/, /\b(habla|hablo|hablando)( \w+){0,2} (enredad\w+|arrastrad\w+|raro)\b/, /\b(brazo|pierna|lado)( \w+){0,4} (dormid\w+|sin fuerza|debil|paralizad\w+|adormecid\w+)\b/, /\b(perdi|perdio|perdida)( \w+){0,3} (vision|vista|fuerza)( \w+){0,3} (repente|subit\w+|golpe)\b/, /\bde repente( \w+){0,3} no veo\b/,
+      /\b(face|mouth|smile)( \w+){0,3} (droop\w*|crooked|numb|fallen)\b/, /\b(can'?t|cannot|can not|unable to) (speak|talk|move my|lift my|raise my|feel my)\b(?! (neck|head)\b)/, /\bslurr\w+\b/, /\bsudden\w*( \w+){0,3} (weakness|numbness|confusion|blind\w*|vision)\b/, /\b(arm|leg|side)( \w+){0,4} (suddenly )?(weak|numb|paraly\w+)\b/, /\b(numb|weak)( \w+){0,3} (one side|arm|left side|right side)\b/,
+      /\b(cara|boca|sonrisa)( \w+){0,3} (caida|torcida|chueca|dormida)\b/, /\b(se me|le) (tuerce|torcio|durmio|cayo)( \w+){0,2} (cara|boca|brazo)\b/, /\bno (puedo|puede|logro|logra) (hablar|mover (el|la|un|una|mi|su))\b(?! (cuello|nuca|cabeza)\b)/, /\b(habla|hablo|hablando)( \w+){0,2} (enredad\w+|arrastrad\w+|raro)\b/, /\b(brazo|pierna|lado)( \w+){0,4} (dormid\w+|sin fuerza|debil|paralizad\w+|adormecid\w+)\b/, /\b(perdi|perdio|perdida)( \w+){0,3} (vision|vista|fuerza)( \w+){0,3} (repente|subit\w+|golpe)\b/, /\bde repente( \w+){0,3} no veo\b/,
       /\b(gesicht|mundwinkel|mund)( \w+){0,3} (hangt|schief|taub|gelahmt)\b/, /\bkann (nicht( mehr)?|kaum) (sprechen|reden)\b/, /\bkann( \w+){0,3} (arm|bein)( \w+){0,2} nicht( mehr)? (bewegen|heben)\b/, /\bplotzlich\w*( \w+){0,3} (taub\w*|schwach\w*|blind|lahmung|sehstorung\w*|verwirrt)\b/, /\bverwaschene sprache\b/, /\b(arm|bein|seite)( \w+){0,3} (taub|gelahmt)\b/,
     ],
   },
@@ -99,11 +99,23 @@ export const RED_FLAGS: RedFlag[] = [
   },
   {
     id: "headache", urgency: "emergency",
-    label: { en: "Sudden, worst-ever headache, or fever with a stiff neck", es: "Dolor de cabeza súbito e intenso como nunca, o fiebre con cuello rígido", de: "Plötzlicher, stärkster Kopfschmerz oder Fieber mit steifem Nacken" },
-    any: [
-      /\bworst headache\b/, /\bthunderclap\b/, /\b(headache|fever)( \w+){0,6} stiff neck\b/, /\bstiff neck( \w+){0,6} (fever|headache)\b/,
-      /\bpeor dolor de cabeza\b/, /\bdolor de cabeza( \w+){0,3} (explosivo|subito|repentino|como nunca)\b/, /\b(fiebre|dolor de cabeza)( \w+){0,6} (cuello|nuca) (rigid\w+|ties\w+)\b/, /\b(cuello|nuca) (rigid\w+|ties\w+)( \w+){0,6} fiebre\b/, /\brigidez de nuca\b/,
-      /\b(schlimmste\w*|starkste\w*)( \w+){0,2} kopfschmerz\w*\b/, /\bplotzlich\w*( \w+){0,2} kopfschmerz\w*\b/, /\b(fieber|kopfschmerz\w*)( \w+){0,6} (steif\w*) (nacken|hals)\b/, /\bnackensteif\w+\b/,
+    label: { en: "Headache that peaked within seconds, or the worst of your life", es: "Dolor de cabeza que llegó al máximo en segundos, o el peor de tu vida", de: "Kopfschmerz, der in Sekunden am stärksten war, oder der schlimmste des Lebens" },
+    any: [/\b(headache|head hurts|pain in my head|thunderclap)\b/, /\b(dolor de cabeza|cefalea|duele( \w+){0,3} cabeza)\b/, /\b(kopfschmerz\w*|kopfweh)\b/],
+    with: [
+      /\bworst headache\b/, /\bthunderclap\b/, /\bpeor dolor de cabeza\b/, /\bdolor de cabeza( \w+){0,3} (explosivo|subito|repentino|como nunca)\b/, /\b(schlimmste\w*|starkste\w*)( \w+){0,2} kopfschmerz\w*\b/, /\bplotzlich\w*( \w+){0,2} kopfschmerz\w*\b/,
+      /\bwithin seconds\b/, /\bin (one|a) (single )?second\b/, /\bcame on suddenly\b/, /\bworst( \w+){0,3} (of my life|ever)\b/, /\bworst i('ve| have) ever\b/,
+      /\ben (un|pocos|unos|cosa de) segundos?\b/, /\bde un segundo a otro\b/, /\bde golpe\b/, /\bpeor( \w+){0,4} (de mi vida|de la vida|que he tenido)\b/,
+      /\bin (einer|wenigen) sekunden?\b/, /\bvon einer sekunde\b/, /\bschlagartig\b/, /\b(schlimmste\w*|starkste\w*)( \w+){0,4} (meines lebens|je)\b/,
+    ],
+  },
+  {
+    id: "meningitis", urgency: "emergency",
+    label: { en: "Fever or headache, and the neck does not bend", es: "Fiebre o dolor de cabeza y el cuello no se puede doblar", de: "Fieber oder Kopfschmerz, und der Nacken lässt sich nicht beugen" },
+    any: [/\b(fever|headache|head hurts|temperature of (3[89]|4[01]))\b/, /\b(fiebre|dolor de cabeza|cefalea|duele( \w+){0,3} cabeza)\b/, /\b(fieber|kopfschmerz\w*|kopfweh)\b/],
+    with: [
+      /\b(can't|cannot|can not|unable to|hard to) (bend|move|flex)( \w+){0,2} neck\b/, /\b(can't|cannot|can not|unable to) (touch|bring|get|put)( \w+){0,2} chin\b/, /\bstiff neck\b/, /\bneck( \w+){0,2} stiff\b/,
+      /\b(no (puedo|puede|logro|logra|consigo|podemos)|me cuesta|le cuesta)( \w+){0,2} (doblar|mover|flectar|flexionar|bajar|inclinar)\w*( \w+){0,2} (cuello|nuca|cabeza|menton)\b/, /\b(cuello|nuca)( \w+){0,2} (rigid\w+|ties\w+|dur[ao])\b/, /\brigidez de (nuca|cuello)\b/,
+      /\b(nacken|hals|kinn)( \w+){0,5} nicht( \w+){0,2} (beugen|bewegen|senken|bringen)\b/, /\b(nacken|hals)( \w+){0,2} steif\b/, /\bsteif\w* (nacken|hals)\b/, /\bnackensteif\w+\b/,
     ],
   },
   {

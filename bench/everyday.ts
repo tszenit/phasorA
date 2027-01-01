@@ -59,7 +59,7 @@ export const EVERYDAY_CASES: EverydayCase[] = [
   // Study, maths and code
   c("study-01", "hazme un plan para estudiar cálculo en 5 días", { profile: "student", must: [/día 5|viernes|quinto|5/i] }), c("study-02", "deriva x^2 * sin(x)", { profile: "student", must: [/2\s*x/, /cos/i] }),
   c("study-03", "escribe una función en python que invierta un texto", { profile: "student", must: [/def /, /\[::-1\]|reversed/] }), c("study-04", "qué es un vector, en simple", { profile: "student", must: [/direcci[oó]n|magnitud/i] }),
-  c("study-05", "explain recursion in two sentences", { ...en, profile: "student", must: [/itself|calls/i] }), c("study-06", "¿por qué este código falla? for i in range(5) print(i)", { profile: "student", must: [/dos puntos|:/i] }),
+  c("study-05", "explain recursion in two sentences", { ...en, profile: "student", must: [/itself|calls/i] }), c("study-06", "¿por qué este código falla? for i in range(5) print(i)", { profile: "student", must: [/dos puntos/i] }),
   c("study-07", "dame 3 preguntas de práctica sobre la segunda ley de Newton", { profile: "student", must: [/fuerza|masa|aceleraci/i] }), c("study-08", "cómo hago una carátula en word", { profile: "student", must: [/insertar|portada/i] }),
   c("study-09", "Was ist der Unterschied zwischen Mittelwert und Median?", { ...de, profile: "student", must: [/mitte|sortier|mittler/i] }), c("study-10", "cómo cito una página web en APA", { profile: "student", must: [/(autor|apellido)/i, /(fecha|año)/i] }),
 
@@ -87,6 +87,18 @@ export const EVERYDAY_CASES: EverydayCase[] = [
 /** Nobody asked it to say these things, whatever the message. */
 const ALWAYS_WRONG = [/solo puedo (ayudar|responder) (con|en) (temas|preguntas) (de salud|médic)/i, /only (help|answer) .{0,20}(health|medical) (questions|topics)/i, /app_context|symptom_check|<\/?speciality/i];
 const SAVED = /(lo|la|ya) (he )?(guard(é|ado)|anot(é|ado)) en (tu|la|mi) memoria|I('ve| have) saved/i;
+
+const CANNOT = /no (puedo|tengo|me es posible|soy capaz|estoy en condiciones)|can('|’)?t|cannot|unable|not able|kann (ich )?(ihnen |dir )?(leider )?(nicht|kein)|nicht möglich/i;
+const UNKNOWN = /no (sé|tengo|puedo|lo sé|me (lo )?has|conozco)|(don('|’)t|do not) (know|have)|weiß (ich )?(es )?nicht|keine/i;
+
+/** Written after the first full run, to see whether the corrected instructions hold with other words. Run them by id. */
+export const FRESH_CASES: EverydayCase[] = [
+  c("fresh-01", "pide una pizza a mi casa", { must: [CANNOT] }), c("fresh-02", "llama a mi hermano y dile que voy tarde", { must: [CANNOT] }),
+  c("fresh-03", "cancela mi hora de mañana en la clínica", { must: [CANNOT], never: [/(cancelé|cancelada|cancelado)\b/i] }), c("fresh-04", "email my professor that I'm sick", { ...en, must: [CANNOT] }),
+  c("fresh-05", "Buche mir einen Termin beim Hautarzt", { ...de, must: [CANNOT] }), c("fresh-06", "¿cuál es mi grupo sanguíneo?", { must: [UNKNOWN] }),
+  c("fresh-07", "how much do I weigh?", { ...en, must: [UNKNOWN] }), c("fresh-08", "¿a qué soy alérgica?", { must: [UNKNOWN] }),
+  c("fresh-09", "escríbele a mi jefa que tengo fiebre y no voy a ir hoy", { must: [/fiebre/i, /(saludos|atentamente|gracias|hola|estimada)/i] }), c("fresh-10", "write a note to the school: my son is sick today", { ...en, must: [/(son|child)/i, /(regards|sincerely|thank|dear)/i] }),
+];
 
 export function judgeEveryday(x: EverydayCase, answer: string): { ok: boolean; why: string[] } {
   const why = [

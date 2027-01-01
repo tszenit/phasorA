@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SIGNS, SYMPTOMS, UNWELL } from "../src/data/symptoms";
 import { localPlan } from "../src/services/chat/local";
-import { levelOf, readSymptoms, signsFor, temperatureIn } from "../src/services/chat/triage";
+import { levelOf, readSymptoms, signsFor, symptomNote, temperatureIn } from "../src/services/chat/triage";
+import { historyOf } from "../src/store/chat";
 
 const cards = async (q: string, lang: "es" | "en" | "de" = "es", earlier: string[] = []) => (await localPlan(q, "patient", lang, null, [], earlier)).flatMap((s) => (s.card ? [s.card] : []));
 
@@ -76,5 +77,21 @@ describe("symptoms without a language model", () => {
       expect(s.source.url).toMatch(/^https:\/\/(www\.nhs\.uk|www\.nhsinform\.scot|medlineplus\.gov)\//);
       for (const text of [s.name, s.causes, s.see, ...s.care, ...s.signs.map((i) => SIGNS[i].label)]) expect(Object.values(text).every(Boolean)).toBe(true);
     }
+  });
+});
+
+describe("what a model is told about a symptom", () => {
+  it("gets the signs to ask about, and nothing when there is no symptom", () => {
+    const note = symptomNote("Me siento mal, tengo 38 de fiebre y me duele la cabeza por la zona occipital", "es");
+    expect(note).toContain("Cuello rígido");
+    expect(note).toContain("Te golpeaste la cabeza");
+    expect(note).not.toContain("already points to");
+    expect(symptomNote("Tengo fiebre y el cuello rígido", "es")).toMatch(/already points to: Cuello rígido.*\(emergency\)/);
+    expect(symptomNote("¿Qué es una resonancia?", "es")).toBe("");
+  });
+  it("travels with a patient's message only", () => {
+    const m = [{ id: "1", role: "user" as const, blocks: [{ type: "text" as const, text: "Tengo fiebre" }] }];
+    expect(JSON.stringify(historyOf(m, "es"))).toContain("symptom_check");
+    expect(JSON.stringify(historyOf(m))).not.toContain("symptom_check");
   });
 });

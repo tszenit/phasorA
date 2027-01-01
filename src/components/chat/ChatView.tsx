@@ -117,7 +117,7 @@ function Answer({ m, live, last, large }: { m: Message; live: boolean; last: boo
         <div className="flex min-h-8 flex-wrap items-center gap-1 text-xs text-secondary">
           {textOf(m) && <button type="button" onClick={async () => (await copyText(textOf(m))) && notify(t.actions.copied)} aria-label={c.copy} title={c.copy} className="grid size-8 place-items-center rounded-md hover:bg-elevated hover:text-primary max-md:size-10"><Copy size={14} /></button>}
           {last && !busy && m.source !== "local" && <button type="button" onClick={() => void retry()} aria-label={c.retry} title={c.retry} className="grid size-8 place-items-center rounded-md hover:bg-elevated hover:text-primary max-md:size-10"><RotateCw size={14} /></button>}
-          {m.source === "local" && <span className="pl-1">{c.localTag}</span>}
+          {(m.source === "local" || m.rules) && <span className="pl-1">{c.localTag}</span>}
         </div>
       )}
     </article>

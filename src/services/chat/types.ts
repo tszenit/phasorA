@@ -64,6 +64,8 @@ export interface Message {
   /** References in the answer that no tool returned */
   unchecked?: string[];
   error?: ChatError;
+  /** The model failed and the fixed rules answered instead */
+  rules?: boolean;
   /** The answer hit the length limit */
   truncated?: boolean;
   /** Server mode: the exact turns exchanged with the model, replayed unchanged */

@@ -1,9 +1,9 @@
-"""Fine-tunes an open model with LoRA on reviewed PhasorA conversations.
+"""Fine-tunes an open model with LoRA on conversations written or checked by professionals.
 
     python ml/llm/train.py --model <base model> --out runs/phasora-1
 
-Only rows with "reviewed": true are used. --drafts also takes unreviewed rows: good for testing the pipeline,
-never for a model that people will use.
+It uses rows with a reviewer, a licence, and "origin": "person" or "dataset". --drafts also takes the drafts of
+`npm run bench -- corpus`: they were written with an AI assistant, so they only serve to test the pipeline.
 """
 import argparse
 import json
@@ -13,9 +13,10 @@ from pathlib import Path
 
 def load(path: Path, drafts: bool):
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    used = [r for r in rows if drafts or (r["reviewed"] and r["reviewer"].strip())]
+    ready = lambda r: r["origin"] in ("person", "dataset") and r["licence"].strip() and r["reviewer"].strip()
+    used = [r for r in rows if drafts or ready(r)]
     if not used:
-        raise SystemExit(f"None of the {len(rows)} conversations has been reviewed. Mark the good ones, or test with --drafts.")
+        raise SystemExit(f"None of the {len(rows)} conversations has an allowed origin, a licence and a reviewer. To test the pipeline, add --drafts.")
     return used
 
 

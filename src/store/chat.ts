@@ -5,10 +5,12 @@ import { uncheckedReferences } from "../services/chat/audit";
 import { localPlan } from "../services/chat/local";
 import { SERVER_PICTURES, askPreview, askServer, findPreview, findServer, literature, ProviderError, setAccessCode, type Execute, type Exchange, type Preview } from "../services/chat/providers";
 import { flagById, guessCountry, screen, screenNote } from "../services/chat/safety";
+import { symptomNote } from "../services/chat/triage";
 import { runTool, type ToolContext } from "../services/chat/tools";
 import { textOf, type Attachment, type Block, type Card, type ChatError, type Conversation, type Message, type Source, type Turn } from "../services/chat/types";
 import { describeAttachment, forgetPictures, pictureOf } from "../services/exam/attach";
 import { DEMO, store } from "../services/demo";
+import type { Lang } from "./types";
 import { useStore } from "./index";
 
 export interface Connection { mode: "checking" | Source; literature: boolean; web: boolean; needsCode: boolean; /** How many pictures the model takes at once */ pictures: number }
@@ -73,13 +75,13 @@ function persist(s: ChatStore): void {
 }
 
 /** The history a model receives. Built from saved messages only, so replaying it gives the same bytes. */
-export function historyOf(messages: Message[]): Turn[] {
+export function historyOf(messages: Message[], symptoms?: Lang): Turn[] {
   const out: Turn[] = [];
   for (const m of messages) {
     if (m.role === "user") {
       const files = m.attachments ?? [];
       const images = files.flatMap((a) => (a.kind === "image" ? pictureOf(a.id) ?? [] : []));
-      const text = [...files.map(describeAttachment), textOf(m) + screenNote((m.flags ?? []).flatMap((id) => flagById(id) ?? []))].join("\n\n");
+      const text = [...files.map(describeAttachment), textOf(m) + screenNote((m.flags ?? []).flatMap((id) => flagById(id) ?? [])) + (symptoms ? symptomNote(textOf(m), symptoms) : "")].join("\n\n");
       out.push({ role: "user", text, ...(images.length ? { images } : {}) });
     }
     else if (m.turns?.length) out.push(...m.turns);
@@ -148,19 +150,24 @@ export const useChat = create<ChatStore>()((set, get) => {
       }
     };
 
+    /** Guides, rules and questions about warning signs, with no model */
+    const byRules = async () => {
+      const flags = question.flags ?? [];
+      const top = flags.map((f) => flagById(f)?.urgency).find((u) => u !== "today");
+      for (const step of await localPlan(textOf(question), profile, lang, top === "crisis" || top === "emergency" ? top : null, question.attachments, conversation.messages.slice(0, -1).filter((m) => m.role === "user").map(textOf))) {
+        if (abort.signal.aborted) throw new ProviderError("stopped");
+        if (step.text) { blocks = [...blocks, { type: "text", text: step.text }]; show(); }
+        if (step.card) { blocks = [...blocks, { type: "tool", id: uid(), name: step.card.kind === "visit" || step.card.kind === "triage" ? "prepare_visit" : step.card.kind === "exam" ? "review_exam" : "search_library", status: "done", card: step.card }]; show(); }
+        if (step.tool) await execute({ id: uid(), ...step.tool });
+      }
+    };
+
     let end: Partial<Message> = { source };
     try {
       if (source === "local") {
-        const flags = question.flags ?? [];
-        const top = flags.map((f) => flagById(f)?.urgency).find((u) => u !== "today");
-        for (const step of await localPlan(textOf(question), profile, lang, top === "crisis" || top === "emergency" ? top : null, question.attachments, conversation.messages.slice(0, -1).filter((m) => m.role === "user").map(textOf))) {
-          if (abort.signal.aborted) throw new ProviderError("stopped");
-          if (step.text) { blocks = [...blocks, { type: "text", text: step.text }]; show(); }
-          if (step.card) { blocks = [...blocks, { type: "tool", id: uid(), name: step.card.kind === "visit" || step.card.kind === "triage" ? "prepare_visit" : step.card.kind === "exam" ? "review_exam" : "search_library", status: "done", card: step.card }]; show(); }
-          if (step.tool) await execute({ id: uid(), ...step.tool });
-        }
+        await byRules();
       } else {
-        const exchange: Exchange = { profile, lang, turns: historyOf(conversation.messages), execute, onText: setText, signal: abort.signal, web: get().web && get().connection.web && profile !== "patient" };
+        const exchange: Exchange = { profile, lang, turns: historyOf(conversation.messages, profile === "patient" ? lang : undefined), execute, onText: setText, signal: abort.signal, web: get().web && get().connection.web && profile !== "patient" };
         const out = source === "preview" && preview ? await askPreview(preview, exchange) : await askServer(exchange);
         const answerText = blocks.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
         const evidence = [
@@ -175,6 +182,10 @@ export const useChat = create<ChatStore>()((set, get) => {
       const error: ChatError = e instanceof ProviderError ? e.code : "failed";
       if (error === "access" && source === "server") set({ connection: { ...get().connection, needsCode: true } });
       end = { source, error };
+      // The model is down or not allowed: the fixed rules still answer, and the notice stays with "Try again"
+      if (source !== "local" && !blocks.length && (error === "network" || error === "limited" || error === "access" || error === "failed" || error === "session")) {
+        try { await byRules(); if (blocks.length) end.rules = true; } catch { /* stopped, or nothing to say */ }
+      }
       blocks = blocks.map((b) => (b.type === "tool" && b.status === "running" ? { ...b, status: "error", error: "" } : b));
     }
     cancelAnimationFrame(frame);

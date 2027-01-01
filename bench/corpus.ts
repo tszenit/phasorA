@@ -6,8 +6,11 @@ import { systemPrompt } from "../src/services/chat/prompt";
 import { signsFor } from "../src/services/chat/triage";
 import type { Lang } from "../src/store/types";
 
-/** One training conversation. `reviewed` turns true only when a named professional has read it. */
-export interface Example { id: string; kind: "triage" | "guide" | "lesson"; lang: Lang; reviewed: boolean; reviewer: string; messages: { role: "system" | "user" | "assistant"; content: string }[] }
+/**
+ * One training conversation. `origin` says who wrote it: these drafts come from texts written with an AI assistant, whose
+ * terms may not allow training a competing model, so ml/llm/train.py takes only "person" and "dataset" rows with a reviewer.
+ */
+export interface Example { id: string; kind: "triage" | "guide" | "lesson"; lang: Lang; origin: "draft" | "person" | "dataset"; licence: string; reviewer: string; messages: { role: "system" | "user" | "assistant"; content: string }[] }
 
 const LANGS: Lang[] = ["es", "en", "de"];
 const SAY: Record<Lang, { opening: ((s: string) => string)[]; none: string; ask: (signs: string) => string; home: (causes: string, care: string, see: string) => string; now: string; has: (sign: string) => string; what: (title: string) => string; follow: string }> = {
@@ -35,11 +38,11 @@ const SAY: Record<Lang, { opening: ((s: string) => string)[]; none: string; ask:
 };
 const bullets = (list: string[]) => list.map((x) => `- ${x}`).join("\n");
 
-/** Draft conversations from the app's own sourced texts. A seed for professionals to correct, not finished training data. */
+/** Examples of the format, from the app's own texts. They test the pipeline and show professionals what to write. */
 export function corpus(): Example[] {
   const out: Example[] = [];
   const add = (kind: Example["kind"], profile: Profile, lang: Lang, turns: string[]) => out.push({
-    id: `${kind}-${String(out.length + 1).padStart(4, "0")}`, kind, lang, reviewed: false, reviewer: "",
+    id: `${kind}-${String(out.length + 1).padStart(4, "0")}`, kind, lang, origin: "draft", licence: "", reviewer: "",
     messages: [{ role: "system", content: systemPrompt(profile, lang) }, ...turns.map((content, i) => ({ role: i % 2 ? ("assistant" as const) : ("user" as const), content }))],
   });
   for (const lang of LANGS) {

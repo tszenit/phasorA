@@ -1,0 +1,83 @@
+# Un modelo propio
+
+Meta: que PhasorA responda sin depender de Claude, ChatGPT ni otro proveedor.
+
+## Qué significa "propio"
+
+| Nivel | Qué es tuyo | Estado |
+|---|---|---|
+| 1. Modelo abierto en tu servidor | El servidor, los datos y la decisión de qué modelo usar | Funciona. Probado con dos modelos abiertos |
+| 2. Modelo abierto ajustado | Además, los pesos ajustados con casos revisados por profesionales | El entrenamiento está listo. Faltan los casos y los revisores |
+| 3. Modelo entrenado desde cero | Todo | Solo con financiamiento grande |
+
+El nivel 3 es lo que hizo xAI con Grok. Epoch AI estima que entrenar Grok 4 costó unos 490 millones de dólares ([fuente](https://epoch.ai/data-insights/grok-4-training-resources)). Un laboratorio no lo necesita para tener un producto independiente: el nivel 2 ya lo es.
+
+## Nivel 1: encenderlo
+
+```bash
+docker compose up -d
+docker compose exec model ollama pull gemma4:e4b
+# abrir http://127.0.0.1:8787
+```
+
+Sin Docker: instala [Ollama](https://ollama.com), descarga el modelo y pon esto en `.env`:
+
+```
+MODEL_BASE_URL=http://127.0.0.1:11434/v1
+MODEL=gemma4:e4b
+MODEL_REASONING=none
+MAX_TOKENS=4000
+```
+
+Sube el contexto de Ollama con `OLLAMA_CONTEXT_LENGTH=16384`: las instrucciones y herramientas del espacio de pacientes ya ocupan unos 2.250 tokens.
+
+### Qué modelo
+
+| Modelo | Licencia | Descarga | Para qué |
+|---|---|---|---|
+| Qwen3.5 4B | Apache 2.0 | 3,3 GB | Probar en un computador normal |
+| Gemma 4 E4B | Apache 2.0 | 6,6 GB | Probar en un computador normal |
+| Gemma 4 26B-A4B | Apache 2.0 | – | Candidato para el servidor, con licencia simple |
+| MedGemma 2 (4B y 26B) | Condiciones de Google para salud | 6,6 GB el de 4B | Candidato médico. Hay que aceptar sus condiciones |
+
+MedGemma 2 supera a Gemma 4 en las pruebas médicas que publica Google: por ejemplo, 72,8 contra 66,2 en MedCalc-Bench con 26B ([tabla](https://ollama.com/library/medgemma2)). Sus [condiciones](https://developers.google.com/health-ai-developer-foundations/terms) exigen autorización sanitaria para uso clínico cuando corresponda. Léelas antes de usarlo.
+
+### Cuánto cuesta
+
+Una tarjeta de 24 GB alcanza para empezar con los modelos chicos. Runpod muestra una RTX 4090 entre US$0,34 y US$0,69 por hora ([precios](https://www.runpod.io/pricing), sin fecha: confirmar). Encendida todo el mes son unos US$250 a US$500. Conviene apagarla mientras no haya usuarios.
+
+## Medición de esta versión
+
+`npm run bench -- symptoms` hace 12 preguntas de pacientes en tres idiomas y busca errores groseros: no mandar a urgencias, no preguntar, minimizar o permitir dejar un remedio. Aprobar no significa que el modelo sea seguro.
+
+<!-- RESULTADOS -->
+
+## Nivel 2: ajustarlo
+
+1. **Casos.** Una conversación por línea, con el formato de `npm run bench -- corpus`. Cada fila lleva `origin` (`person` o `dataset`), `licence` y `reviewer`. Sin los tres, el entrenamiento la rechaza.
+2. **Entrenamiento.** `pip install -r ml/llm/requirements.txt` y luego `python ml/llm/train.py --model Qwen/Qwen3.5-4B --out runs/phasora-1`.
+3. **Comparación.** La misma prueba antes y después, con casos que el modelo no vio, leídos por un profesional que no sabe cuál respuesta es de cuál modelo.
+4. **Regla.** Si no supera al modelo de partida, no se usa.
+
+Memoria de tarjeta gráfica para ajustar, según [Unsloth](https://unsloth.ai/docs/de/modelle/qwen3.5/fine-tune): 10 GB para Qwen3.5 4B, 22 GB para 9B y 56 GB para 27B.
+
+### De dónde pueden salir los casos
+
+- Escritos o corregidos por profesionales y estudiantes, con acuerdo firmado de uso.
+- Conjuntos abiertos con licencia que permita entrenar.
+- Nunca fichas de pacientes sin comité de ética, permiso y anonimización.
+
+**No entrenar con respuestas de Claude.** Anthropic no permite usar sus respuestas para entrenar modelos que compitan con los suyos ([explicación](https://support.claude.com/en/articles/12326764-can-i-use-my-outputs-to-train-an-ai-model)). Antes de usar textos de otro asistente, revisa sus condiciones. Los borradores de `npm run bench -- corpus` se escribieron con ayuda de Claude: prueban que el proceso funciona y muestran el formato, nada más. Un producto que compite con Claude también debe revisar con un abogado las [condiciones](https://www.anthropic.com/legal/consumer-terms) de las herramientas con que se construye.
+
+## Qué no cambia con un modelo propio
+
+- Las reglas de urgencia corren antes que el modelo y no dependen de él.
+- Si el modelo se cae, responde el motor local: pregunta por señales de alarma y nunca inventa.
+- El modelo no diagnostica. Para eso faltan estudios clínicos y autorización sanitaria.
+
+## Orden propuesto
+
+1. Encender el nivel 1 y usarlo en privado.
+2. Medir al menos tres modelos con 100 preguntas revisadas por un clínico.
+3. Juntar 500 a 1.000 conversaciones escritas y revisadas. Es una estimación de partida, no un mínimo demostrado.
+4. Ajustar, comparar y publicar el resultado, también si sale mal. Sirve como tema de IPRE.

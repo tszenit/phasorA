@@ -1,6 +1,7 @@
 import { CHILD, SIGNS, SYMPTOMS, UNWELL, symptomById, type SignId, type Symptom } from "../../data/symptoms";
 import { mentions, plain } from "./safety";
 import type { Triage } from "./types";
+import type { Lang } from "../../store/types";
 
 const found = (text: string): Symptom[] => {
   const list = SYMPTOMS.filter((s) => mentions(text, s.match));
@@ -53,3 +54,16 @@ export function readSymptoms(message: string, earlier: string[] = []): Triage | 
 /** What the marked signs mean: emergency, a professional today, or care at home for now. */
 export const levelOf = (t: Triage): "now" | "today" | "home" =>
   t.signs.some((s) => SIGNS[s].when === "now") ? "now" : t.signs.length || t.child ? "today" : "home";
+
+/**
+ * What a model is told when a patient names a symptom: the same signs the card asks about. Small open models ask,
+ * but tend to forget the sign that matters. Built from the message alone, so replaying history gives the same text.
+ */
+export function symptomNote(message: string, lang: Lang): string {
+  const found = readSymptoms(message);
+  if (!found) return "";
+  const { now, today } = signsFor(found.symptoms);
+  const list = (ids: SignId[]) => ids.filter((s) => !found.signs.includes(s)).map((s) => SIGNS[s].label[lang]).join("; ");
+  const told = found.signs.map((s) => `${SIGNS[s].label[lang]} (${SIGNS[s].when === "now" ? "emergency" : "see someone today"})`).join("; ");
+  return `\n\n<symptom_check>From the app's list of warning signs, taken from public health pages.${told ? ` The message already points to: ${told}. Start with what to do about it.` : ""} Ask about all of these in this answer, in plain words and as one short list, before causes or care. Any of them means an emergency department now: ${list(now)}. These mean a professional today: ${list(today)}.</symptom_check>`;
+}

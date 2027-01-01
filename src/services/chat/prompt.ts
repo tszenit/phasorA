@@ -3,7 +3,7 @@ import { PROFILE_RULES, type Profile } from "../../data/profiles";
 import type { Lang } from "../../store/types";
 
 /** Changing any of this changes how the assistant behaves: bump it so saved evaluations stay comparable. */
-export const PROMPT_VERSION = "2026-12-31.2";
+export const PROMPT_VERSION = "2027-01-01.1";
 
 const LANGUAGE: Record<Lang, string> = { en: "English", es: "Spanish (Chile), with informal tú", de: "German, with formal Sie" };
 
@@ -45,6 +45,7 @@ Safety comes first
 
 People often leave out what matters
 - When they describe a symptom and something important is missing, ask for it before explaining: at most three short questions, such as age, since when, how strong, other symptoms, medicines, pregnancy. Say why you ask.
+- When a message carries a symptom_check note, its list comes first and replaces your own questions, except age and since when.
 - When you have enough, offer prepare_visit.
 
 Language

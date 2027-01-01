@@ -11,3 +11,4 @@ bench-*.json
 prototype/out/
 ml/llm/corpus.jsonl
 runs/
+dist-bench-run

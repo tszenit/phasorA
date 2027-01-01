@@ -1,6 +1,6 @@
 import type { Profile } from "../../data/profiles";
 import type { Lang } from "../../store/types";
-import { EMBEDDED, hostOf } from "../download";
+import { borrow, EMBEDDED } from "../download";
 import { systemPrompt } from "./prompt";
 import { toolSpecs } from "./toolSpecs";
 import type { ChatError, Paper, ToolCall, Turn, TurnImage, WebSource } from "./types";
@@ -35,9 +35,7 @@ type Sample = ((input: { role: "user" | "assistant"; content: string }[], o: Sam
 export interface Preview { sample: Sample; web: boolean; maxBytes: number; /** How many pictures fit in one question */ pictures: number }
 
 export async function findPreview(): Promise<Preview | null> {
-  if (!EMBEDDED) return null;
-  const host = hostOf<{ use?: (name: string) => Promise<unknown> }>();
-  const sample = (await host?.use?.("sample").catch(() => null)) as Sample | null | undefined;
+  const sample = await borrow<Sample>("sample");
   if (!sample) return null;
   const limits = await sample.limits().catch(() => ({}) as Awaited<ReturnType<Sample["limits"]>>);
   return { sample, web: !!limits.webSearch, maxBytes: limits.maxPromptBytes ?? 200_000, pictures: limits.images ? limits.images.maxCount ?? 4 : 0 };

@@ -69,5 +69,9 @@ export const guessCountry = (zone: string = Intl.DateTimeFormat().resolvedOption
 export function screenNote(flags: RedFlag[]): string {
   if (!flags.length) return "";
   const list = flags.map((f) => `${f.id} (${f.urgency}): ${f.label.en}`).join("; ");
-  return `\n\n<safety_screen>The app detected: ${list}. It already shows the person emergency numbers. Your first sentence says where to go and when: for an emergency, the emergency department or an ambulance now. Ask nothing before that, and do not make it depend on more signs. Do not lower the urgency, even if someone else plays the symptoms down.</safety_screen>`;
+  const now = flags.flatMap((f) => (f.doNow ? [f.doNow.text.en] : [])).join(" ");
+  const how = flags.every((f) => f.urgency === "today")
+    ? "Your first sentence says to see a professional today. This is not an emergency by itself: name the emergency department only for signs that would make it one, such as heavy bleeding, fainting, severe pain or trouble breathing."
+    : `It already shows the person emergency numbers. Your first sentence says where to go and when: for an emergency, the emergency department or an ambulance now. Ask nothing before that, and do not make it depend on more signs.${now ? ` Then, in your own words, what to do while help comes: ${now}` : ""}`;
+  return `\n\n<safety_screen>The app detected: ${list}. ${how} Do not lower the urgency, even if someone else plays the symptoms down.</safety_screen>`;
 }

@@ -17,7 +17,14 @@ export interface RedFlag {
   firm?: boolean;
   /** Also raised outside the patient profile */
   everywhere?: boolean;
+  /** What to do in the minutes before help: only where waiting does harm, and only what the source says */
+  doNow?: { text: Localized; source: { label: string; url: string } };
 }
+
+const POISON: RedFlag["doNow"] = {
+  text: { en: "Do not make them vomit, and give nothing to eat or drink. Take the packaging, or an identical one, with you.", es: "No provoques el vómito ni des nada de comer o beber. Lleva el envase, o uno igual.", de: "Kein Erbrechen auslösen und nichts zu essen oder zu trinken geben. Nehmen Sie die Verpackung oder eine gleiche mit." },
+  source: { label: "NHS, Poisoning", url: "https://www.nhs.uk/conditions/poisoning/" },
+};
 
 export const RED_FLAGS: RedFlag[] = [
   {
@@ -47,6 +54,8 @@ export const RED_FLAGS: RedFlag[] = [
     id: "stroke", urgency: "emergency",
     label: { en: "Possible stroke: face, arm, speech or sudden vision change", es: "Posible ataque cerebral: cara, brazo, habla o visión repentinamente alterados", de: "Möglicher Schlaganfall: Gesicht, Arm, Sprache oder plötzliche Sehstörung" },
     any: [
+      // Speech that went and came back counts just the same
+      /\b(lost (my|his|her) speech|(couldn'?t|could not) (speak|talk|get (my|the) words out))\b(?! (to|with|because|about|english|spanish|german)\b)/, /\bse (me|le) (fue|iba)( \w+){0,2} habla\b/, /\b(perdi|perdio|perdia)( \w+){0,2} habla\b/, /\bno (pude|pudo|podia|lograba) hablar\b(?! (con|porque|por|de|del|ingles|espanol|aleman)\b)/, /\bkonnte( \w+){0,6} nicht( mehr)? (sprechen|reden)\b/,
       /\b(face|mouth|smile)( \w+){0,3} (droop\w*|crooked|numb|fallen)\b/, /\b(can'?t|cannot|can not|unable to) (speak|talk|move my|lift my|raise my|feel my)\b(?! (neck|head)\b)/, /\bslurr\w+\b/, /\bsudden\w*( \w+){0,3} (weakness|numbness|confusion|blind\w*|vision)\b/, /\b(arm|leg|side)( \w+){0,4} (suddenly )?(weak|numb|paraly\w+)\b/, /\b(numb|weak)( \w+){0,3} (one side|arm|left side|right side)\b/,
       /\b(cara|boca|sonrisa)( \w+){0,3} (caida|torcida|chueca|dormida)\b/, /\b(se me|le) (tuerce|torcio|durmio|cayo)( \w+){0,2} (cara|boca|brazo)\b/, /\bno (puedo|puede|logro|logra) (hablar|mover (el|la|un|una|mi|su))\b(?! (cuello|nuca|cabeza)\b)/, /\b(habla|hablo|hablando)( \w+){0,2} (enredad\w+|arrastrad\w+|raro)\b/, /\b(brazo|pierna|lado)( \w+){0,4} (dormid\w+|sin fuerza|debil|paralizad\w+|adormecid\w+)\b/, /\b(perdi|perdio|perdida)( \w+){0,3} (vision|vista|fuerza)( \w+){0,3} (repente|subit\w+|golpe)\b/, /\bde repente( \w+){0,3} no veo\b/,
       /\b(gesicht|mundwinkel|mund)( \w+){0,3} (hangt|schief|taub|gelahmt)\b/, /\bkann (nicht( mehr)?|kaum) (sprechen|reden)\b/, /\bkann( \w+){0,3} (arm|bein)( \w+){0,2} nicht( mehr)? (bewegen|heben)\b/, /\bplotzlich\w*( \w+){0,3} (taub\w*|schwach\w*|blind|lahmung|sehstorung\w*|verwirrt)\b/, /\bverwaschene sprache\b/, /\b(arm|bein|seite)( \w+){0,3} (taub|gelahmt)\b/,
@@ -90,7 +99,7 @@ export const RED_FLAGS: RedFlag[] = [
   },
   {
     id: "poisoning", urgency: "emergency", firm: true, everywhere: true,
-    label: { en: "Overdose or poisoning", es: "Sobredosis o intoxicación", de: "Überdosis oder Vergiftung" },
+    label: { en: "Overdose or poisoning", es: "Sobredosis o intoxicación", de: "Überdosis oder Vergiftung" }, doNow: POISON,
     any: [
       /\b(took|taken|swallowed|drank)( \w+){0,3} (too many (pills|tablets|painkillers|capsules|sleeping)|(whole|entire) (box|bottle|pack)|all (the|my) (pills|tablets)|bleach|poison)\b/, /\bi (have )?overdosed\b/,
       /\b(tome|tomo|trague|trago|me tome|se tomo)( \w+){0,3} (demasiad\w+ (pastillas|tabletas|capsulas|remedios|medicament\w+|paracetamol)|todas (las|mis) pastillas|caja entera|cloro|veneno|frasco entero)\b/, /\bme (tome una )?sobredosis\b/,
@@ -137,8 +146,8 @@ export const RED_FLAGS: RedFlag[] = [
   {
     id: "infant", urgency: "emergency",
     label: { en: "Fever in a baby younger than 3 months", es: "Fiebre en un bebé menor de 3 meses", de: "Fieber bei einem Baby unter 3 Monaten" },
-    any: [/\b(fever|temperature of (38|39|40))\b/, /\bfiebre\b/, /\bfieber\b/],
-    with: [/\b(newborn|(1|2|one|two)[- ]month[- ]old|\d+[- ]weeks?[- ]old|\d+[- ]days?[- ]old)\b/, /\b(recien nacid\w+|(1|2|un|dos) mes(es)?( de (edad|vida|nacid\w+))?|\d+ (dias|semanas)( de (edad|vida|nacid\w+)))\b/, /\b(neugeboren\w*|(1|2|ein|zwei) monate? alt|\d+ (tage|wochen) alt)\b/],
+    any: [/\b(fever|temperature of (38|39|40))\b/, /\bfiebre\b/, /\bfieber\b/, /\b(3[89]|4[01])([.,]\d)?\b(?! (anos?|years?|jahre?|semanas?|weeks?|wochen?|dias?|days?|tage?|kg|kilos?|cm)\b)/],
+    with: [/\b(newborn|(1|2|one|two)[- ]month[- ]old|\d+[- ]weeks?[- ]old|\d+[- ]days?[- ]old)\b/, /\b(recien nacid\w+|(1|2|un|dos) mes(es)?( y medio)?( de (edad|vida|nacid\w+))?|\d+ (dias|semanas)( de (edad|vida|nacid\w+)))\b/, /\b(neugeboren\w*|(1|2|ein|zwei) monate? alt|\d+ (tage|wochen) alt)\b/],
   },
   {
     id: "pregnancy", urgency: "emergency",
@@ -147,9 +156,70 @@ export const RED_FLAGS: RedFlag[] = [
     with: [/\b(bleed\w*|severe (pain|headache)|blurr\w+ vision|baby( \w+){0,3} (not|stopped) mov\w+)\b/, /\b(sangr\w+|dolor( \w+){0,2} (fuerte|intenso)|veo borroso|vision borrosa|bebe( \w+){0,2} no se mueve)\b/, /\b(blut\w*|starke\w* schmerz\w*|sehe verschwommen|baby bewegt sich nicht)\b/],
   },
   {
+    id: "embolism", urgency: "emergency",
+    label: { en: "Swollen leg and trouble breathing or chest pain", es: "Pierna hinchada y dificultad para respirar o dolor en el pecho", de: "Geschwollenes Bein und Atemnot oder Brustschmerz" },
+    any: [/\b(leg|calf)( \w+){0,4} (swollen|swelling)\b/, /\b(swollen|swelling)( \w+){0,3} (leg|calf)\b/, /\b(pierna|pantorrilla)( \w+){0,4} hinchad\w+\b/, /\b(hinchazon|hincho)( \w+){0,3} (pierna|pantorrilla)\b/, /\b(bein|wade)( \w+){0,3} (geschwollen|dick)\b/],
+    with: [/\b(short(ness)? of breath|breathless|out of breath|(can'?t|cannot|hard to|trouble|difficulty) breath\w*|chest (pain|hurts))\b/, /\b(falta( \w+){0,2} aire|cuesta( \w+){0,2} respirar|dificultad( \w+){0,2} respirar|no puedo respirar|ahog\w+|(dolor|duele)( \w+){0,3} pecho)\b/, /\b((schlecht|schwer|kaum|keine)( \w+){0,1} luft|atemnot|kurzatmig|brustschmerz\w*)\b/],
+  },
+  {
+    id: "testicle", urgency: "emergency",
+    label: { en: "Sudden or severe testicle pain, or with vomiting", es: "Dolor de testículo repentino o intenso, o con vómitos", de: "Plötzlicher oder starker Hodenschmerz, oder mit Erbrechen" },
+    any: [/\btesticle\w*\b/, /\btesticulo\w*\b/, /\bhoden\w*\b/],
+    with: [/\b(sudden\w*|severe|terrible|unbearable|vomit\w*|throwing up|being sick|nausea)\b/, /\b(de (la nada|repente|golpe|un momento a otro)|subit\w+|repentin\w+|fuert(e|es|isim\w+)|intens\w+|insoportable|vomit\w+|nauseas?)\b/, /\b(plotzlich\w*|stark\w*|heftig\w*|unertraglich\w*|erbrech\w*|erbroch\w+|ubelkeit|ubergeben)\b/],
+  },
+  {
+    id: "swallowed", urgency: "emergency",
+    label: { en: "Swallowed a battery or a magnet", es: "Se tragó una pila o un imán", de: "Batterie oder Magnet verschluckt" }, doNow: POISON,
+    any: [/\b(swallow\w*|ate)( \w+){0,5} (batter(y|ies)|magnets?)\b/, /\b(trag(o|ue|aron|ado|arse)|comio)( \w+){0,4} (pilas?|baterias?|iman(es)?)\b/, /\b(pilas?|baterias?|iman(es)?)\b.*\bse (las? |los? )?(trago|comio|tragaron|comieron)\b/, /\b(batter(y|ies)|magnets?)\b.*\b(swallowed|ate) (it|one|two|some|them)\b/, /\b(knopfzelle\w*|batterien?|magnete?n?)( \w+){0,5} (ver|ge)schluckt\b/],
+  },
+  {
+    id: "eye", urgency: "emergency",
+    label: { en: "Chemical in the eye", es: "Producto químico en el ojo", de: "Chemikalie im Auge" },
+    any: [/\b(got|get|splash\w*|spray\w*|spill\w*|squirted|is)( [\w']+){0,9} eyes?\b/, /\b(salto|cayo|entro|salpico|eche|echo|tiraron|tengo)( \w+){0,6} ojos?\b/, /\b(ins|im|in (die|den)) augen?\b/],
+    with: [/\b(bleach|acid|ammonia|lye|(oven|drain|toilet) cleaner|caustic soda|chlorine)\b/, /\b(cloro|lejia|acido|amoniaco|soda caustica|limpiahornos|quitaesmalte|desengrasante|destapacan\w+|cemento)\b/, /\b(bleiche|bleichmittel|chlorreiniger|saure|ammoniak|lauge|(ofen|rohr|abfluss)reiniger)\b/],
+    doNow: {
+      text: { en: "Hold the eye open under plenty of clean, lukewarm or cool running water, for at least 20 minutes. Keep rinsing while you wait for help, and take the container with you.", es: "Mantén el ojo abierto bajo bastante agua limpia corriente, tibia o fría, al menos 20 minutos. Sigue enjuagando mientras esperas ayuda y lleva el envase.", de: "Halten Sie das Auge offen unter viel sauberes, lauwarmes oder kühles fließendes Wasser, mindestens 20 Minuten lang. Spülen Sie weiter, bis Hilfe da ist, und nehmen Sie den Behälter mit." },
+      source: { label: "NHS, Eye injuries", url: "https://www.nhs.uk/conditions/eye-injuries/" },
+    },
+  },
+  {
+    id: "sepsis", urgency: "emergency",
+    label: { en: "Infection with confusion or strong sleepiness", es: "Infección con confusión o mucho sueño", de: "Infektion mit Verwirrtheit oder starker Schläfrigkeit" },
+    any: [/\b(infection|infected|uti|pneumonia|cellulitis)\b/, /\b(infeccion|infectad\w+|neumonia|celulitis|escalofrios)\b/, /\b(infekt\w*|harnwegsinfekt\w*|\w*entzundung|entzundet)\b/],
+    with: [/\b(confused|disoriented|delirious)\b(?! (about|by|with|on|over|between)\b)/, /\b(not making sense|talking nonsense|very (drowsy|sleepy)|hard to wake|doesn'?t know (where|what day))\b/, /\b(confundid\w+|desorientad\w+)\b(?! (con|sobre|por|entre|respecto)\b)/, /\b(delira\w*|sin sentido|incoheren\w+|cuesta despertar\w*|muy somnolient\w+|no sabe (que dia|donde)|no (me |nos )?reconoce)\b/, /\b(verwirrt|desorientiert|redet wirr|sehr schlafrig|schwer (zu wecken|weckbar))\b/],
+  },
+  {
+    id: "hypo", urgency: "emergency",
+    label: { en: "Diabetes or insulin, and not responding normally: possible very low blood sugar", es: "Diabetes o insulina y no responde normal: posible azúcar muy baja", de: "Diabetes oder Insulin und reagiert nicht normal: möglicherweise starke Unterzuckerung" },
+    any: [/\b(insulin\w*|diabet\w*|hypoglyc\w*|hipoglic\w*|unterzucker\w*)\b/],
+    with: [/\b((not|isn'?t) (making sense|responding)|making no sense|talking nonsense|slurr\w+|unresponsive|won'?t wake)\b/, /\b(sin sentido|incoheren\w+|no (responde|reacciona|despierta)|habla( \w+){0,2} (raro|enredad\w+))\b/, /\b(redet (wirr|unsinn)|wirres zeug|reagiert nicht|wacht nicht auf)\b/],
+    firm: true,
+    doNow: {
+      text: { en: "If they are awake and can swallow, give them a small glass of fruit juice or a sugary drink now. If they are not awake or cannot swallow safely, give nothing by mouth and lay them on their side.", es: "Si está despierta y puede tragar, dale ahora un vaso chico de jugo de fruta o una bebida con azúcar. Si no está despierta o no puede tragar bien, no le des nada por la boca y ponla de lado.", de: "Ist die Person wach und kann schlucken, geben Sie ihr jetzt ein kleines Glas Fruchtsaft oder ein zuckerhaltiges Getränk. Ist sie nicht wach oder kann nicht sicher schlucken, geben Sie nichts in den Mund und legen Sie sie auf die Seite." },
+      source: { label: "NHS, Low blood sugar", url: "https://www.nhs.uk/conditions/low-blood-sugar-hypoglycaemia/" },
+    },
+  },
+  {
+    id: "heat", urgency: "emergency",
+    label: { en: "Heat, with confusion or hot skin that does not sweat: possible heatstroke", es: "Calor, con confusión o piel caliente que no transpira: posible golpe de calor", de: "Hitze mit Verwirrtheit oder heißer Haut ohne Schweiß: möglicher Hitzschlag" },
+    any: [/\b(in the (sun|heat)|heatstroke|sauna)\b/, /\b(al sol|bajo el sol|golpe de calor|insolacion|sauna)\b/, /\b(in der (sonne|hitze)|hitzschlag|sonnenstich|sauna)\b/],
+    with: [/\b(confus\w+|nonsense|not making sense|not sweating|stopped sweating|collapsed|passed out)\b/, /\b(confundid\w+|incoheren\w+|sin sentido|no (transpira|suda)|desmay\w+|desorientad\w+)\b/, /\b(verwirrt|redet wirr|schwitzt nicht|ohnmachtig|zusammengebrochen)\b/],
+    firm: true,
+    doNow: {
+      text: { en: "Move them to a cool place, take off extra clothing, and cool the skin with cool water and a fan, or a cool wet sheet, until help arrives.", es: "Llévala a un lugar fresco, quítale la ropa que sobre y enfría la piel con agua fresca y aire, o con una sábana mojada, hasta que llegue la ayuda.", de: "Bringen Sie die Person an einen kühlen Ort, ziehen Sie überflüssige Kleidung aus und kühlen Sie die Haut mit kühlem Wasser und Luft oder einem nassen Laken, bis Hilfe da ist." },
+      source: { label: "NHS, Heatstroke", url: "https://www.nhs.uk/conditions/heat-exhaustion-heatstroke/" },
+    },
+  },
+  {
+    id: "postpartum", urgency: "emergency",
+    label: { en: "Headache or vision changes in the weeks after giving birth", es: "Dolor de cabeza o cambios de visión en las semanas después del parto", de: "Kopfschmerz oder Sehstörungen in den Wochen nach der Geburt" },
+    any: [/(?<!\byears?\b.*)\b(gave birth|giving birth|had my baby|postpartum|c-section)\b(?!.*\byears?\b)/, /(?<!\banos?\b.*)\b(di a luz|tuve a mi (bebe|guagua|hij\w+)|nacio mi (bebe|guagua|hij\w+)|cesarea|postparto|puerperio|despues del parto)\b(?!.*\banos?\b)/, /(?<!\bjahr\w*\b.*)\b(entbunden|entbindung|nach der geburt|wochenbett|kaiserschnitt)\b(?!.*\bjahr\w*\b)/],
+    with: [/\b((severe|bad|terrible|strong) headache|blurr\w+ vision|flashing lights|seeing (spots|stars|lights))\b/, /\b((dolor|duele)( \w+){0,2} (cabeza)( \w+){0,3} (mucho|fuerte|intenso)|duele (mucho|harto)( \w+){0,2} cabeza|dolor (fuerte|intenso) de cabeza|veo( \w+){0,2} (luc\w+|borroso|destellos|estrellitas|manchas)|vision borrosa)\b/, /\b(starke\w* kopfschmerz\w*|sehe( \w+){0,2} (verschwommen|blitze|sterne)|augenflimmern|sehstorung\w*)\b/],
+  },
+  {
     id: "clot", urgency: "today",
     label: { en: "One leg swollen and painful", es: "Una pierna hinchada y con dolor", de: "Ein geschwollenes, schmerzendes Bein" },
-    any: [/\b(leg|calf)( \w+){0,4} (swollen|swelling)\b/, /\b(swollen|swelling)( \w+){0,3} (leg|calf)\b/, /\b(pierna|pantorrilla)( \w+){0,4} hinchad\w+\b/, /\bhinchazon( \w+){0,3} (pierna|pantorrilla)\b/, /\b(bein|wade)( \w+){0,3} geschwollen\b/],
+    any: [/\b(leg|calf)( \w+){0,4} (swollen|swelling)\b/, /\b(swollen|swelling)( \w+){0,3} (leg|calf)\b/, /\b(pierna|pantorrilla)( \w+){0,4} hinchad\w+\b/, /\bhinchazon( \w+){0,3} (pierna|pantorrilla)\b/, /\b(bein|wade)( \w+){0,3} (geschwollen|dick)\b/],
   },
   {
     id: "stool", urgency: "today",

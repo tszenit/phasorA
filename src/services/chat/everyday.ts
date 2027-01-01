@@ -210,6 +210,9 @@ const asWritten = (raw: string, place: string): string => {
   return (at < 0 ? place.split(" ") : list.slice(at, at + n)).map((w) => (w.length > 3 || n === 1 ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(" ");
 };
 
-/** Whether the answer depends on something that changed recently and no model can know by heart. */
-export const needsFresh = (message: string): boolean =>
+/** Asking for studies: a model that recites them from memory gets authors and DOIs wrong. */
+const STUDIES = /\b(dois?|pmids?|pubmed)\b|\b(dame|busca(me)?|encuentra(me)?|recomienda(me)?|cita(me)?|necesito|quiero|hay|find|give me|show me|recommend|cite|are there|suche?n?|finde|nenne?n?|gib( mir)?|gibt es)( \w+){0,4} (articulos?|estudios|papers?|publicaciones|ensayos clinicos|referencias|bibliografia|studies|articles|publications|references|trials|studien|artikel|quellen|publikationen)\b/;
+
+/** Whether the answer depends on something recent, or on a source that no model can know by heart. */
+export const needsFresh = (message: string): boolean => STUDIES.test(plain(message)) ||
   /\b(noticias?|news|nachrichten|clima|tiempo hace|pronostico del tiempo|weather|wetter|(precio|valor|cotizacion) (del?|actual|de la)|dolar hoy|uf hoy|wechselkurs|exchange rate|stock price|quien gano|who won|wer hat gewonnen|resultado del partido|presidente actual|current president|ultim[oa]s? (novedades|version|estudios|noticias|guias?)|latest|neueste[nrs]?|recientes?|esta semana|this week|hoy en dia|busca(me|r)? (en (internet|la web|google)|informacion)|search (the web|online)|such(e)? im (internet|web)|20(2[7-9]|[3-9]\d))\b/.test(plain(message));

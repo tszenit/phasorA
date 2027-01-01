@@ -64,6 +64,7 @@ describe("calculators", () => {
     expect(run("egfr", { sex: "female", age: 50, creatinine: 1 })[0]).toBeCloseTo(68.6, 0);
     expect(run("clearance", { sex: "male", age: 60, weight: 72, creatinine: 1 })[0]).toBeCloseTo(80, 5);
     expect(run("gap", { na: 140, cl: 100, hco3: 20, albumin: 2.4 })).toEqual([20, 25]);
+    expect(run("gap", { na: 140, cl: 104, hco3: 12, albumin: "" })).toEqual([24]);
     expect(run("calcium", { calcium: 8, albumin: 2 })[0]).toBeCloseTo(9.6, 5);
     expect(run("qtc", { qt: 400, hr: 60 })).toEqual([400, 400]);
     expect(run("qtc", { qt: 360, hr: 100 })[1]).toBeCloseTo(464.8, 0);

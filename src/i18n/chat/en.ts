@@ -50,7 +50,7 @@ export const chatEn = {
     today: { title: "Get this checked today", body: "This may need attention soon. Contact your health centre or an urgent care service today." },
     crisis: { title: "You do not have to go through this alone", body: "Talk to someone now. If you are in immediate danger, call an ambulance or go to the nearest emergency department. If you can, stay with someone you trust." },
     metal: { title: "Tell the MRI team before you enter the room", body: "They need the exact model of the implant, or to know about any metal, before the scan." },
-    detected: "Detected in your message", call: "Call", ambulance: "Ambulance", country: "Country", other: "Another country", otherAmbulance: "Your local emergency number", find: "Find a helpline in your country",
+    meanwhile: "Until help arrives:", detected: "Detected in your message", call: "Call", ambulance: "Ambulance", country: "Country", other: "Another country", otherAmbulance: "Your local emergency number", find: "Find a helpline in your country",
   },
   tools: {
     open_speciality: ["Opening the speciality", "Speciality"], remember: ["Checking the memory", "Memory"], work_out: ["Calculating", "Calculation"],

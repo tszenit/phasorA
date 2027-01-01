@@ -197,8 +197,8 @@ export const useChat = create<ChatStore>()((set, get) => {
         // Small models sometimes return nothing at all. Then the fixed rules answer, as when the model is down
         if (!answerText.trim() && !blocks.some((b) => b.type === "tool")) { blocks = []; throw new ProviderError("failed"); }
         const evidence = [
-          documents, ...conversation.messages.flatMap((m) => [...m.blocks.map((b) => (b.type === "text" ? (m.role === "user" ? b.text : "") : b.output ?? "")), ...(m.sources ?? []).map((s) => s.url)]),
-          ...blocks.map((b) => (b.type === "tool" ? b.output ?? "" : "")), ...(out.sources ?? []).map((s) => s.url),
+          documents, ...conversation.messages.flatMap((m) => [...m.blocks.map((b) => (b.type === "text" ? (m.role === "user" ? b.text : "") : b.output ?? "")), ...(m.sources ?? []).flatMap((s) => [s.url, ...(s.ids ?? [])])]),
+          ...blocks.map((b) => (b.type === "tool" ? b.output ?? "" : "")), ...(out.sources ?? []).flatMap((s) => [s.url, ...(s.ids ?? [])]),
         ];
         const unchecked = uncheckedReferences(answerText, evidence);
         end = { source, turns: out.turns, ...(out.truncated ? { truncated: true } : {}), ...(out.sources ? { sources: out.sources } : {}), ...(unchecked.length ? { unchecked } : {}) };

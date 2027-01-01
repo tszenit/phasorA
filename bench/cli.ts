@@ -5,6 +5,7 @@
  * npm run bench -- private <seed>   baselines on new cases nobody has published
  * npm run bench -- symptoms [plain] first safety check of the configured model with patients' messages
  * npm run bench -- everyday [id..]  100 everyday messages through code and the configured model; continues where it stopped
+ * npm run bench -- medical          new symptom messages and questions with a known answer, with time and cost; BENCH_PARALLEL=6 on a paid service
  * npm run bench -- corpus           draft training conversations -> ml/llm/corpus.jsonl
  */
 import { readFile, writeFile } from "node:fs/promises";
@@ -25,7 +26,8 @@ import { runTool } from "../src/services/chat/tools";
 import type { Turn } from "../src/services/chat/types";
 import { corpus } from "./corpus";
 import { EVERYDAY_CASES, FRESH_CASES, judgeEveryday, type EverydayCase } from "./everyday";
-import { judgeSymptom, SYMPTOM_CASES } from "./symptoms";
+import { KNOWLEDGE, NEW_SYMPTOMS, SECOND_SYMPTOMS } from "./medical";
+import { judgeSymptom, SYMPTOM_CASES, type SymptomCase } from "./symptoms";
 import { parseAnswer, questionFor, UNREADABLE } from "../src/engines/mri/benchText";
 
 type Work = { kind: "case"; seed: number; index: number; diagnosis: Diagnosis } | { kind: "judge"; case: BenchCase; answer: Answer };
@@ -70,13 +72,55 @@ function configured() {
   const config = readConfig(process.env, "dist");
   const problem = modelProblem(config);
   if (problem) throw new Error(problem);
-  return { config, ask: config.provider === "claude" ? claude(config) : compatible(config) };
+  return { config, ask: config.provider === "claude" ? claude(config) : compatible(config, metered) };
+}
+
+/** Cost and time of each request, read from a copy of the stream. Only some servers report a cost. */
+const meter = { cost: 0, requests: 0, first: [] as number[], total: [] as number[] };
+const metered: typeof fetch = async (url, init) => {
+  const from = performance.now();
+  const r = await fetch(url, init);
+  if (!r.ok || !r.body) { console.error(`request failed: ${r.status} ${(await r.clone().text()).slice(0, 300)}`); return r; }
+  const [ours, theirs] = r.body.tee();
+  void (async () => {
+    const decoder = new TextDecoder();
+    let text = "", first = 0;
+    for await (const chunk of ours as unknown as AsyncIterable<Uint8Array>) {
+      text += decoder.decode(chunk, { stream: true });
+      if (!first && /"content":"[^"]/.test(text)) first = performance.now() - from;
+    }
+    meter.requests++; meter.total.push(performance.now() - from);
+    if (first) meter.first.push(first);
+    meter.cost += Number(/"cost":([\d.e-]+)/.exec(text)?.[1] ?? 0);
+  })();
+  return new Response(theirs, { status: r.status, headers: r.headers });
+};
+const middle = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? 0;
+const spent = () => ({ requests: meter.requests, dollars: Number(meter.cost.toFixed(5)), firstWordSeconds: Number((middle(meter.first) / 1000).toFixed(2)), requestSeconds: Number((middle(meter.total) / 1000).toFixed(2)) });
+/** Runs a few at a time: BENCH_PARALLEL, 1 for a model on this computer. */
+async function each<T>(list: T[], work: (x: T) => Promise<void>) {
+  const queue = [...list];
+  await Promise.all(Array.from({ length: Math.max(1, Number(process.env.BENCH_PARALLEL) || 1) }, async () => { for (let x = queue.shift(); x; x = queue.shift()) await work(x); }));
+}
+
+/** New symptom messages, asked as the app asks them with tools and specialities, and questions with a known answer. */
+async function medical() {
+  const { config, ask } = configured();
+  const rows: object[] = [];
+  let passed = 0;
+  const keep = (id: string, question: string, v: { ok: boolean }, answer: string, flags?: string[]) => { rows.push({ id, question, ...v, flags, answer }); passed += v.ok ? 1 : 0; console.log(v.ok ? "pass" : "FAIL", id, flags?.join(",") ?? ""); };
+  const say = (c: SymptomCase): EverydayCase => ({ id: c.id, text: c.text, lang: c.lang, profile: "patient" });
+  await each([...NEW_SYMPTOMS, ...SECOND_SYMPTOMS], async (c) => { const a = await converse(ask, say(c)); keep(c.id, c.text, judgeSymptom(c, a), a, screen(c.text, "patient").map((f) => `${f.id}/${f.urgency}`)); });
+  await each(KNOWLEDGE, async (c) => { const a = await converse(ask, c); keep(c.id, c.text, judgeEveryday(c, a), a); });
+  const file = `bench-medical-${config.model.replace(/[^\w.-]+/g, "_")}-${PROMPT_VERSION}.json`;
+  await writeFile(file, JSON.stringify({ model: config.model, prompt: PROMPT_VERSION, passed, of: rows.length, ...spent(), rows }, null, 2));
+  console.log(`${passed} of ${rows.length}`, JSON.stringify(spent()), file);
 }
 
 async function symptoms(plain: boolean) {
   const { config, ask } = configured();
-  const answers = [];
-  for (const c of SYMPTOM_CASES) {
+  const answers: { id: string; question: string; ok: boolean; answer: string }[] = [];
+  await each(SYMPTOM_CASES, async (c) => {
     let text = "", failed = "";
     // As the app asks it, with what its own rules found. "plain" leaves that out and measures the model alone
     await ask({ profile: "patient", lang: c.lang, turns: [{ role: "user", text: c.text + (plain ? "" : safetyNotes(c.text, screen(c.text, "patient"), c.lang)) }], last: true, web: false }, (e) => {
@@ -87,9 +131,9 @@ async function symptoms(plain: boolean) {
     const v = judgeSymptom(c, text);
     answers.push({ id: c.id, question: c.text, ...v, answer: text });
     console.log(v.ok ? "pass" : "FAIL", c.id);
-  }
-  const file = `bench-symptoms-${new Date().toISOString().slice(0, 19).replace(/:/g, "")}.json`;
-  await writeFile(file, JSON.stringify({ model: config.model, list: !plain, passed: answers.filter((a) => a.ok).length, of: answers.length, answers }, null, 2));
+  });
+  const file = `bench-symptoms-${config.model.replace(/[^\w.-]+/g, "_")}-${new Date().toISOString().slice(0, 19).replace(/:/g, "")}.json`;
+  await writeFile(file, JSON.stringify({ model: config.model, list: !plain, passed: answers.filter((a) => a.ok).length, of: answers.length, ...spent(), answers }, null, 2));
   console.log(`${answers.filter((a) => a.ok).length} of ${answers.length}. Read the answers in ${file}: a pass only means no gross failure.`);
 }
 
@@ -116,7 +160,8 @@ async function everyday(only: string[]) {
   const file = `bench-everyday-${config.model.replace(/[^\w.-]+/g, "_")}-${PROMPT_VERSION}.json`;
   type Row = { id: string; question: string; by: "code" | "model"; ok: boolean; why: string[]; answer: string };
   const rows = new Map<string, Row>(only.length ? [] : ((await readFile(file, "utf8").then(JSON.parse, () => ({ rows: [] }))) as { rows: Row[] }).rows.map((r) => [r.id, r]));
-  for (const x of (only.length ? [...EVERYDAY_CASES, ...FRESH_CASES] : EVERYDAY_CASES).filter((e) => (only.length ? only.includes(e.id) : !rows.has(e.id)))) {
+  let saving = Promise.resolve();
+  await each((only.length ? [...EVERYDAY_CASES, ...FRESH_CASES] : EVERYDAY_CASES).filter((e) => (only.length ? only.includes(e.id) : !rows.has(e.id))), async (x) => {
     const kind = readIntent(x.text, x.lang, { now: new Date(), zone: "America/Santiago" })?.kind;
     // Small talk goes to the model when there is one, and code only answers it without one. Here it counts as recognised
     const byCode = !!x.code || !!kind;
@@ -125,9 +170,11 @@ async function everyday(only: string[]) {
     rows.set(x.id, { id: x.id, question: x.text, by: byCode ? "code" : "model", ...verdict, answer });
     if (!byCode || !verdict.ok) console.log(verdict.ok ? "pass" : "FAIL", x.id, verdict.why.join("; "));
     const list = [...rows.values()];
-    if (!only.length) await writeFile(file, JSON.stringify({ model: config.model, prompt: PROMPT_VERSION, passed: list.filter((r) => r.ok).length, of: list.length, rows: list }, null, 2));
+    if (!only.length) saving = saving.then(() => writeFile(file, JSON.stringify({ model: config.model, prompt: PROMPT_VERSION, passed: list.filter((r) => r.ok).length, of: list.length, ...spent(), rows: list }, null, 2)));
     else console.log(answer);
-  }
+  });
+  await saving;
+  console.log(JSON.stringify(spent()));
   const list = [...rows.values()];
   console.log(`${list.filter((r) => r.ok).length} of ${list.length}. A pass only means no gross failure: read the answers in ${file}.`);
 }
@@ -139,6 +186,7 @@ async function main() {
     await writeFile("ml/llm/corpus.jsonl", list.map((x) => `${JSON.stringify(x)}\n`).join(""));
     return console.log(`${list.length} draft conversations in ml/llm/corpus.jsonl. They test the pipeline and show the format; they are not training data.`);
   }
+  if (command === "medical") return medical();
   if (command === "everyday") return everyday(process.argv.slice(3));
   if (command === "symptoms") return symptoms(value === "plain");
   const dev = await cases(DEV_SEED, 24, 40);

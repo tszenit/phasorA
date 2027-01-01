@@ -1,5 +1,6 @@
 import { systemPrompt } from "../src/services/chat/prompt";
 import { toolSpecs } from "../src/services/chat/toolSpecs";
+import { references } from "../src/services/chat/audit";
 import { isMedical } from "../src/services/chat/skills";
 import type { ToolCall, Turn, WebSource } from "../src/services/chat/types";
 import { isOpenRouter, type Config } from "./config";
@@ -11,7 +12,7 @@ export class UpstreamError extends Error {
   constructor(readonly status: number) { super(`The model server answered ${status}`); }
 }
 
-interface Annotation { type?: string; url_citation?: { url?: string; title?: string } }
+interface Annotation { type?: string; url_citation?: { url?: string; title?: string; content?: string } }
 interface Delta { annotations?: Annotation[]; content?: string | null; tool_calls?: { index: number; id?: string; function?: { name?: string; arguments?: string } }[] }
 
 const toMessages = (turns: Turn[]) => turns.flatMap((t): object[] => {
@@ -69,7 +70,7 @@ export const compatible = (config: Config, send: typeof fetch = fetch): Provider
       const choice = (JSON.parse(data) as { choices?: { delta?: Delta; finish_reason?: string | null }[] }).choices?.[0];
       if (choice?.finish_reason) finish = choice.finish_reason;
       if (choice?.delta?.content) say(clean.push(choice.delta.content));
-      for (const a of choice?.delta?.annotations ?? []) { const s = a.url_citation; if (s?.url && /^https?:\/\//.test(s.url)) sources.set(s.url, { url: s.url, title: s.title || s.url }); }
+      for (const a of choice?.delta?.annotations ?? []) { const s = a.url_citation; if (s?.url && /^https?:\/\//.test(s.url)) { const ids = references(s.content ?? "").filter((id) => !id.startsWith("http")).slice(0, 5); sources.set(s.url, { url: s.url, title: s.title || s.url, ...(ids.length ? { ids } : {}) }); } }
       for (const c of choice?.delta?.tool_calls ?? []) {
         const at = (calls[c.index] ??= { id: "", name: "", args: "" });
         if (c.id) at.id = c.id;

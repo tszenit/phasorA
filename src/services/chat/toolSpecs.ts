@@ -117,7 +117,7 @@ const SPECS: Record<ToolName, ToolSpec> = {
   },
   calculate: {
     name: "calculate",
-    description: `Computes a clinical formula or score in code and shows it with its source. Always use it instead of computing yourself. Pass every input: ask for the ones you do not have, never assume them. Inputs: ${CALCULATORS.map((x) => `${x.id}(${x.fields.map((f) => (f.kind === "number" ? `${f.key}${f.unit ? ` ${f.unit}` : ""}` : f.kind === "check" ? `${f.key} bool` : `${f.key} ${f.options.map((o) => o.value).join("|")}`)).join(", ")})`).join("; ")}.`,
+    description: `Computes a clinical formula or score in code and shows it with its source. Always use it instead of computing yourself. Pass every input: ask for the ones you do not have, never assume them. Leave out an optional one you do not have, and give the result. Inputs: ${CALCULATORS.map((x) => `${x.id}(${x.fields.map((f) => (f.kind === "number" ? `${f.key}${f.unit ? ` ${f.unit}` : ""}${f.optional ? " optional" : ""}` : f.kind === "check" ? `${f.key} bool` : `${f.key} ${f.options.map((o) => o.value).join("|")}`)).join(", ")})`).join("; ")}.`,
     inputSchema: schema({ calculator: { type: "string", enum: CALCULATORS.map((x) => x.id) }, inputs: { type: "object", additionalProperties: true } }, ["calculator", "inputs"]),
   },
   open_speciality: {

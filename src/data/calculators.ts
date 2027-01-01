@@ -2,7 +2,7 @@ import type { Localized } from "../i18n";
 
 /** Clinical formulas computed by code, never by the model. Every one names where it comes from. */
 export type CalcField =
-  | { key: string; label: Localized; kind: "number"; unit: string; min: number; max: number; start: number; digits?: number }
+  | { key: string; label: Localized; kind: "number"; unit: string; min: number; max: number; start: number; digits?: number; /** The formula still gives a result without it */ optional?: boolean }
   | { key: string; label: Localized; kind: "choice"; options: { value: string; label: Localized }[] }
   | { key: string; label: Localized; kind: "check" };
 export interface CalcLine { label: Localized; value: number; digits: number; unit: string; main?: boolean }
@@ -11,7 +11,7 @@ export type CalcInput = Record<string, number | string | boolean>;
 export interface Calculator { id: string; name: Localized; fields: CalcField[]; note: Localized; source: { label: string; url: string }; run(v: Record<string, never>): CalcResult }
 
 const L = (en: string, es: string, de: string): Localized => ({ en, es, de });
-const n = (key: string, label: Localized, unit: string, min: number, max: number, start: number, digits = 0): CalcField => ({ key, label, kind: "number", unit, min, max, start, digits });
+const n = (key: string, label: Localized, unit: string, min: number, max: number, start: number, digits = 0): Extract<CalcField, { kind: "number" }> => ({ key, label, kind: "number", unit, min, max, start, digits });
 const c = (key: string, en: string, es: string, de: string): CalcField => ({ key, label: L(en, es, de), kind: "check" });
 const SEX: CalcField = { key: "sex", label: L("Sex", "Sexo", "Geschlecht"), kind: "choice", options: [{ value: "female", label: L("Female", "Mujer", "Weiblich") }, { value: "male", label: L("Male", "Hombre", "Männlich") }] };
 const AGE = n("age", L("Age", "Edad", "Alter"), "", 18, 110, 60);
@@ -43,10 +43,10 @@ const list: (Omit<Calculator, "run"> & { run(v: N & B & Record<string, string>):
     run: (v) => ({ lines: [line(L("Clearance", "Clearance", "Clearance"), ((140 - v.age) * v.weight) / (72 * v.creatinine) * (v.sex === "female" ? 0.85 : 1), 0, "mL/min")] }),
   },
   {
-    id: "gap", name: L("Anion gap", "Anion gap", "Anionenlücke"), fields: [n("na", L("Sodium", "Sodio", "Natrium"), "mEq/L", 100, 180, 140), n("cl", L("Chloride", "Cloro", "Chlorid"), "mEq/L", 60, 150, 104), n("hco3", L("Bicarbonate", "Bicarbonato", "Bikarbonat"), "mEq/L", 2, 50, 24), ALBUMIN],
+    id: "gap", name: L("Anion gap", "Anion gap", "Anionenlücke"), fields: [n("na", L("Sodium", "Sodio", "Natrium"), "mEq/L", 100, 180, 140), n("cl", L("Chloride", "Cloro", "Chlorid"), "mEq/L", 60, 150, 104), n("hco3", L("Bicarbonate", "Bicarbonato", "Bikarbonat"), "mEq/L", 2, 50, 24), { ...ALBUMIN, optional: true }],
     note: L("Without potassium. The usual range depends on the analyser of each laboratory.", "Sin potasio. El rango habitual depende del equipo de cada laboratorio.", "Ohne Kalium. Der übliche Bereich hängt vom Gerät des Labors ab."),
     source: { label: "Figge, Crit Care Med 1998", url: "https://doi.org/10.1097/00003246-199811000-00019" },
-    run: (v) => { const g = v.na - v.cl - v.hco3; return { lines: [line(L("Anion gap", "Anion gap", "Anionenlücke"), g, 0, "mEq/L"), line(L("Corrected for albumin", "Corregido por albúmina", "Albuminkorrigiert"), g + 2.5 * (4.4 - v.albumin), 0, "mEq/L")] }; },
+    run: (v) => { const g = v.na - v.cl - v.hco3; return { lines: [line(L("Anion gap", "Anion gap", "Anionenlücke"), g, 0, "mEq/L"), ...(v.albumin === undefined ? [] : [line(L("Corrected for albumin", "Corregido por albúmina", "Albuminkorrigiert"), g + 2.5 * (4.4 - v.albumin), 0, "mEq/L")])] }; },
   },
   {
     id: "calcium", name: L("Corrected calcium", "Calcio corregido", "Korrigiertes Kalzium"), fields: [n("calcium", L("Total calcium", "Calcio total", "Gesamtkalzium"), "mg/dL", 4, 20, 9, 1), ALBUMIN],
@@ -124,7 +124,7 @@ export function calculate(calc: Calculator, given: CalcInput): { result: CalcRes
   for (const f of calc.fields) {
     const v = given[f.key];
     if (f.kind === "check") { if (typeof v === "boolean") values[f.key] = v; else missing.push(f.key); }
-    else if (v === undefined || v === "" || v === null) missing.push(f.key);
+    else if (v === undefined || v === "" || v === null) { if (f.kind === "choice" || !f.optional) missing.push(f.key); }
     else if (f.kind === "choice") { if (f.options.some((o) => o.value === v)) values[f.key] = v; else wrong.push(`${f.key}: ${f.options.map((o) => o.value).join(" | ")}`); }
     else { const x = Number(v); if (Number.isFinite(x) && x >= f.min && x <= f.max) values[f.key] = x; else wrong.push(`${f.key}: ${f.min}–${f.max} ${f.unit}`); }
   }

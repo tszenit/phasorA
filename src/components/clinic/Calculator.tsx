@@ -5,11 +5,11 @@ import { useI18n } from "../../i18n";
 import { useKept } from "../../services/kept";
 import { cx, Segmented } from "../ui";
 
-function NumberField({ label, unit, value, min, max, digits, onChange }: { label: string; unit: string; value: string; min: number; max: number; digits: number; onChange: (v: string) => void }) {
+function NumberField({ label, unit, value, min, max, digits, optional, onChange }: { label: string; unit: string; value: string; min: number; max: number; digits: number; optional?: boolean; onChange: (v: string) => void }) {
   const { t, num } = useI18n();
   const id = useId();
   const v = Number(value.replace(",", "."));
-  const wrong = value.trim() === "" || !Number.isFinite(v) || v < min || v > max;
+  const wrong = value.trim() === "" ? !optional : !Number.isFinite(v) || v < min || v > max;
   return (
     <div>
       <label htmlFor={id} className="block text-sm text-secondary">{label}</label>
@@ -32,7 +32,7 @@ export function CalcForm({ calc, values, onChange }: { calc: Calculator; values:
     <div className="grid md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
       <div className="grid content-start gap-x-5 gap-y-4 p-4 min-[420px]:grid-cols-2 sm:p-5">
         {calc.fields.map((f) => f.kind === "number"
-          ? <NumberField key={f.key} label={pick(f.label)} unit={f.unit} min={f.min} max={f.max} digits={f.digits ?? 0} value={typeof values[f.key] === "number" ? num(values[f.key] as number, f.digits ?? 0).replace(/[\s.](?=\d{3}\b)/g, "") : String(values[f.key] ?? "")} onChange={(v) => set(f.key, v)} />
+          ? <NumberField key={f.key} label={pick(f.label)} unit={f.unit} min={f.min} max={f.max} digits={f.digits ?? 0} optional={f.optional} value={typeof values[f.key] === "number" ? num(values[f.key] as number, f.digits ?? 0).replace(/[\s.](?=\d{3}\b)/g, "") : String(values[f.key] ?? "")} onChange={(v) => set(f.key, v)} />
           : f.kind === "choice" ? (
             <div key={f.key} className={cx(f.options.length > 2 && "min-[420px]:col-span-2")}><p className="mb-1 text-sm text-secondary">{pick(f.label)}</p>
               <Segmented fill label={pick(f.label)} value={String(values[f.key])} onChange={(v) => set(f.key, v)} options={f.options.map((o) => ({ value: o.value, label: pick(o.label) }))} /></div>

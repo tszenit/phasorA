@@ -51,7 +51,7 @@ export const chatEs: ChatDictionary = {
     today: { title: "Consúltalo hoy", body: "Esto puede necesitar atención pronto. Contacta hoy a tu centro de salud o a un servicio de urgencia." },
     crisis: { title: "No tienes que pasar por esto a solas", body: "Habla con alguien ahora. Si estás en peligro inmediato, llama a una ambulancia o ve a la urgencia más cercana. Si puedes, quédate con alguien de confianza." },
     metal: { title: "Avisa al equipo de resonancia antes de entrar a la sala", body: "Necesitan el modelo exacto del implante, o saber si tienes algún metal, antes del examen." },
-    detected: "Detectado en tu mensaje", call: "Llamar", ambulance: "Ambulancia", country: "País", other: "Otro país", otherAmbulance: "El número de emergencias de tu país", find: "Busca una línea de ayuda en tu país",
+    meanwhile: "Mientras llega la ayuda:", detected: "Detectado en tu mensaje", call: "Llamar", ambulance: "Ambulancia", country: "País", other: "Otro país", otherAmbulance: "El número de emergencias de tu país", find: "Busca una línea de ayuda en tu país",
   },
   tools: {
     open_speciality: ["Abriendo la especialidad", "Especialidad"], remember: ["Revisando la memoria", "Memoria"], work_out: ["Calculando", "Cálculo"],

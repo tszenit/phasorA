@@ -124,3 +124,8 @@ describe("an emergency", () => {
     expect(safetyNotes("Tengo fiebre y tos", screen("Tengo fiebre y tos", "patient"), "es")).toContain("symptom_check");
   });
 });
+
+describe("a question about an illness is not a symptom", () => {
+  it.each(["¿por qué los antibióticos curan la gripe?", "¿qué es la migraña?", "what causes a fever?", "Warum hilft Antibiotikum nicht bei Grippe?", "¿cómo se contagia la gripe?"])("general: %s", (m) => expect(readSymptoms(m)).toBeNull());
+  it.each(["¿por qué me duele la cabeza?", "why do I have a fever?", "¿qué es bueno para la tos?", "tengo fiebre", "warum habe ich Kopfschmerzen?", "¿por qué mi hijo tiene fiebre?"])("about someone: %s", (m) => expect(readSymptoms(m)).not.toBeNull());
+});

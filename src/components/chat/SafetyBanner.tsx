@@ -58,6 +58,12 @@ export function SafetyBanner({ flags }: { flags: string[] }) {
     <section role="alert" className="rounded-lg border border-amber bg-panel p-4 sm:p-5">
       <h3 className="flex items-start gap-2.5 text-lg leading-snug font-semibold"><TriangleAlert size={20} className="mt-0.5 shrink-0 text-warn" aria-hidden="true" />{copy.title}</h3>
       <p className="mt-2 max-w-[60ch] text-[0.9375rem] leading-relaxed">{copy.body}</p>
+      {list.map((f) => f.doNow && (
+        <div key={f.id} className="mt-3 max-w-[60ch] border-t pt-3 text-[0.9375rem] leading-relaxed">
+          <p><strong className="font-semibold">{s.meanwhile}</strong> {pick(f.doNow.text)}</p>
+          <a href={f.doNow.source.url} target="_blank" rel="noreferrer noopener" className="mt-1 inline-flex min-h-9 items-center gap-1.5 text-sm text-secondary underline underline-offset-4">{f.doNow.source.label}<ExternalLink size={12} aria-hidden="true" /></a>
+        </div>
+      ))}
       {calls && <EmergencyNumbers crisis={crisis} />}
       <p className="mt-3 border-t pt-3 text-xs text-secondary">{s.detected}: {list.map((f) => pick(f.label)).join(" · ")}</p>
     </section>

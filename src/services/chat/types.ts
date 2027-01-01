@@ -54,7 +54,8 @@ export type Block =
   | { type: "tool"; id: string; name: ToolName; status: "running" | "done" | "error"; card?: Card; error?: string; output?: string };
 
 export type Source = "preview" | "server" | "local";
-export interface WebSource { title: string; url: string }
+/** `ids` are the DOIs and PMIDs written in what the search returned, so the ones in the answer can be checked against them */
+export interface WebSource { title: string; url: string; ids?: string[] }
 
 export interface Message {
   id: string;

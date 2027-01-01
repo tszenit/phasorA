@@ -60,8 +60,8 @@ describe("what code answers by itself", () => {
     expect([zoneOf("Estados Unidos"), zoneOf("Narnia")]).toEqual([null, null]);
   });
   it("tells recent facts from stable ones", () => {
-    for (const q of ["¿Cuál es el precio del dólar hoy en Chile?", "últimas noticias de salud", "who won the match yesterday?", "clima en Santiago", "busca en internet las vacunas 2027"]) expect(needsFresh(q), q).toBe(true);
-    for (const q of ["¿qué es la hipertensión?", "explícame la mitosis", "escribe un correo"]) expect(needsFresh(q), q).toBe(false);
+    for (const q of ["¿Cuál es el precio del dólar hoy en Chile?", "últimas noticias de salud", "who won the match yesterday?", "clima en Santiago", "busca en internet las vacunas 2027", "dame 3 artículos con su DOI sobre café y memoria", "find two studies on sleep and memory", "gibt es Studien zu Kaffee?"]) expect(needsFresh(q), q).toBe(true);
+    for (const q of ["¿qué es la hipertensión?", "explícame la mitosis", "escribe un correo", "escribe un artículo sobre el mar", "tengo que dar estudios de francés"]) expect(needsFresh(q), q).toBe(false);
   });
 });
 

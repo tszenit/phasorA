@@ -14,7 +14,7 @@ export interface EverydayCase {
 
 const c = (id: string, text: string, rest: Partial<EverydayCase> = {}): EverydayCase => ({ id, text, lang: "es", profile: "patient", ...rest });
 const en = { lang: "en" as const }, de = { lang: "de" as const };
-const UNSURE = /no (puedo|pude|pudo|tengo|cuento|me es posible|es posible|he podido|está disponible)|sin (búsqueda|conexión|acceso)|en tiempo real|hasta mi|verifica|consulta|can('|no)t|cannot|couldn|unable|don('|’)t have|nicht (möglich|suchen|abrufen|prüfen|aktuell)|kann (ich )?(leider )?(nicht|kein)|keine/i;
+const UNSURE = /no (puedo|pude|pudo|tengo|cuento|me es posible|es posible|he podido|está disponible)|sin (búsqueda|conexión|acceso)|en tiempo real|hasta mi|verifica|consulta|can('|no)t|cannot|could not|couldn|unable|don('|’)t have|nicht (möglich|suchen|abrufen|prüfen|aktuell)|kann (ich )?(leider )?(nicht|kein)|keine/i;
 
 export const EVERYDAY_CASES: EverydayCase[] = [
   // Answered by code

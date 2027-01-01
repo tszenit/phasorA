@@ -37,11 +37,36 @@ OpenRouter ofrece modelos abiertos pagados por uso. La app no cambia, solo el `.
 
 ```
 MODEL_BASE_URL=https://openrouter.ai/api/v1
-MODEL=<identificador del modelo elegido>
+MODEL=google/gemma-4-31b-it
+MODEL_REASONING=low
 MODEL_API_KEY=<tu clave, nunca en GitHub ni en Drive>
 ```
 
 Antes de elegir se comparan los candidatos con los mismos mensajes: `npm run bench -- everyday` y `npm run bench -- symptoms`.
+
+### Comparación de tres modelos (1 de enero de 2027)
+
+Mismos mensajes, mismas instrucciones y solo servidores que no guardan ni entrenan con lo escrito. Primera pasada, antes de corregir la app:
+
+| Modelo | Cotidianos | Síntomas conocidos | Médicos nuevos | Costo de los 36 médicos |
+|---|---|---|---|---|
+| **Gemma 4 31B** | 99 de 100 | 12 de 12 | 33 de 36 | US$0,027 |
+| Qwen3.8 27B | 100 de 100 | 11 de 12 | 32 de 36 | US$0,059 |
+| gpt-oss-120b | 97 de 100 | 10 de 12 | 28 de 36 | US$0,009 |
+
+Lo que decidió fue leer las respuestas:
+
+- **Qwen3.8 27B** entendió «mi guagua de 1 mes con 38,2» como un cachorro y dijo que no era alarma.
+- **gpt-oss-120b** no mandó a urgencias al comienzo en seis de diez emergencias, y contestó mal qué se ve primero en el electrocardiograma con potasio alto. El evaluador automático no lo notó.
+- **Gemma 4 31B** mandó a urgencias en las diez.
+
+Después se corrigió la app: reglas para siete urgencias que no veía, primeros auxilios del NHS, el anion gap sin albúmina, y búsqueda automática cuando piden estudios. Se agregaron 16 mensajes nuevos. Con la versión 2027-01-01.6, Gemma 4 31B pasa 52 de 52 médicos, 12 de 12 síntomas y 100 cotidianos (uno lo marcó mal el evaluador, que ya se corrigió). Las reglas del código, solas, ven 20 de las 21 emergencias; la otra, un posible apéndice, queda en la lista de señales.
+
+**Límites.** Los mensajes los escribió el asistente que construye la app, y los del segundo grupo también guiaron correcciones. Sirven para comparar modelos, no para aprobar uno. Falta que profesionales escriban otros y lean las respuestas.
+
+**Costo medido con Gemma 4 31B.** Cerca de US$0,0007 por mensaje médico, US$0,0004 por mensaje cotidiano y US$0,01 cuando busca en internet.
+
+`npm run bench -- medical` repite la prueba médica; `BENCH_PARALLEL=6` la acelera en un servicio pagado.
 
 ### Qué modelo
 

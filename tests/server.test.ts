@@ -199,7 +199,7 @@ describe("compatible adapter and literature", () => {
     interface Sent { tools: { type: string; parameters?: { allowed_domains?: string[] } }[]; provider: object }
     const ask = async (text: string, web: boolean) => {
       let sent: Sent | null = null;
-      const reply = [{ content: "It rained." }, { annotations: [{ type: "url_citation", url_citation: { url: "https://example.org/a", title: "A" } }, { type: "url_citation", url_citation: { url: "javascript:x", title: "B" } }] }]
+      const reply = [{ content: "It rained." }, { annotations: [{ type: "url_citation", url_citation: { url: "https://example.org/a", title: "A", content: "DOI: https://doi.org/10.1000/abc123 and https://example.org/b" } }, { type: "url_citation", url_citation: { url: "javascript:x", title: "B" } }] }]
         .map((delta) => `data: ${JSON.stringify({ choices: [{ delta, finish_reason: null }] })}\n\n`).join("") + `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`;
       const events: ServerEvent[] = [];
       await compatible(c, (async (_: unknown, init: RequestInit) => { sent = JSON.parse(String(init.body)) as Sent; return new Response(reply); }) as typeof fetch)(parseAsk({ profile: "patient", lang: "es", web, turns: [{ role: "user", text }] }), (e) => events.push(e), new AbortController().signal);
@@ -207,7 +207,7 @@ describe("compatible adapter and literature", () => {
     };
     const open = await ask("¿Quién ganó el partido de ayer?\n\n<app_context>\nexamen de sangre\n</app_context>", true);
     expect(open.search?.parameters?.allowed_domains).toBeUndefined();
-    expect(open.end).toMatchObject({ stop: "done", sources: [{ url: "https://example.org/a", title: "A" }] });
+    expect(open.end).toMatchObject({ stop: "done", sources: [{ url: "https://example.org/a", title: "A", ids: ["10.1000/abc123"] }] });
     expect(open.sent.provider).toEqual({ zdr: true, data_collection: "deny" });
     expect((await ask("últimos estudios sobre ibuprofeno", true)).search?.parameters?.allowed_domains).toContain("who.int");
     expect((await ask("hola", false)).search).toBeUndefined();

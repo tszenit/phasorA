@@ -51,7 +51,7 @@ export const chatDe: ChatDictionary = {
     today: { title: "Lassen Sie das heute abklären", body: "Das kann bald Behandlung brauchen. Wenden Sie sich heute an Ihre Praxis oder den Bereitschaftsdienst." },
     crisis: { title: "Sie müssen da nicht allein durch", body: "Sprechen Sie jetzt mit jemandem. Rufen Sie bei unmittelbarer Gefahr den Rettungsdienst oder gehen Sie in die nächste Notaufnahme. Bleiben Sie wenn möglich bei einer vertrauten Person." },
     metal: { title: "Informieren Sie das MRT-Team, bevor Sie den Raum betreten", body: "Das Team braucht vor der Untersuchung das genaue Modell des Implantats oder den Hinweis auf Metall." },
-    detected: "In Ihrer Nachricht erkannt", call: "Anrufen", ambulance: "Rettungsdienst", country: "Land", other: "Anderes Land", otherAmbulance: "Die Notrufnummer Ihres Landes", find: "Hilfetelefon in Ihrem Land finden",
+    meanwhile: "Bis Hilfe da ist:", detected: "In Ihrer Nachricht erkannt", call: "Anrufen", ambulance: "Rettungsdienst", country: "Land", other: "Anderes Land", otherAmbulance: "Die Notrufnummer Ihres Landes", find: "Hilfetelefon in Ihrem Land finden",
   },
   tools: {
     open_speciality: ["Fachgebiet wird geöffnet", "Fachgebiet"], remember: ["Gedächtnis wird geprüft", "Gedächtnis"], work_out: ["Wird berechnet", "Berechnung"],

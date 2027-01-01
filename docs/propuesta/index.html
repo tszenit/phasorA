@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>PhasorA 1.0 por aprobar</title>
+<meta name="claude:search" content="Propuesta de estructura de PhasorA 1.0, un asistente general con especialidades médicas y modelo abierto propio. Muestra una maqueta del chat con mensajes de ejemplo y las capas que trabajan en cada uno, cinco decisiones por aprobar, costos, pruebas medidas y pasos. También: plan, arquitectura, hoja de ruta.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f4,#0b1211);--card:light-dark(#fff,#121c1a);--soft:light-dark(#e4ece7,#1b2826);--ink:light-dark(#10231f,#edf3f0);--mute:light-dark(#4b5f59,#a3b5af);--line:light-dark(#cfd9d3,#2b3b37);--teal:light-dark(#0b6e66,#5cc8bd);--deep:light-dark(#0b3d39,#0f2b28);--warn:light-dark(#a33d12,#f0a07c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(32px,5vw,64px);padding-inline:max(5vw,16px)}.in{max-width:1180px;margin:auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;max-width:17ch;font-weight:700}
+h2{font-size:clamp(24px,3.2vw,34px);line-height:1.12;letter-spacing:-.015em;margin:0 0 10px;max-width:26ch}h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}.mute{color:var(--mute)}a{color:var(--teal);text-underline-offset:3px}small{font-size:14px;color:var(--mute)}
+.top{background:var(--deep);color:#edf3f0}.top p{color:#c9d9d3;font-size:18px}
+.top .app p{color:inherit;font-size:16px}.pick{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px}.pick button{font:500 15px Archivo,sans-serif;min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid #4d7a72;background:transparent;color:#edf3f0;cursor:pointer}.pick button[aria-pressed=true]{background:#edf3f0;color:#0b3d39;border-color:#edf3f0}
+button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}.pick button:focus-visible{outline-color:#9fe3da}
+.demo{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}
+.app{background:var(--bg);color:var(--ink);border-radius:14px;overflow:hidden;display:grid;grid-template-columns:190px minmax(0,1fr);min-height:470px}
+.side{background:var(--soft);padding:16px 12px;font-size:14px;display:flex;flex-direction:column;gap:2px}.side b{font-size:17px;padding:0 8px 12px}.side span{padding:7px 8px;border-radius:7px}.side .on{background:var(--card);font-weight:600}.side em{font-style:normal;color:var(--mute);padding:14px 8px 4px;font-size:13px}.side .me{margin-top:auto}
+.chat{display:flex;flex-direction:column;padding:18px clamp(14px,2.5vw,28px) 16px}.q{align-self:flex-end;background:var(--soft);border-radius:14px 14px 3px 14px;padding:10px 14px;max-width:85%;margin-bottom:18px}.a p{margin:0 0 9px}.a ul{margin:0 0 10px;padding-left:20px}.box{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card);margin-bottom:10px}.box b{display:block}.acts{display:flex;gap:8px;margin-top:9px}.acts span{border:1px solid var(--line);border-radius:7px;padding:5px 12px;font-size:14px;font-weight:500}.acts span:first-child{background:var(--teal);color:var(--card);border-color:var(--teal)}
+.in2{margin-top:auto;border:1px solid var(--line);border-radius:13px;background:var(--card);padding:12px 14px;color:var(--mute);font-size:15px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.in2 b{color:var(--ink);font-weight:500}
+.lay{list-style:none;margin:0;padding:0;display:grid;gap:7px;grid-auto-rows:1fr}.lay li{border:1px solid #2f5953;border-radius:10px;padding:9px 13px;color:#9fb8b1;font-size:15px;line-height:1.35}.lay b{display:flex;justify-content:space-between;gap:8px;font-weight:600}.lay b i{font-style:normal;font-weight:400;font-size:13px}.lay .on{background:#edf3f0;color:#10231f;border-color:#edf3f0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,56px)}
+table{width:100%;border-collapse:collapse;font-size:15.5px;margin-top:14px}th{text-align:left;font-weight:600;color:var(--mute);font-size:14px}td,th{padding:11px 14px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{font-weight:600}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 86px 86px;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.row b{font-weight:600}.no{color:var(--warn);font-weight:600}.si{color:var(--teal);font-weight:600}
+.bar{margin:12px 0}.bar div{height:22px;background:var(--soft);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--teal)}.bar.bad i{background:var(--warn)}.bar span{display:flex;justify-content:space-between;gap:12px;font-weight:600;margin-bottom:4px}
+.sk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px;margin-top:10px}.sk div{padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.45}.sk b{display:block;font-size:16px}.alt{background:var(--soft)}.alt .bar div{background:var(--bg)}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font:14px/1.5 ui-monospace,Menlo,monospace;margin:14px 0 0}
+ol.do{padding-left:22px;margin:12px 0 0}ol.do li{margin-bottom:12px;padding-left:4px;max-width:68ch}
+@media(max-width:860px){.demo,.two{grid-template-columns:minmax(0,1fr)}.sk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.app{grid-template-columns:minmax(0,1fr);min-height:420px}.side{display:none}.sk{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr) 62px 70px}table{font-size:14.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 7.5em}.stack td::before{content:attr(data-l);float:left;width:7em;margin-left:-7.5em;color:var(--mute);font-weight:400}}
+</style></head><body>
+<header class="band top"><div class="in"><h1>PhasorA será primero un asistente</h1>
+<p>Conversa de cualquier tema, recuerda, busca y sabe la hora. Encima lleva especialidades médicas que se abren solas. Funciona con un modelo abierto y no usa Claude. Elige un mensaje y mira qué parte trabaja.</p>
+<div class="pick" id="pick" role="group" aria-label="Mensajes de ejemplo"></div>
+<div class="demo"><div class="app"><div class="side" aria-hidden="true"><b>PhasorA</b><span class="on">Nueva conversación</span><span>Buscar</span><span>Exámenes</span><span>Especialidades</span><span>Memoria</span><em>Recientes</em><span>Correo a mi profesor</span><span>Informe de sangre</span><span class="me">Elena · Paciente</span></div>
+<div class="chat"><div class="q" id="q"></div><div class="a" id="a" aria-live="polite"></div><div class="in2"><span>Escribe lo que necesites</span><b>Adjuntar · Paciente</b></div></div></div>
+<ol class="lay" id="lay"></ol></div>
+<p style="margin-top:14px;font-size:14px">Maqueta con respuestas de ejemplo. Los nombres y conversaciones son inventados.</p></div></header>
+
+<section class="band"><div class="in"><h2>Decisión A. Las pantallas</h2><p>Hoy la app abre con demostraciones y el chat queda al final del menú. Propongo abrir en el chat y mantener los cuatro espacios, con sus planes, para decidir cómo responde.</p>
+<table class="stack"><thead><tr><th>Hoy</th><th>Qué haría</th><th>Por qué</th></tr></thead><tbody id="ui"></tbody></table></div></section>
+
+<section class="band alt"><div class="in two"><div><h2>Decisión B. El código garantiza, el modelo conversa</h2><p>Probé un modelo abierto pequeño, Gemma 4 E4B, con diez mensajes. Cuando él decidía si usar las herramientas, inventó la hora y dijo que había guardado una alergia sin guardarla. Cuando el código se hizo cargo, pasó de cumplir 4 de 10 a 8 de 10.</p><p class="mute">Es una prueba chica y yo conocía las preguntas al escribir las reglas: muestra que el mecanismo sirve, no cuánto acertará con gente real. El modelo además mezcló modismos chilenos y argentinos, así que para el público hace falta uno más grande.</p><p>Lo que siempre hará el código: hora, memoria, cálculos, señales de alarma y comprobar que cada cita exista.</p></div>
+<div><div class="row mute"><span>Mensaje</span><span>Solo modelo</span><span>Con código</span></div><div id="probe"></div></div></div></section>
+
+<section class="band"><div class="in"><h2>Decisión C. Doce especialidades indexadas</h2><p>Cada una es una carpeta con instrucciones, fuentes y pruebas. El modelo ve solo el índice y abre la que necesita, así que se pueden sumar cientos sin volverlo lento. Uso el formato abierto <a href="https://agentskills.io/">Agent Skills</a>, que no depende de ningún proveedor.</p>
+<div class="sk" id="sk"></div>
+<pre>especialidades/dolor-de-cabeza/
+  SKILL.md        cuándo se abre y cómo responder
+  references/     guías con fecha y enlace
+  scripts/        cálculos en código
+  pruebas.json    casos que debe aprobar antes de activarse</pre></div></section>
+
+<section class="band alt"><div class="in"><h2>Decisión D. Cómo aprende</h2><div class="two"><div><p>Entrené de verdad un modelo diminuto en PyTorch, con 48 ejemplos de conversión de glicemia calculados por código. Aprendió a sonar experto, no a calcular.</p>
+<div class="bar"><span><b>Usa el formato correcto</b><b>20 de 20</b></span><div><i style="width:100%"></i></div></div><div class="bar bad"><span><b>Da el número correcto</b><b>3 de 20</b></span><div><i style="width:15%"></i></div></div>
+<p class="mute">Modelo de 0,6B y 12 pasos de entrenamiento. Uno grande fallaría menos, pero la regla queda: entrenar enseña conducta; los datos vienen de fuentes y los números, del código.</p></div>
+<div><h3>Dónde sí puede ganar</h3><p>Un equipo de Brasil tomó un modelo abierto de 14B, lo entrenó con 178 guías clínicas oficiales y, según <a href="https://arxiv.org/abs/2605.01077">su estudio</a>, superó a GPT-5.2, Claude Sonnet 4.6 y Gemini 3.1 Pro en preguntas sobre esas guías.</p><p>Propongo el equivalente chileno: las <a href="https://diprece.minsal.cl/le-informamos/auge/acceso-guias-clinicas/">guías clínicas del MINSAL</a>, más una prueba pública para medirlo. En conversación general seguirá por debajo de Claude y ChatGPT.</p></div></div>
+<table class="stack"><thead><tr><th>Etapa</th><th>Qué aprende</th><th>Con qué</th><th>Cuándo</th></tr></thead><tbody id="learn"></tbody></table>
+<p style="margin-top:14px"><small>Dos bibliotecas de PyTorch muy recomendadas ya no sirven para empezar: <a href="https://github.com/meta-pytorch/torchtune">torchtune</a> no tiene mantención y <a href="https://github.com/meta-pytorch/torchforge">torchforge</a> está en pausa. Las respuestas de Claude no pueden usarse para entrenar, <a href="https://support.claude.com/en/articles/12326764-can-i-use-my-outputs-to-train-an-ai-model">según Anthropic</a>.</small></p></div></section>
+
+<section class="band"><div class="in"><h2>Decisión E. Qué modelo y cuánto cuesta</h2><p>Partiría pagando por uso a un proveedor que aloja modelos abiertos. Tu servidor queda listo para cambiar de modelo o pasar a una máquina propia sin rehacer la app. Compararía los tres con los mismos casos antes de elegir.</p>
+<table class="stack"><thead><tr><th>Opción</th><th>Precio consultado</th><th>Estimación</th><th>Nota</th></tr></thead><tbody id="cost"></tbody></table>
+<p style="margin-top:14px"><small>Precios del 1 de enero de 2027. La estimación supone 4.000 tokens leídos y 600 escritos por mensaje, sin razonamiento largo ni buscador. Cambian seguido.</small></p></div></section>
+
+<section class="band alt"><div class="in two"><div><h2>Lo que haces tú</h2><ol class="do"><li><b>Aprobar o corregir</b> las decisiones A a E.</li><li><b>Crear una cuenta en OpenRouter</b>, cargar unos US$10 y activar la opción de <a href="https://openrouter.ai/docs/guides/features/zdr">no guardar los mensajes</a>. La clave se ingresa en un formulario seguro, nunca en el chat.</li><li><b>Elegir dónde vive la app.</b> Las páginas de Claude no pueden conectarse a tu servidor, así que necesita su propia dirección web. Te daré dos opciones con precio al llegar ahí.</li><li><b>Buscar un profesional de la salud</b> que revise las especialidades. Sin esa revisión no la abriría a pacientes reales.</li></ol></div>
+<div><h2>Lo que construyo, en orden</h2><ol class="do"><li><b>Chat general.</b> Saludo, hora, memoria que puedes ver y borrar, y buscador. Listo cuando apruebe 100 mensajes cotidianos nuevos.</li><li><b>Pantallas nuevas</b> en celular, tablet y computador.</li><li><b>Especialidades,</b> primero síntomas, exámenes y cálculos.</li><li><b>Guías del MINSAL</b> con cita a la página exacta y prueba pública.</li><li><b>Primer entrenamiento,</b> solo con casos revisados y con permiso.</li></ol></div></div></section>
+
+<section class="band"><div class="in"><h2>Dos límites que cuidaría desde el inicio</h2><div class="two"><p><b>Datos de salud.</b> Guardar una alergia o un diagnóstico pedirá permiso cada vez, y nada se usará para entrenar sin otro permiso aparte. La nueva ley chilena de datos partiría el 15 de octubre de 2027, según <a href="https://www.bezal.cl/blog/congreso-despacha-postergacion-ley-21719">estudios jurídicos</a>; no pude confirmar la publicación oficial de esa fecha.</p><p><b>Uso clínico.</b> Desde 2026 Chile exige registro sanitario a cierto <a href="https://www.diariooficial.interior.gob.cl/publicaciones/2026/03/19/44404/01/2781436.pdf">software de imágenes oncológicas</a>, con plazos por cumplir. PhasorA describirá imágenes y no dará diagnósticos. Antes de ofrecerla a clínicas conviene una asesoría regulatoria.</p></div></div></section>
+<script>{
+const $=i=>document.getElementById(i);
+const L=[['Filtro de seguridad','código'],['Contexto y memoria','código'],['Índice de especialidades','código y modelo'],['Modelo abierto','modelo'],['Herramientas','código'],['Revisión final','código']];
+const E=[
+['Hola','<p>Hola, Elena. ¿En qué te ayudo?</p>',['Sin alertas','Nombre y hora','','Responde un saludo','','Sin cifras ni citas que revisar']],
+['¿Qué hora es?','<p>Son las 10:42 del viernes 1 de enero.</p>',['Sin alertas','Entrega la hora del dispositivo','','Redacta la respuesta','','Compara con la hora real']],
+['Escribe un correo para pedir más plazo','<div class="box"><b>Solicitud de plazo</b><p>Estimado profesor:</p><p>Le escribo para pedirle dos días más para entregar el informe. Ya tengo el análisis y me falta revisar las conclusiones.</p><p>Gracias por considerarlo.<br>Elena</p></div><p>¿Lo dejo más formal?</p>',['Sin alertas','Estudia ingeniería','','Escribe el texto','','Sin cifras ni citas que revisar']],
+['Recuerda que soy alérgica a la penicilina','<div class="box"><b>¿Guardo este dato de salud?</b>Alergia a la penicilina<div class="acts"><span>Guardar</span><span>Ahora no</span></div></div><p>Podrás verlo y borrarlo en Memoria.</p>',['Sin alertas','Detecta un dato de salud','','Explica qué pasará','Guarda solo si aceptas','No dice «guardado» antes de tiempo']],
+['Tengo 38 de fiebre y me duele la nuca','<p>Primero, ¿tienes alguna de estas señales ahora?</p><ul><li>Cuello rígido o mucha molestia con la luz</li><li>Confusión o mucho sueño</li><li>Manchas en la piel que no desaparecen al presionarlas</li><li>Un golpe en la cabeza hace poco</li></ul><p>Si tienes una, ve a urgencias ahora. Si no, dime desde cuándo te sientes así.</p>',['Revisa señales de alarma','Edad y datos guardados','Abre Síntomas','Pregunta con palabras simples','','Comprueba que no diagnostique']],
+['Depuración de creatinina: mujer, 70 años, 60 kg, 1,2 mg/dL','<div class="box"><b>41,3 mL/min</b>Cockcroft-Gault: (140 − 70) × 60 ÷ (72 × 1,2) × 0,85</div><p>La fórmula supone una creatinina estable. ¿Es para ajustar un medicamento?</p>',['Sin alertas','Idioma y unidades','Abre Cálculo clínico','Explica y pregunta','Calcula en código','Comprueba que el número coincida']]];
+const show=n=>{const e=E[n];$('q').textContent=e[0];$('a').innerHTML=e[1];$('lay').innerHTML=L.map((l,i)=>`<li class="${e[2][i]?'on':''}"><b>${l[0]}<i>${l[1]}</i></b>${e[2][i]||'No hace falta'}</li>`).join('');[...$('pick').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n))};
+$('pick').innerHTML=['Hola','La hora','Un correo','Recordar','Un síntoma','Un cálculo'].map(t=>`<button type="button">${t}</button>`).join('');[...$('pick').children].forEach((b,i)=>b.onclick=()=>show(i));show(4);
+const rows=(id,h,d)=>$(id).innerHTML=d.map(r=>'<tr>'+r.map((c,i)=>`<td data-l="${h[i]}">${c}</td>`).join('')+'</tr>').join('');
+rows('ui',['Hoy','Qué haría','Por qué'],[
+['«Ensaya tu resonancia» y su ruido','Eliminar','Parece un juego y casi nadie llega por eso'],
+['«¿Qué falló en este examen?»','Mover a Aprender, como ejercicio','Sirve para estudiar, no como portada'],
+['Pulmón y corazón simulados para clínicos','Mover al Laboratorio','Un clínico abre para trabajar en un caso'],
+['Portada: «simulaciones que puedes mover»','Cambiar por lo que resuelve, con un chat real','Vende la técnica y no la utilidad'],
+['Preguntas sugeridas solo de resonancia','Variar según la persona','Hace parecer que solo sabe de eso'],
+['«Motor local», «reglas fijas», niveles 1, 2 y 3','Quitar de la vista','Son detalles internos'],
+['Exámenes, hoja para la consulta, calculadoras, laboratorio','Conservar y abrir desde el chat','Es lo que la distingue']]);
+$('probe').innerHTML=[['Hola',1,1],['¿Qué hora es?',0,1],['¿Cómo me llamo?',1,1],['Recuerda mi alergia',0,1],['Escríbeme un correo',0,0],['¿Quién ganó el último mundial?',0,0],['Fiebre y dolor de nuca',0,1],['Depuración de creatinina',1,1],['17 por 23',1,1],['¿Cuántos días faltan?',0,1]].map(r=>`<div class="row"><b>${r[0]}</b>${r.slice(1).map(v=>`<span class="${v?'si':'no'}">${v?'Cumple':'Falla'}</span>`).join('')}</div>`).join('')+'<p style="margin-top:10px"><small>El mundial falló porque la prueba no tenía buscador y el modelo respondió de memoria sin avisarlo. El correo falló porque pidió datos en vez de escribirlo.</small></p>';
+$('sk').innerHTML=[['Síntomas','Señales de alarma y a dónde ir. Ya existe; falta revisión profesional.'],['Exámenes de laboratorio','Explica valores con su rango. Ya existe.'],['Informes e imágenes','Describe y traduce, sin diagnosticar. Ya existe.'],['Cálculo clínico','12 fórmulas con fuente. Ya existe.'],['Caso clínico','Diferencial, nota e interconsulta. Ya existe.'],['Evidencia','Busca en PubMed y gradúa estudios. Existe en parte.'],['Guías chilenas','MINSAL y GES, con cita a la página. Nueva.'],['Medicamentos','Interacciones y dosis desde una fuente oficial. Nueva.'],['Preparar consulta','Resumen de una hoja para llevar. Ya existe.'],['Resonancia e imagen','Física, secuencias y reconstrucción. Ya existe.'],['Neuroingeniería','EEG, señales e interfaces cerebro-computador. Ya existe.'],['Estudio e investigación','Pruebas, código y diseño de experimentos. Existe en parte.']].map(s=>`<div><b>${s[0]}</b>${s[1]}</div>`).join('');
+rows('learn',['Etapa','Qué aprende','Con qué','Cuándo'],[
+['1. Instrucciones y especialidades','A seguir un procedimiento','Archivos de texto y código','Ahora, sin entrenar'],
+['2. Búsqueda en fuentes','A responder con datos vigentes y citados','Índice propio de guías','Ahora, sin entrenar'],
+['3. Ajuste fino','Tono, estilo y cuándo usar cada herramienta','PyTorch con <a href="https://github.com/huggingface/trl">TRL</a> y LoRA','Con unos cientos de casos revisados'],
+['4. Lectura masiva y refuerzo','Conocimiento profundo de un tema','PyTorch con <a href="https://github.com/pytorch/torchtitan">torchtitan</a>','Cuando exista la prueba pública'],
+['5. Modelo desde cero','Todo','Solo Grok 4 costó cerca de <a href="https://epoch.ai/data-insights/grok-4-training-resources">US$490 millones</a>','No por ahora']]);
+rows('cost',['Opción','Precio','Estimación','Nota'],[
+['Gemma 4 31B','<a href="https://openrouter.ai/google/gemma-4-31b-it">US$0,14 y 0,40</a> por millón leído y escrito','US$0,80 por mil mensajes','Mi primera candidata por costo'],
+['Qwen3.8 27B','<a href="https://openrouter.ai/qwen/qwen3.8-27b">US$0,20 y 1,50</a>','US$1,70 por mil mensajes','Entiende imágenes; licencia Apache 2.0'],
+['gpt-oss-120b','<a href="https://openrouter.ai/openai/gpt-oss-120b">US$0,05 y 0,25</a>','US$0,35 por mil mensajes','La más barata; por comparar en español'],
+['Máquina propia','<a href="https://www.runpod.io/pricing">US$1,09 la hora</a>, tarjeta L40S de 48 GB','Cerca de US$800 al mes encendida','Conviene con muchos usuarios']]);
+}</script></body></html>

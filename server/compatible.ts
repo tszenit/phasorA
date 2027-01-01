@@ -3,6 +3,7 @@ import { toolSpecs } from "../src/services/chat/toolSpecs";
 import type { ToolCall, Turn } from "../src/services/chat/types";
 import type { Config } from "./config";
 import type { Provider } from "./protocol";
+import { withoutThinking } from "./thinking";
 
 export class UpstreamError extends Error {
   constructor(readonly status: number) { super(`The model server answered ${status}`); }
@@ -26,12 +27,15 @@ export const compatible = (config: Config): Provider => async (ask, emit, signal
       messages: [{ role: "system", content: systemPrompt(ask.profile, ask.lang) }, ...toMessages(ask.turns)],
       tools: toolSpecs(ask.profile, config.literature).map((s) => ({ type: "function", function: { name: s.name, description: s.description, parameters: s.inputSchema } })),
       ...(ask.last ? { tool_choice: "none" } : {}),
+      ...(config.reasoning ? { reasoning_effort: config.reasoning } : {}),
     }),
   });
   if (!r.ok || !r.body) throw new UpstreamError(r.status);
   let text = "", buffer = "", finish = "";
   const calls: { id: string; name: string; args: string }[] = [];
   const decoder = new TextDecoder();
+  const clean = withoutThinking();
+  const say = (piece: string) => { if (piece) { text += piece; emit({ type: "text", text: piece }); } };
   for await (const chunk of r.body as unknown as AsyncIterable<Uint8Array>) {
     buffer += decoder.decode(chunk, { stream: true });
     const lines = buffer.split("\n");
@@ -41,7 +45,7 @@ export const compatible = (config: Config): Provider => async (ask, emit, signal
       if (!data || data === "[DONE]") continue;
       const choice = (JSON.parse(data) as { choices?: { delta?: Delta; finish_reason?: string | null }[] }).choices?.[0];
       if (choice?.finish_reason) finish = choice.finish_reason;
-      if (choice?.delta?.content) { text += choice.delta.content; emit({ type: "text", text: choice.delta.content }); }
+      if (choice?.delta?.content) say(clean.push(choice.delta.content));
       for (const c of choice?.delta?.tool_calls ?? []) {
         const at = (calls[c.index] ??= { id: "", name: "", args: "" });
         if (c.id) at.id = c.id;
@@ -51,6 +55,7 @@ export const compatible = (config: Config): Provider => async (ask, emit, signal
     }
   }
   if (!finish) throw new UpstreamError(502);
+  say(clean.end());
   if (finish === "length") return emit({ type: "end", stop: "length", text, calls: [] });
   if (finish === "content_filter") return emit({ type: "end", stop: "refused", text: "", calls: [] });
   const list = calls.filter(Boolean).map((c, i): ToolCall => {

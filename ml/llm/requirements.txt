@@ -1,0 +1,7 @@
+# Fine-tuning a language model. Separate from ../requirements.txt, which trains PhasorNet.
+torch
+transformers
+trl>=1.0
+peft
+datasets>=4.7
+# bitsandbytes   # only for --four-bit, on an NVIDIA GPU

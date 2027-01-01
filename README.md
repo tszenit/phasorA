@@ -23,7 +23,7 @@ npm run build && npm run build:server
 node --env-file=.env dist-server/index.js   # http://127.0.0.1:8787
 ```
 
-`PROVIDER=claude` uses the official SDK. `PROVIDER=compatible` talks to any `/chat/completions` server, such as vLLM or Ollama, which is how an open or self-trained medical model plugs in. The key stays on the server. Set `ACCESS_CODE` before you open the server to others. A `Dockerfile` is included.
+The first choice is your own model: `MODEL_BASE_URL` points to any `/chat/completions` server, such as Ollama, llama.cpp or vLLM, and no outside AI provider takes part. `docker compose up` starts one next to the app. `PROVIDER=claude` uses a hosted model instead. [docs/MODELO.md](docs/MODELO.md) has the path from an open model to PhasorA's own, in Spanish. Keys stay on the server. Set `ACCESS_CODE` before you open the server to others. A `Dockerfile` is included.
 
 ## What is inside
 
@@ -56,9 +56,10 @@ src/
   i18n/         en, es, de: a missing translation is a compile error
   components/   layout, entry, home, patient, chat, lab, learn, models, applications, charts, ui
 server/         model server: streaming, access code, limits, literature search
-bench/          benchmark command line
+bench/          benchmark command line, symptom check and training drafts
 prototype/      the app inside phone, tablet, web and Windows frames
 ml/             PhasorNet training and export, in PyTorch
+  llm/          fine-tuning a language model with reviewed conversations
 docs/           physics, chat, benchmark, plans and roadmap
 tests/          Vitest
 ```

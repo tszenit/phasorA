@@ -14,7 +14,7 @@ No competir en todo. Ser la IA médica que **comprueba antes de afirmar**: propo
 | 2,7. Asistente y exámenes | Asistente clínico, lectura asistida de exámenes, calculadoras, datos del reloj importados. Hecho, sin validar | Profesionales revisan 50 casos y anotan cada error |
 | 3. Datos reales | Reconstrucción con fastMRI, casos con imágenes, varias bobinas | Los resultados del simulador se mantienen en datos reales |
 | 4. Investigación | Trabajo con un laboratorio, preimpreso y benchmark abierto | Revisión externa |
-| 5. Modelo propio | Ajustar un modelo abierto con los casos y el verificador | Supera al modelo general del que parte |
+| 5. Modelo propio | Ajustar un modelo abierto con los casos y el verificador. Detalle en [MODELO.md](MODELO.md): servidor, conversaciones borrador y entrenamiento listos; faltan revisores | Supera al modelo general del que parte |
 | 6. Uso clínico | Estudio con profesionales, ética y regulación | Evidencia de beneficio y de seguridad |
 | 7. Reloj en vivo | App para teléfono que lee Apple Salud y Health Connect con permiso | Alertas útiles sin exceso de falsas alarmas |
 | 8. Equipos que evalúan | Equipos propios que miden y sugieren, con un profesional a cargo. Autonomía solo después, y por tarea | Ensayo clínico por cada tarea y autorización sanitaria |

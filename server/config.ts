@@ -8,6 +8,8 @@ export interface Config {
   baseUrl: string;
   apiKey: string;
   maxTokens: number;
+  /** reasoning_effort for your own model: none, low, medium or high. Empty leaves it to the model server. */
+  reasoning: string;
   /** Lets the API retry a declined request on another Claude model. Turn off for models without it. */
   fallback: boolean;
   accessCode: string;
@@ -31,7 +33,7 @@ export function readConfig(env: Record<string, string | undefined>, dist: string
   return {
     port: int(env.PORT, 8787), host: env.HOST || "127.0.0.1", provider,
     model: (env.MODEL ?? "").trim(), baseUrl: (env.MODEL_BASE_URL ?? "").replace(/\/+$/, ""), apiKey: env.MODEL_API_KEY ?? "",
-    maxTokens: int(env.MAX_TOKENS, 32_000), fallback: on(env.MODEL_FALLBACK, true),
+    maxTokens: int(env.MAX_TOKENS, 32_000), fallback: on(env.MODEL_FALLBACK, true), reasoning: /^(none|low|medium|high)$/.test(env.MODEL_REASONING ?? "") ? env.MODEL_REASONING! : "",
     accessCode: env.ACCESS_CODE ?? "", perMinute: int(env.RATE_LIMIT_PER_MINUTE, 30), maxParallel: int(env.MAX_PARALLEL, 8),
     trustProxy: on(env.TRUST_PROXY, false), allowedOrigins: (env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     web: provider === "claude" && on(env.WEB_SEARCH, true),

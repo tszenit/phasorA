@@ -11,6 +11,7 @@ import { claude, toMessages } from "../server/claude";
 import { compatible } from "../server/compatible";
 import { readConfig, type Config } from "../server/config";
 import { parseAsk, type Provider } from "../server/protocol";
+import { withoutThinking } from "../server/thinking";
 import { events, type ServerEvent } from "../src/services/chat/providers";
 
 const open: Server[] = [];
@@ -190,6 +191,16 @@ describe("compatible adapter and literature", () => {
     const base = await listen(createApp(c, () => undefined, compatible(c)));
     expect((await collect(await post(base))).at(-1)).toEqual({ type: "end", stop: "tools", text: "Hi", calls: [{ id: "c1", name: "simulate", input: { discipline: "lung" } }] });
     expect((sent.messages as { role: string }[]).map((m) => m.role)).toEqual(["system", "user"]);
+  });
+  it("hides draft reasoning, also when a tag arrives in pieces", () => {
+    const read = (pieces: string[]) => { const c = withoutThinking(); return pieces.map(c.push).join("") + c.end(); };
+    expect(read(["<th", "ink>maybe flu", "</thi", "nk>\n\nDo you ", "have a stiff neck?"])).toBe("Do you have a stiff neck?");
+    expect(read(["a < b and ", "x<", "y"])).toBe("a < b and x<y");
+    expect(read(["<think>cut off"])).toBe("");
+  });
+  it("uses an own model as soon as it has an address", () => {
+    expect(readConfig({ MODEL: "m", MODEL_BASE_URL: "http://127.0.0.1:1", MODEL_REASONING: "none" }, dist)).toMatchObject({ provider: "compatible", reasoning: "none", web: false });
+    expect(readConfig({ MODEL: "m", MODEL_REASONING: "a lot" }, dist)).toMatchObject({ provider: "claude", reasoning: "" });
   });
   it("cleans literature results", async () => {
     let asked = "";

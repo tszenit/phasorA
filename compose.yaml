@@ -1,0 +1,21 @@
+# PhasorA with its own open model and no outside AI provider.
+#   docker compose up -d
+#   docker compose exec model ollama pull "${MODEL:-gemma4:e4b}"
+# For an NVIDIA GPU, uncomment the deploy block. Without one, answers take a minute or more.
+services:
+  model:
+    image: ollama/ollama
+    volumes: ["models:/root/.ollama"]
+    environment: { OLLAMA_CONTEXT_LENGTH: "16384" }
+    # deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }] } } }
+  app:
+    build: .
+    depends_on: [model]
+    ports: ["127.0.0.1:8787:8787"]
+    environment:
+      MODEL_BASE_URL: http://model:11434/v1
+      MODEL: ${MODEL:-gemma4:e4b}
+      MODEL_REASONING: ${MODEL_REASONING:-none}
+      MAX_TOKENS: ${MAX_TOKENS:-4000}
+      ACCESS_CODE: ${ACCESS_CODE:-}
+volumes: { models: {} }

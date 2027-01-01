@@ -11,8 +11,8 @@ One chat engine, four spaces. The person picks a space before chatting, and each
 
 ## Who answers
 
-1. **Local engine.** Always available. Guides, lessons, physical rules and simulators, chosen by keywords. Marked "Answered without a language model".
-2. **Own server.** `server/` holds the key and builds the prompt. See the README.
+1. **Local engine.** Always available. Guides, lessons, physical rules and simulators, chosen by keywords. When a patient names a symptom it asks about warning signs first (`src/data/symptoms.ts`), and a guide appears only if the person names a test. Marked "Answered without a language model".
+2. **Own server.** `server/` builds the prompt and talks to your own model, or to a hosted one. See [MODELO.md](MODELO.md).
 3. **claude.ai preview.** The published preview can ask Claude with the viewer's own plan, after they allow it.
 
 The published preview takes pictures too. The own server takes up to 12 JPEG pictures per request, whatever model it uses must accept them.

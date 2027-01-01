@@ -13,7 +13,13 @@ describe("symptoms without a language model", () => {
     const card = plan[1].card;
     if (card?.kind !== "triage") throw new Error("no questions");
     expect(card.triage).toMatchObject({ symptoms: ["headache", "fever"], temperature: 38, signs: [], done: false, child: false });
-    expect(signsFor(card.triage.symptoms).now).toEqual(["neck", "sudden", "confused", "stroke", "rash", "breath"]);
+    expect(signsFor(card.triage.symptoms).now).toEqual(["neck", "sudden", "confused", "stroke", "rash", "fit", "headinjury", "breath"]);
+  });
+  it("marks a recent blow to the head and a seizure as urgent", () => {
+    for (const text of ["Me duele la cabeza desde que me di un golpe en la cabeza hace un mes", "I have a headache and had a seizure"]) {
+      const t = readSymptoms(text)!;
+      expect(levelOf(t), text).toBe("now");
+    }
   });
   it.each([
     ["es", "me duele mucho la cabeza", "headache"], ["es", "tengo cefalea desde ayer", "headache"], ["es", "me duele la guata", "belly"], ["es", "he vomitado tres veces", "gastro"],

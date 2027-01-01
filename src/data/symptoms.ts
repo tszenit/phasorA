@@ -2,8 +2,8 @@ import type { Localized } from "../i18n";
 
 /**
  * What to ask when an adult describes a symptom, with no language model involved.
- * Signs and advice follow the public NHS and MedlinePlus pages linked in each entry (read December 2026, partly through a
- * search engine). No clinician has reviewed the selection or the wording. Patterns run on lower-case text without accents.
+ * Signs and advice follow the public NHS and MedlinePlus pages linked in each entry (NHS pages read in full in January 2027, the others
+ * through a search engine). No clinician has reviewed the selection or the wording. Patterns run on lower-case text without accents.
  */
 export interface Sign { /** now: emergency. today: a professional the same day */ when: "now" | "today"; label: Localized; match: RegExp[] }
 
@@ -14,6 +14,10 @@ const SIGN_LIST = {
   sudden: { when: "now", label: { es: "El dolor de cabeza empezó de golpe y es intensísimo", en: "The headache started suddenly and is extremely painful", de: "Der Kopfschmerz begann schlagartig und ist extrem stark" }, match: [/\b(de golpe|subito|repentino|explosivo)\b/, /\bsuddenly\b/, /\bschlagartig\b/] },
   breath: { when: "now", label: { es: "Te falta el aire, o sientes dolor u opresión en el pecho", en: "Trouble breathing, or chest pain or tightness", de: "Atemnot oder Schmerz oder Enge in der Brust" }, match: [/\b(falta|cuesta)( \w+){0,2} (aire|respirar)\b/, /\bshort(ness)? of breath\b/, /\batemnot\b/] },
   stroke: { when: "now", label: { es: "Debilidad o adormecimiento de un brazo, una pierna o la cara, dificultad para hablar o visión doble", en: "Weakness or numbness in an arm, a leg or the face, trouble speaking or double vision", de: "Schwäche oder Taubheit in Arm, Bein oder Gesicht, Sprachstörung oder Doppeltsehen" }, match: [/\bveo doble\b/, /\bvision doble\b/, /\bdouble vision\b/, /\bdoppelt(sehen| sehe)?\b/] },
+  fit: { when: "now", label: { es: "Tuviste una convulsión o perdiste la visión", en: "You had a seizure or lost your vision", de: "Sie hatten einen Krampfanfall oder einen Sehverlust" }, match: [/\bconvulsi\w+\b/, /\bperdi( \w+){0,2} vi(sta|sion)\b/, /\bno veo( nada)?\b/, /\bseizure\b/, /\blost my (sight|vision)\b/, /\bkrampfanfall\b/] },
+  headinjury: { when: "now", label: { es: "Te golpeaste la cabeza en los últimos 3 meses", en: "You hit your head in the last 3 months", de: "Sie haben sich in den letzten 3 Monaten den Kopf gestoßen" }, match: [/\b(golpe\w*|cai|caida|pegue)( \w+){0,4} cabeza\b/, /\bhit my head\b/, /\bhead injury\b/, /\bkopf( \w+){0,2} (gestossen|angeschlagen)\b/, /\bkopfverletzung\b/] },
+  poison: { when: "now", label: { es: "Puede que hayas tragado algo tóxico", en: "You may have swallowed something poisonous", de: "Sie haben möglicherweise etwas Giftiges geschluckt" }, match: [/\b(veneno|toxico|cloro|detergente)\b/, /\b(poison\w*|bleach)\b/, /\b(giftig\w*|vergift\w+)\b/] },
+  persist: { when: "now", label: { es: "Las tienes ahora mismo y no se pasan", en: "You have them right now and they do not go away", de: "Sie haben es gerade jetzt und es hört nicht auf" }, match: [/\bno (se )?(pasan?|paran?|quitan?)\b/, /\b(won't|does not|doesn't|will not|do not|don't) (stop|go away)\b/, /\bhort( \w+){0,2} nicht auf\b/] },
   swallow: { when: "now", label: { es: "No puedes tragar la saliva, o haces un ruido agudo al respirar", en: "You cannot swallow your saliva, or make a high-pitched sound when you breathe", de: "Sie können Ihren Speichel nicht schlucken, oder beim Atmen entsteht ein hoher Ton" }, match: [/\bno puedo tragar\b/, /\b(can't|cannot) swallow\b/, /\bkann( \w+){0,2} nicht schlucken\b/] },
   bellysudden: { when: "now", label: { es: "El dolor abdominal empezó de repente y es muy fuerte, o duele mucho al tocarla", en: "The belly pain started suddenly and is severe, or it hurts a lot to touch", de: "Der Bauchschmerz begann plötzlich und ist stark, oder Berühren tut sehr weh" }, match: [/\b(insoportable|de repente|de golpe)\b/, /\b(unbearable|suddenly)\b/, /\b(unertraglich|plotzlich)\b/] },
   bloodvomit: { when: "now", label: { es: "Vómito con sangre, verde o como borra de café", en: "Vomit with blood, green, or like ground coffee", de: "Erbrochenes mit Blut, grün oder wie Kaffeesatz" }, match: [/\bvomit\w*( \w+){0,3} (verde|cafe)\b/, /\bgreen vomit\b/] },
@@ -23,7 +27,7 @@ const SIGN_LIST = {
   accident: { when: "now", label: { es: "Empezó después de un accidente o un golpe fuerte", en: "It started after a serious accident or blow", de: "Es begann nach einem schweren Unfall oder Schlag" }, match: [/\b(accidente|choque|golpe fuerte)\b/, /\baccident\b/, /\bunfall\b/] },
   faint: { when: "now", label: { es: "Te desmayaste o sientes que te vas a desmayar", en: "You fainted, or feel you are about to", de: "Sie sind ohnmächtig geworden oder kurz davor" }, match: [/\bdesmay\w+\b/, /\bfaint\w*\b/, /\bohnmacht\w*\b/] },
   hearing: { when: "now", label: { es: "Perdiste audición de repente", en: "Sudden loss of hearing", de: "Plötzlicher Hörverlust" }, match: [/\b(no escucho|perdi( \w+){0,2} audicion|sord[oa])\b/, /\bhearing loss\b/, /\bhorverlust\b/] },
-  weight: { when: "now", label: { es: "No puedes apoyar la pierna ni caminar", en: "You cannot walk or put weight on it", de: "Sie können nicht gehen oder auftreten" }, match: [/\bno puedo (caminar|apoyar|pisar)\b/, /\b(can't|cannot) (walk|put weight)\b/, /\bkann( \w+){0,2} nicht (gehen|auftreten|laufen)\b/] },
+  weight: { when: "now", label: { es: "No puedes caminar ni apoyarte en ella, se salió de su lugar o quedó sin sensibilidad tras un golpe", en: "You cannot walk or put weight on it, it is out of place, or it went numb after an injury", de: "Sie können nicht gehen oder auftreten, das Gelenk ist verschoben oder nach einer Verletzung taub" }, match: [/\bno puedo (caminar|apoyar|pisar)\b/, /\b(can't|cannot) (walk|put weight)\b/, /\bkann( \w+){0,2} nicht (gehen|auftreten|laufen)\b/] },
 
   highfever: { when: "today", label: { es: "Fiebre que sigue sobre 39,4 °C o que ya lleva más de 2 o 3 días", en: "A fever that stays above 39.4 °C, or has lasted more than 2 or 3 days", de: "Fieber, das über 39,4 °C bleibt oder länger als 2 bis 3 Tage dauert" }, match: [] },
   vomiting: { when: "today", label: { es: "Vómitos repetidos, o no logras retener líquidos", en: "Repeated vomiting, or you cannot keep fluids down", de: "Wiederholtes Erbrechen, oder Flüssigkeit bleibt nicht drin" }, match: [/\b(vomit\w+|no retengo)\b/, /\b(throwing up|vomiting)\b/, /\berbrech\w*\b/] },
@@ -36,7 +40,10 @@ const SIGN_LIST = {
   feverback: { when: "today", label: { es: "Fiebre, o bajaste de peso sin proponértelo", en: "Fever, or weight loss without trying", de: "Fieber oder ungewollter Gewichtsverlust" }, match: [/\bbaj\w+( \w+){0,2} peso\b/, /\blos(t|ing) weight\b/] },
   hot: { when: "today", label: { es: "La articulación está hinchada y caliente, o tienes fiebre", en: "The joint is swollen and hot, or you have a fever", de: "Das Gelenk ist geschwollen und heiß, oder Sie haben Fieber" }, match: [/\b(hinchad\w+|caliente)\b/, /\b(swollen|hot)\b/, /\b(geschwollen|heiss)\b/] },
   cough3: { when: "today", label: { es: "Toses flema con sangre", en: "You cough up phlegm with blood", de: "Sie husten blutigen Schleim" }, match: [] },
-  ongoing: { when: "today", label: { es: "Las palpitaciones duran más de unos minutos, o tienes una enfermedad del corazón", en: "The palpitations last more than a few minutes, or you have a heart condition", de: "Das Herzklopfen dauert länger als einige Minuten, oder Sie sind herzkrank" }, match: [] },
+  ongoing: { when: "today", label: { es: "Ya pasaron, pero duraron más de unos minutos, o tienes una enfermedad del corazón", en: "They have stopped but lasted more than a few minutes, or you have a heart condition", de: "Es ist vorbei, dauerte aber länger als einige Minuten, oder Sie sind herzkrank" }, match: [] },
+  strain: { when: "today", label: { es: "Duele más al toser, estornudar, agacharte o hacer ejercicio", en: "It hurts more when you cough, sneeze, bend down or exercise", de: "Es schmerzt stärker beim Husten, Niesen, Bücken oder Sport" }, match: [] },
+  worse: { when: "today", label: { es: "El dolor es muy intenso y partió de repente, o empeora rápido", en: "The pain is severe and started suddenly, or is getting worse quickly", de: "Der Schmerz ist stark und begann plötzlich oder nimmt schnell zu" }, match: [/\b(de golpe|de repente|insoportable)\b/, /\b(suddenly|unbearable)\b/, /\b(plotzlich|unertraglich)\b/] },
+  urinerisk: { when: "today", label: { es: "Eres hombre, tienes 65 años o más, tienes diabetes o usas sonda", en: "You are a man, aged 65 or older, have diabetes or use a catheter", de: "Sie sind ein Mann, 65 Jahre oder älter, haben Diabetes oder einen Katheter" }, match: [/\b(diabet\w+|sonda)\b/, /\bcatheter\b/, /\b(diabetes|diabetiker\w*|katheter)\b/] },
 } satisfies Record<string, Sign>;
 
 export type SignId = keyof typeof SIGN_LIST;
@@ -62,7 +69,7 @@ export const SYMPTOMS: Symptom[] = [
   {
     id: "headache", name: { es: "dolor de cabeza", en: "a headache", de: "Kopfschmerzen" },
     match: [/\b(dolor(es)?|duele|molestia|puntada\w*)( \w+){0,3} (cabeza|nuca|sien(es)?)\b/, /\bcabeza( \w+){0,2} duele\b/, /\b(cefalea|jaqueca|migrana)s?\b/, /\b(headaches?|migraines?)\b/, /\bhead (hurts|aches)\b/, /\bkopf(schmerz\w*|weh)\b/, /\bmigrane\b/, /\bkopf( \w+){0,2} (weh|schmerzt)\b/],
-    signs: ["neck", "sudden", "confused", "stroke", "rash", "vomiting", "vision", "jaw"],
+    signs: ["neck", "sudden", "confused", "stroke", "rash", "fit", "headinjury", "vomiting", "vision", "jaw", "strain"],
     causes: { es: "un resfrío o una gripe, tensión, dormir mal, saltarse comidas, tomar poca agua o usar analgésicos muy seguido", en: "a cold or flu, tension, poor sleep, skipped meals, too little water, or painkillers taken too often", de: "eine Erkältung oder Grippe, Verspannung, schlechter Schlaf, ausgelassene Mahlzeiten, zu wenig Wasser oder zu häufige Schmerzmittel" },
     care: [WATER, { es: "Evita usar analgésicos más de 10 días al mes: también pueden causar dolor de cabeza.", en: "Avoid painkillers on more than 10 days a month: they can cause headaches too.", de: "Nehmen Sie Schmerzmittel an höchstens 10 Tagen im Monat: Auch sie können Kopfschmerzen auslösen." }, PHARMACY],
     see: { es: "el dolor empeora, no cede con lo que probaste o vuelve seguido", en: "the pain gets worse, does not ease with what you tried or keeps coming back", de: "der Schmerz zunimmt, trotz Ihrer Maßnahmen bleibt oder immer wiederkehrt" },
@@ -71,7 +78,7 @@ export const SYMPTOMS: Symptom[] = [
   {
     id: "fever", name: { es: "fiebre", en: "a fever", de: "Fieber" },
     match: [/\b(fiebre|afiebrad\w+|febril)\b/, /\b(3[89]|4[01])([.,]\d)? ?(°|grados|de temperatura)/, /\b(fever\w*|high temperature)\b/, /\bfieber\w*\b/],
-    signs: ["neck", "rash", "confused", "breath", "highfever", "vomiting", "risk"],
+    signs: ["neck", "rash", "confused", "breath", "fit", "highfever", "vomiting", "risk"],
     causes: { es: "una infección por virus, como un resfrío o una gripe", en: "a viral infection, such as a cold or flu", de: "eine Virusinfektion wie Erkältung oder Grippe" },
     care: [WATER, { es: "Usa ropa liviana y mide tu temperatura cada tantas horas. Anota los valores.", en: "Wear light clothes, take your temperature every few hours and write it down.", de: "Tragen Sie leichte Kleidung, messen Sie alle paar Stunden und notieren Sie die Werte." }, PHARMACY],
     see: { es: "la fiebre pasa de 2 o 3 días, sigue sobre 39,4 °C o aparece un síntoma nuevo", en: "the fever lasts more than 2 or 3 days, stays above 39.4 °C or a new symptom appears", de: "das Fieber länger als 2 bis 3 Tage dauert, über 39,4 °C bleibt oder ein neues Symptom dazukommt" },
@@ -80,7 +87,7 @@ export const SYMPTOMS: Symptom[] = [
   {
     id: "throat", name: { es: "dolor de garganta o tos", en: "a sore throat or cough", de: "Halsschmerzen oder Husten" },
     match: [/\b(dolor|duele)( \w+){0,3} garganta\b/, /\b(tos|toso|tosiendo|resfri\w+|gripe)\b/, /\bsore throat\b/, /\bthroat (hurts|is sore)\b/, /\b(cough\w*|flu)\b/, /\bhalsschmerz\w*\b/, /\bhalsweh\b/, /\b(husten|huste|erkaltet|erkaltung|grippe)\b/],
-    signs: ["breath", "swallow", "confused", "cough3", "highfever", "risk"],
+    signs: ["breath", "swallow", "confused", "cough3", "highfever", "dry", "risk"],
     causes: { es: "una infección por virus que suele mejorar sola", en: "a viral infection that usually gets better by itself", de: "eine Virusinfektion, die meist von selbst abklingt" },
     care: [WATER, { es: "Prefiere comidas blandas o frías, y evita el humo.", en: "Choose soft or cool food, and avoid smoke.", de: "Essen Sie Weiches oder Kühles und meiden Sie Rauch." }, PHARMACY],
     see: { es: "la garganta no mejora en una semana o la tos pasa de tres semanas", en: "your throat is no better after a week, or the cough lasts more than three weeks", de: "der Hals nach einer Woche nicht besser ist oder der Husten länger als drei Wochen dauert" },
@@ -89,7 +96,7 @@ export const SYMPTOMS: Symptom[] = [
   {
     id: "belly", name: { es: "dolor abdominal", en: "stomach pain", de: "Bauchschmerzen" },
     match: [/\b(dolor(es)?|duele|puntada\w*|calambre\w*)( \w+){0,3} (guata|estomago|barriga|abdom\w+|vientre|panza)\b/, /\b(stomach|belly|tummy|abdominal) (ache|pain|hurts|cramps)\b/, /\bstomach-?ache\b/, /\bbauch(schmerz\w*|weh|krampf\w*)\b/, /\bbauch( \w+){0,2} (weh|schmerzt)\b/],
-    signs: ["bellysudden", "bloodvomit", "stool", "blocked", "breath", "vomiting", "bloodlittle", "risk"],
+    signs: ["bellysudden", "bloodvomit", "stool", "blocked", "rash", "breath", "vomiting", "bloodlittle", "risk"],
     causes: { es: "gases, indigestión, estreñimiento o una infección intestinal", en: "trapped wind, indigestion, constipation or a stomach bug", de: "Blähungen, Verdauungsbeschwerden, Verstopfung oder ein Magen-Darm-Infekt" },
     care: [WATER, { es: "Come liviano y en porciones chicas.", en: "Eat light, small meals.", de: "Essen Sie leichte, kleine Mahlzeiten." }, { es: "Fíjate dónde duele y si se mueve de lugar: es lo primero que te preguntarán.", en: "Notice where it hurts and whether it moves: it is the first thing you will be asked.", de: "Achten Sie darauf, wo es schmerzt und ob es wandert: Danach wird man Sie zuerst fragen." }],
     see: { es: "el dolor empeora, no se va o vuelve seguido", en: "the pain gets worse, does not go away or keeps coming back", de: "der Schmerz zunimmt, bleibt oder immer wiederkehrt" },
@@ -98,7 +105,7 @@ export const SYMPTOMS: Symptom[] = [
   {
     id: "gastro", name: { es: "vómitos o diarrea", en: "vomiting or diarrhoea", de: "Erbrechen oder Durchfall" },
     match: [/\b(vomit\w+|diarrea|nauseas?|colitis)\b/, /\b(vomit\w*|throwing up|diarrh\w+|nausea|nauseous)\b/, /\b(erbrech\w*|erbroch\w+|durchfall|ubelkeit)\b/, /\bmir ist (ubel|schlecht)\b/],
-    signs: ["bloodvomit", "stool", "confused", "bellysudden", "dry", "vomiting", "bloodlittle", "risk"],
+    signs: ["bloodvomit", "bellysudden", "confused", "neck", "sudden", "breath", "poison", "stool", "dry", "vomiting", "bloodlittle", "risk"],
     causes: { es: "una infección intestinal o algo que comiste", en: "a stomach bug or something you ate", de: "ein Magen-Darm-Infekt oder etwas, das Sie gegessen haben" },
     care: [{ es: "Toma sorbos pequeños y seguidos. Si vomitas, espera 5 a 10 minutos y sigue más lento.", en: "Take small, frequent sips. If you vomit, wait 5 to 10 minutes and go slower.", de: "Trinken Sie oft kleine Schlucke. Nach Erbrechen 5 bis 10 Minuten warten, dann langsamer weiter." }, { es: "Pregunta en la farmacia por sales de rehidratación.", en: "Ask a pharmacist about rehydration salts.", de: "Fragen Sie in der Apotheke nach Elektrolytlösungen." }, { es: "Lávate bien las manos y quédate en casa hasta 48 horas después del último episodio.", en: "Wash your hands well and stay home until 48 hours after the last episode.", de: "Waschen Sie sich gründlich die Hände und bleiben Sie bis 48 Stunden nach dem letzten Mal zu Hause." }],
     see: { es: "los vómitos pasan de 2 días o la diarrea de 7", en: "the vomiting lasts more than 2 days or the diarrhoea more than 7", de: "das Erbrechen länger als 2 Tage oder der Durchfall länger als 7 Tage dauert" },
@@ -107,7 +114,7 @@ export const SYMPTOMS: Symptom[] = [
   {
     id: "back", name: { es: "dolor de espalda", en: "back pain", de: "Rückenschmerzen" },
     match: [/\b(dolor(es)?|duele|puntada\w*)( \w+){0,3} (espalda|lumbar|cintura)\b/, /\b(lumbago|ciatica)\b/, /\bback (pain|ache|hurts)\b/, /\bbackache\b/, /\bsciatica\b/, /\bruckenschmerz\w*\b/, /\brucken( \w+){0,2} (weh|schmerzt)\b/, /\bischias\b/],
-    signs: ["saddle", "blocked", "breath", "accident", "feverback", "risk"],
+    signs: ["saddle", "blocked", "breath", "accident", "worse", "feverback", "risk"],
     causes: { es: "un esfuerzo o una mala postura, y suele mejorar en unas semanas", en: "a strain or posture, and it usually improves within weeks", de: "Überlastung oder Haltung, und meist bessert es sich in einigen Wochen" },
     care: [{ es: "Sigue moviéndote dentro de lo que puedas: pasar días en cama lo empeora.", en: "Keep moving as much as you can: days in bed make it worse.", de: "Bleiben Sie in Bewegung, so gut es geht: Tagelange Bettruhe verschlimmert es." }, { es: "Prueba calor o frío envuelto en un paño.", en: "Try heat or cold wrapped in a cloth.", de: "Versuchen Sie Wärme oder Kälte, in ein Tuch gewickelt." }, PHARMACY],
     see: { es: "no mejora en unas 4 semanas o te impide tus actividades", en: "it is no better after about 4 weeks or stops your daily activities", de: "es nach etwa 4 Wochen nicht besser ist oder Ihren Alltag verhindert" },
@@ -125,7 +132,7 @@ export const SYMPTOMS: Symptom[] = [
   {
     id: "urine", name: { es: "molestias al orinar", en: "trouble when you pass urine", de: "Beschwerden beim Wasserlassen" },
     match: [/\b(dolor|duele|ard\w+|arde|molest\w+)( \w+){0,3} (orinar|orina|pipi)\b/, /\borin\w+( \w+){0,3} (arde|duele|seguido)\b/, /\b(infeccion urinaria|cistitis)\b/, /\b(burn\w*|hurts|pain\w*)( \w+){0,4} (pee|peeing|urinat\w+)\b/, /\b(uti|cystitis|urinary infection)\b/, /\bbrenn\w*( \w+){0,3} (wasserlassen|urinieren|pinkeln)\b/, /\b(blasenentzundung|harnwegsinfekt\w*)\b/],
-    signs: ["confused", "blocked", "flank", "bloodlittle", "risk"],
+    signs: ["confused", "blocked", "flank", "bloodlittle", "urinerisk", "risk"],
     causes: { es: "una infección urinaria, que se confirma con un examen de orina", en: "a urinary infection, which a urine test can confirm", de: "ein Harnwegsinfekt, den ein Urintest bestätigen kann" },
     care: [WATER, { es: "No uses antibióticos que te sobraron de otra vez.", en: "Do not use antibiotics left over from before.", de: "Nehmen Sie keine übrig gebliebenen Antibiotika." }],
     see: { es: "las molestias siguen. Si eres hombre, consulta hoy aunque sean leves", en: "it continues. If you are a man, see someone today even if it is mild", de: "es anhält. Als Mann gehen Sie auch bei leichten Beschwerden heute zum Arzt" },
@@ -134,7 +141,7 @@ export const SYMPTOMS: Symptom[] = [
   {
     id: "palpitations", name: { es: "palpitaciones", en: "palpitations", de: "Herzklopfen" },
     match: [/\bpalpitacion\w*\b/, /\bcorazon( \w+){0,3} (rapido|acelerad\w+|fuerte|saltad\w+)\b/, /\bpalpitations?\b/, /\bheart( \w+){0,2} (racing|pounding|fluttering)\b/, /\bherz(klopfen|rasen|stolpern)\b/],
-    signs: ["breath", "faint", "stroke", "ongoing", "risk"],
+    signs: ["breath", "faint", "persist", "stroke", "ongoing", "risk"],
     causes: { es: "estrés, ejercicio, café, algunos remedios, anemia o la tiroides", en: "stress, exercise, coffee, some medicines, anaemia or the thyroid", de: "Stress, Bewegung, Kaffee, manche Medikamente, Blutarmut oder die Schilddrüse" },
     care: [{ es: "Siéntate y descansa. Toma tu pulso un minuto y anota el número y la hora.", en: "Sit and rest. Count your pulse for a minute and write down the number and the time.", de: "Setzen Sie sich und ruhen Sie. Zählen Sie eine Minute den Puls und notieren Sie Wert und Uhrzeit." }, { es: "Anota qué hacías cuando empezaron.", en: "Write down what you were doing when they started.", de: "Notieren Sie, was Sie beim Beginn getan haben." }],
     see: { es: "vuelven, empeoran o duran más de unos minutos", en: "they come back, get worse or last more than a few minutes", de: "es wiederkommt, schlimmer wird oder länger als einige Minuten dauert" },

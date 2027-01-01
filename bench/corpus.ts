@@ -49,10 +49,10 @@ export function corpus(): Example[] {
       const { now } = signsFor(list.map((s) => s.id));
       const names = and.format(list.map((s) => s.name[lang]));
       const opening = say.opening[k % say.opening.length](names);
-      const ask = say.ask(bullets(now.slice(0, 5).map((s) => SIGNS[s].label[lang])));
+      const ask = say.ask(bullets(now.map((s) => SIGNS[s].label[lang])));
       const care = [...new Set(list.flatMap((s) => s.care.map((c) => c[lang])))];
       add("triage", "patient", lang, [opening, ask, say.none, say.home(and.format(list.map((s) => s.causes[lang])), bullets(care), list[0].see[lang])]);
-      for (const sign of now.slice(0, 5)) add("triage", "patient", lang, [opening, ask, say.has(SIGNS[sign].label[lang]), say.now]);
+      for (const sign of now) add("triage", "patient", lang, [opening, ask, say.has(SIGNS[sign].label[lang]), say.now]);
     };
     SYMPTOMS.forEach((s, i) => say.opening.forEach((_, k) => triage([s], i + k)));
     SYMPTOMS.forEach((s, i) => triage([s, SYMPTOMS[(i + 1) % SYMPTOMS.length]], i));

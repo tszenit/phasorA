@@ -31,6 +31,18 @@ MAX_TOKENS=4000
 
 Sube el contexto de Ollama con `OLLAMA_CONTEXT_LENGTH=16384`: las instrucciones y herramientas del espacio de pacientes ya ocupan unos 2.250 tokens.
 
+### Sin servidor con tarjeta gráfica
+
+OpenRouter ofrece modelos abiertos pagados por uso. La app no cambia, solo el `.env`:
+
+```
+MODEL_BASE_URL=https://openrouter.ai/api/v1
+MODEL=<identificador del modelo elegido>
+MODEL_API_KEY=<tu clave, nunca en GitHub ni en Drive>
+```
+
+Antes de elegir se comparan los candidatos con los mismos mensajes: `npm run bench -- everyday` y `npm run bench -- symptoms`.
+
 ### Qué modelo
 
 | Modelo | Licencia | Descarga | Para qué |

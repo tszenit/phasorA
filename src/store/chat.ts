@@ -18,7 +18,7 @@ import type { Lang } from "./types";
 import { useStore } from "./index";
 import { useMemory } from "./memory";
 
-export interface Connection { mode: "checking" | Source; literature: boolean; web: boolean; needsCode: boolean; /** How many pictures the model takes at once */ pictures: number }
+export interface Connection { mode: "checking" | Source; literature: boolean; web: boolean; needsCode: boolean; /** The server was asleep and is starting */ waking?: boolean; /** How many pictures the model takes at once */ pictures: number }
 
 interface ChatStore {
   conversations: Conversation[];
@@ -31,7 +31,7 @@ interface ChatStore {
   web: boolean;
   busy: string | null;
   connect(): Promise<void>;
-  unlock(code: string): Promise<boolean>;
+  unlock(code: string, remember?: boolean): Promise<boolean>;
   setProfile(p: Profile): void;
   setCountry(id: string): void;
   setWeb(on: boolean): void;
@@ -235,16 +235,20 @@ export const useChat = create<ChatStore>()((set, get) => {
       preview = await findPreview();
       if (preview) return set({ connection: { mode: "preview", literature: false, web: preview.web, needsCode: false, pictures: preview.pictures } });
       if (DEMO) return set({ connection: { mode: "local", literature: false, web: false, needsCode: false, pictures: 0 } });
-      try { setAccessCode(sessionStorage.getItem("phasora.code") ?? ""); } catch { /* storage blocked */ }
-      const server = await findServer();
+      try { setAccessCode(sessionStorage.getItem("phasora.code") ?? localStorage.getItem("phasora.code") ?? ""); } catch { /* storage blocked */ }
+      const server = await findServer(() => set({ connection: { ...get().connection, waking: true } }));
       set({ connection: server?.model ? { mode: "server", literature: server.literature, web: server.web, needsCode: server.code, pictures: SERVER_PICTURES } : { mode: "local", literature: false, web: false, needsCode: false, pictures: 0 } });
     })()),
-    unlock: async (code) => {
+    unlock: async (code, remember = false) => {
       setAccessCode(code.trim());
       const server = await findServer();
       const ok = !!server?.model && !server.code;
       if (ok) {
-        try { sessionStorage.setItem("phasora.code", code.trim()); } catch { /* storage blocked */ }
+        try {
+          sessionStorage.setItem("phasora.code", code.trim());
+          if (remember) localStorage.setItem("phasora.code", code.trim());
+          else localStorage.removeItem("phasora.code");
+        } catch { /* storage blocked */ }
         set({ connection: { ...get().connection, needsCode: false, literature: server.literature, web: server.web } });
       }
       return ok;

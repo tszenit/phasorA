@@ -39,7 +39,7 @@ export const chatEs: ChatDictionary = {
     preview: "Claude, con tu cuenta", previewHint: "Responde Claude y usa tu propio plan. El primer mensaje te pide permiso.",
     server: "IA conectada", serverHint: "Responde el modelo configurado en este servidor.",
     local: "Modo básico", noModel: "La IA no está conectada.", localHint: "Oriento síntomas, ordeno exámenes, calculo y busco en las guías. Para conversar de todo hace falta conectar la IA.",
-    checking: "Revisando la conexión…", code: "Código de acceso", codeHint: "Este servidor pide un código antes de responder.", unlock: "Entrar", locked: "Falta el código",
+    checking: "Revisando la conexión…", waking: "La IA estaba en pausa y se está encendiendo. Tarda cerca de un minuto.", wrong: "El código no es correcto.", remember: "Recordar en este dispositivo", code: "Código de acceso", codeHint: "Este servidor pide un código antes de responder.", unlock: "Entrar", locked: "Falta el código",
   },
   composer: { send: "Enviar", stop: "Detener", web: "Buscar", webHint: "Busca en internet antes de responder. En salud usa solo sitios de confianza.", hint: "Enter envía, Shift + Enter agrega una línea" },
   privacy: { unsaved: "Sin guardar. Esta conversación desaparece al cerrar la página.", saved: "Guardada solo en este dispositivo.", save: "Guardar en este dispositivo", forget: "Dejar de guardar" },

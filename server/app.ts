@@ -107,7 +107,7 @@ export function createApp(config: Config, log: (line: string) => void = console.
       res.writeHead(404, { "Content-Type": "text/plain" });
       return void res.end("Not found");
     }
-    res.writeHead(200, { ...SECURITY, "Content-Type": TYPES[extname(full)] ?? "application/octet-stream", "Content-Length": info.size, "Cache-Control": safe.startsWith("assets") ? "public, max-age=31536000, immutable" : "no-cache" });
+    res.writeHead(200, { ...SECURITY, ...(config.accessCode ? { "X-Robots-Tag": "noindex" } : {}), "Content-Type": TYPES[extname(full)] ?? "application/octet-stream", "Content-Length": info.size, "Cache-Control": safe.startsWith("assets") ? "public, max-age=31536000, immutable" : "no-cache" });
     if (head) return void res.end();
     createReadStream(full).pipe(res);
   }

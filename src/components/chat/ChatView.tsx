@@ -13,6 +13,7 @@ import { isSaved, isSensitive, useChat } from "../../store/chat";
 import { AttachButton, AttachList, useAttach } from "../exam/attach";
 import { useAmbulance } from "../patient/CallButton";
 import { cx, useReducedMotion } from "../ui";
+import { AccessCode } from "./AccessCode";
 import { CardView } from "./Cards";
 import { SafetyBanner, SafetyBar } from "./SafetyBanner";
 
@@ -139,6 +140,7 @@ function Composer({ profile, conversation }: { profile: Conversation["profile"];
   const saved = conversation ? isSaved(conversation, kept) : !PROFILE_RULES[profile].sensitive;
   return (
     <div className="mx-auto w-full max-w-[780px] shrink-0 px-4 pb-3 sm:px-6">
+      {locked && <AccessCode />}
       <form onSubmit={(e) => { e.preventDefault(); submit(); }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void add([...e.dataTransfer.files]); }} className="rounded-xl border border-strong bg-panel transition-colors focus-within:border-secondary">
         {files.length > 0 && <div className="space-y-2 px-3 pt-3"><AttachList files={files} onRemove={(id) => setFiles((old) => old.filter((f) => f.id !== id))} /><p className="px-1 text-sm text-secondary">{t.clinic.attach.notice}</p></div>}
         <textarea

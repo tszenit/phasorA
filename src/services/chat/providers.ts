@@ -114,15 +114,29 @@ let accessCode = "";
 export const setAccessCode = (code: string) => { accessCode = code; };
 const headers = (): Record<string, string> => ({ "Content-Type": "application/json", ...(accessCode ? { "X-Access-Code": accessCode } : {}) });
 
-export async function findServer(): Promise<ServerStatus | null> {
+/** Hosts that stop an idle server take about a minute to start it again. Until then the request hangs or the host answers 502 to 504. */
+const WAKE_MS = 100_000;
+
+export async function findServer(waking: () => void = () => undefined, patience = WAKE_MS, pause = 3000): Promise<ServerStatus | null> {
   if (EMBEDDED || !location.protocol.startsWith("http")) return null;
+  const until = Date.now() + patience;
+  const asleep = async (): Promise<ServerStatus | null> => {
+    const left = until - Date.now();
+    if (left <= 0) return null;
+    waking();
+    await new Promise((done) => setTimeout(done, Math.min(pause, left)));
+    return findServer(waking, until - Date.now(), pause);
+  };
+  if (patience <= 0) return null;
   try {
     const r = await fetch(`${base}/api/status`, { signal: AbortSignal.timeout(4000), headers: headers() });
+    if (r.status >= 502 && r.status <= 504) return asleep();
     if (!r.ok || !r.headers.get("content-type")?.includes("json")) return null;
     const s = (await r.json()) as Partial<ServerStatus> & { app?: string };
     return s.app === "phasora" ? { model: !!s.model, code: !!s.code, literature: !!s.literature, web: !!s.web } : null;
-  } catch {
-    return null;
+  } catch (e) {
+    // No network, or no server at this address, fails at once and is final
+    return (e as { name?: string }).name === "TimeoutError" ? asleep() : null;
   }
 }
 

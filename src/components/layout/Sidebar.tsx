@@ -17,23 +17,13 @@ const ICONS: Record<View, typeof BookOpen> = {
   chat: MessageSquare, guides: BookHeart, visit: ClipboardList, exams: FileHeart, account: UserRound, skills: Layers, memory: NotebookPen, assistant: Stethoscope, experiments: LineChart, learn: BookOpen, lab: FlaskConical, models: Boxes, applications: Lightbulb,
 };
 
-/** Who answers, and the code of a private server. A connected server needs no note. */
+/** Who answers. A connected server needs no note, except that its code is missing. */
 function ConnectionNote() {
   const { t } = useI18n();
-  const { connection, unlock } = useChat();
+  const connection = useChat((s) => s.connection);
   const c = t.chat.connection;
-  const [code, setCode] = useState("");
-  const [wrong, setWrong] = useState(false);
-  if (connection.mode === "server" && connection.needsCode)
-    return (
-      <form className="space-y-2" onSubmit={async (e) => { e.preventDefault(); setWrong(!(await unlock(code))); }}>
-        <label className="block text-xs text-secondary">{c.codeHint}
-          <input type="password" autoComplete="off" value={code} onChange={(e) => { setCode(e.target.value); setWrong(false); }} aria-invalid={wrong} aria-label={c.code} placeholder={c.code} className={cx("mt-1.5 block h-9 w-full rounded-md border bg-input px-2.5 text-sm text-primary placeholder:text-secondary max-md:h-10 max-md:text-base", wrong && "border-amber")} />
-        </label>
-        <Button className="w-full" onClick={async () => setWrong(!(await unlock(code)))}>{c.unlock}</Button>
-      </form>
-    );
-  if (connection.mode === "checking") return <p className="text-xs text-secondary">{c.checking}</p>;
+  if (connection.mode === "server" && connection.needsCode) return <p className="text-xs text-secondary">{c.locked}</p>;
+  if (connection.mode === "checking") return <p className="text-xs text-secondary">{connection.waking ? c.waking : c.checking}</p>;
   if (connection.mode === "server") return null;
   return (
     <div>
@@ -42,7 +32,6 @@ function ConnectionNote() {
     </div>
   );
 }
-
 
 /** Conversations, newest first. Each space keeps its own list: a patient question never shows up among clinical work. */
 function Recent({ find, close }: { find: string; close: () => void }) {

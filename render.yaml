@@ -1,0 +1,22 @@
+# One private copy of PhasorA on Render. Steps, in Spanish: docs/INTERNET.md
+services:
+  - type: web
+    name: phasora
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/status
+    envVars:
+      - key: MODEL_BASE_URL
+        value: https://openrouter.ai/api/v1
+      - key: MODEL
+        value: google/gemma-4-31b-it
+      - key: MODEL_REASONING
+        value: low
+      - key: MAX_TOKENS
+        value: "4000"
+      # Render asks for it once. Never write it in this file.
+      - key: MODEL_API_KEY
+        sync: false
+      # Render invents it. Copy it from Environment in the service.
+      - key: ACCESS_CODE
+        generateValue: true

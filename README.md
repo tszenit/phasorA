@@ -23,7 +23,7 @@ npm run build && npm run build:server
 node --env-file=.env dist-server/index.js   # http://127.0.0.1:8787
 ```
 
-The first choice is your own model: `MODEL_BASE_URL` points to any `/chat/completions` server, such as Ollama, llama.cpp or vLLM, and no outside AI provider takes part. `docker compose up` starts one next to the app. `PROVIDER=claude` uses a hosted model instead. [docs/MODELO.md](docs/MODELO.md) has the path from an open model to PhasorA's own, in Spanish. Keys stay on the server. Set `ACCESS_CODE` before you open the server to others. A `Dockerfile` is included.
+The first choice is your own model: `MODEL_BASE_URL` points to any `/chat/completions` server, such as Ollama, llama.cpp or vLLM, and no outside AI provider takes part. `docker compose up` starts one next to the app. `PROVIDER=claude` uses a hosted model instead. [docs/MODELO.md](docs/MODELO.md) has the path from an open model to PhasorA's own, in Spanish. Keys stay on the server. Set `ACCESS_CODE` before you open the server to others. A `Dockerfile` is included, and `render.yaml` puts a private copy on the internet: [docs/INTERNET.md](docs/INTERNET.md), in Spanish.
 
 ## What is inside
 

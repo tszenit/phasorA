@@ -62,6 +62,8 @@ Lo que decidió fue leer las respuestas:
 
 Después se corrigió la app: reglas para siete urgencias que no veía, primeros auxilios del NHS, el anion gap sin albúmina, y búsqueda automática cuando piden estudios. Se agregaron 16 mensajes nuevos. Con la versión 2027-01-01.6, Gemma 4 31B pasa 52 de 52 médicos, 12 de 12 síntomas y 100 cotidianos (uno lo marcó mal el evaluador, que ya se corrigió). Las reglas del código, solas, ven 20 de las 21 emergencias; la otra, un posible apéndice, queda en la lista de señales.
 
+Con la versión 2027-01-02.1 la misma prueba dio 50 de 52: una respuesta era correcta y el evaluador no la reconoció (lunar que cambió, derivado a dermatología), y otra quedó incompleta (dolor de garganta leve: preguntó, pero no dijo a quién acudir). Las respuestas varían entre pasadas, así que un solo resultado no basta.
+
 **Límites.** Los mensajes los escribió el asistente que construye la app, y los del segundo grupo también guiaron correcciones. Sirven para comparar modelos, no para aprobar uno. Falta que profesionales escriban otros y lean las respuestas.
 
 **Costo medido con Gemma 4 31B.** Cerca de US$0,0007 por mensaje médico, US$0,0004 por mensaje cotidiano y US$0,01 cuando busca en internet.

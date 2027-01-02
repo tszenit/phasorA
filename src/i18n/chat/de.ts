@@ -39,7 +39,7 @@ export const chatDe: ChatDictionary = {
     preview: "Claude, mit Ihrem Konto", previewHint: "Claude antwortet und nutzt Ihren eigenen Tarif. Die erste Nachricht fragt nach Ihrer Erlaubnis.",
     server: "KI verbunden", serverHint: "Es antwortet das auf diesem Server eingerichtete Modell.",
     local: "Basismodus", noModel: "Die KI ist nicht verbunden.", localHint: "Ich kann bei Symptomen Orientierung geben, Befunde ordnen, rechnen und in den Ratgebern suchen. Für alles andere muss die KI verbunden sein.",
-    checking: "Verbindung wird geprüft…", code: "Zugangscode", codeHint: "Dieser Server verlangt vor der Antwort einen Code.", unlock: "Freischalten", locked: "Code fehlt",
+    checking: "Verbindung wird geprüft…", waking: "Die KI war pausiert und startet gerade. Das dauert etwa eine Minute.", wrong: "Der Code stimmt nicht.", remember: "Auf diesem Gerät merken", code: "Zugangscode", codeHint: "Dieser Server verlangt vor der Antwort einen Code.", unlock: "Freischalten", locked: "Code fehlt",
   },
   composer: { send: "Senden", stop: "Stopp", web: "Suchen", webHint: "Sucht im Internet, bevor es antwortet. Bei Gesundheitsthemen nur auf vertrauenswürdigen Seiten.", hint: "Enter sendet, Umschalt + Enter fügt eine Zeile ein" },
   privacy: { unsaved: "Nicht gespeichert. Das Gespräch verschwindet, wenn Sie die Seite schließen.", saved: "Nur auf diesem Gerät gespeichert.", save: "Auf diesem Gerät speichern", forget: "Nicht mehr speichern" },

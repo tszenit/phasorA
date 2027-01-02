@@ -38,7 +38,7 @@ export const chatEn = {
     preview: "Claude, with your account", previewHint: "Answers come from Claude and use your own plan. The first message asks for your permission.",
     server: "AI connected", serverHint: "Answers come from the model configured on this server.",
     local: "Basic mode", noModel: "The AI is not connected.", localHint: "I can guide you on symptoms, order exams, calculate and search the guides. Talking about anything else needs the AI connected.",
-    checking: "Checking the connection…", code: "Access code", codeHint: "This server asks for a code before it answers.", unlock: "Unlock", locked: "Code needed",
+    checking: "Checking the connection…", waking: "The AI was paused and is starting. It takes about a minute.", wrong: "That code is not right.", remember: "Remember on this device", code: "Access code", codeHint: "This server asks for a code before it answers.", unlock: "Unlock", locked: "Code needed",
   },
   composer: { send: "Send", stop: "Stop", web: "Search", webHint: "Searches the internet before answering. On health topics it uses trusted sites only.", hint: "Enter sends, Shift + Enter adds a line" },
   privacy: { unsaved: "Not saved. This conversation disappears when you close the page.", saved: "Saved on this device only.", save: "Save on this device", forget: "Stop saving" },
